@@ -1,0 +1,8 @@
+.git
+.superpowers
+.claude
+docs
+bin
+*.zip
+.env
+.env.*
