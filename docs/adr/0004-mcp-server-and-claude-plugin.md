@@ -1,5 +1,5 @@
 # ADR-0004: MCP server and Claude plugin as first-class interfaces
-- **Status:** Proposed
+- **Status:** Accepted (owner, 2026-11-09)
 - **Date:** 2026-11-09
 
 ## Decision

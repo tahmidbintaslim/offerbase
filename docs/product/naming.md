@@ -29,3 +29,13 @@ Next steps for each finalist:
 3. GitHub org, npm, Go module path, X/Bluesky/Reddit handles.
 4. Say it out loud in 3 languages; check for unfortunate meanings.
 Rename cost is near zero now and very high after launch.
+
+## Owner proposal: "HackJob" (2026-11-09)
+DNS: hackjob.com and hackjob.org registered; hackjob.dev / .app / .io and gethackjob.com / hackjobhq.com show no DNS (verify at registrar).
+
+**Assessment — not recommended as the brand:**
+- In English, "hack job" is an idiom for *sloppy, badly done work* — the opposite of our core promise (quality, grounded, honest applications).
+- "Hack" + "job applications" reads as gaming employers' systems, which conflicts with ADR-0002 and invites distrust from recruiters.
+- Search results for the phrase are dominated by the idiom, hurting discoverability.
+**Where it works:** it is memorable and resonates with developers. Fine as an event or feature name (e.g. a community "HackJob weekend" or a CLI nickname), not the product.
+Recommendation: keep "OpenCareer" as codename; generate a fresh shortlist with the same developer energy but positive meaning.

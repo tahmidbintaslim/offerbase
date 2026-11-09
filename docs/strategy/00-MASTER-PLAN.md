@@ -1,6 +1,6 @@
 # Pre-launch master plan
 
-Status: **Draft for owner review** · 2026-11-09
+Status: **Approved by owner** · 2026-11-09 (name still open)
 Goal: settle name, positioning, research, brand, stack, AI/automation scope, Claude ecosystem and
 legal posture **before** creating the public GitHub repo.
 
@@ -41,8 +41,9 @@ legal posture **before** creating the public GitHub repo.
 | 4+ | Build M1 (profile + evidence store + job capture + tracker) and the MCP server in parallel. |
 
 ## Open decisions (owner)
-- [ ] Product name
-- [ ] License: Apache-2.0 (recommended) vs AGPL-3.0
-- [ ] Hosted offering at launch? (recommended: no — self-host + MCP first, hosted later)
-- [ ] Email ingestion in MVP? (recommended: IMAP/self-host first; Gmail API later — see legal doc)
+- [ ] Product name — owner proposed "HackJob"; see `product/naming.md`
+- [x] License: Apache-2.0 + DCO (ADR-0005)
+- [x] Launch: self-host + MCP/plugin first, hosted later (ADR-0005)
+- [x] Assisted apply, human submits (ADR-0002)
+- [x] Email ingestion: IMAP / user-supplied OAuth client first (follows from ADR-0005)
 - [ ] Budget for a trademark attorney / legal review

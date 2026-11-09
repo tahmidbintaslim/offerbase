@@ -1,5 +1,5 @@
 # ADR-0003: Evidence store with Postgres/pgvector RAG and in-repo prompts
-- **Status:** Proposed
+- **Status:** Accepted (owner, 2026-11-09)
 - **Date:** 2026-11-09
 
 ## Decision

@@ -1,5 +1,5 @@
 # ADR-0001: Initial stack and architecture style
-- **Status:** Proposed
+- **Status:** Accepted (owner, 2026-11-09)
 - **Date:** 2026-11-09
 - **Deciders:** owner
 
@@ -12,7 +12,7 @@ New requirements since first draft: RAG over candidate evidence, background jobs
 2. TypeScript end-to-end (Node backend). One language; weaker ops/concurrency profile; MCP SDK equally available.
 3. Microservices. Rejected for MVP: operational cost with no scaling need.
 
-## Decision (proposed)
+## Decision
 | Concern | Choice |
 |---|---|
 | Backend | Go, modular monolith (`internal/<module>`), stdlib `net/http` routing |
