@@ -1,4 +1,4 @@
-# OpenCareer
+# Offerbase
 Open-source, community-first Career Management OS. **Pre-alpha: no application code yet.**
 
 - Status: [`docs/project/PROGRESS.md`](docs/project/PROGRESS.md)

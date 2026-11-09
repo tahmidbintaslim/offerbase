@@ -20,7 +20,7 @@ New requirements since first draft: RAG over candidate evidence, background jobs
 | DB | PostgreSQL 16+ with **pgvector**; forward-only SQL migrations |
 | Queue | Postgres-backed job queue (e.g. River) — no Redis |
 | AI | In-house gateway module; Anthropic default, OpenAI-compatible, Ollama local |
-| MCP | `cmd/opencareer-mcp` using official `modelcontextprotocol/go-sdk` (v1 stable) |
+| MCP | `cmd/offerbase-mcp` using official `modelcontextprotocol/go-sdk` (v1 stable) |
 | Frontend | React + TypeScript + Vite; Tailwind + Radix-based components owned in repo |
 | Extension | Chromium MV3, TypeScript, shares generated API client |
 | Documents | JSON Resume import/export; PDF via Typst templates (single binary, OSS) |

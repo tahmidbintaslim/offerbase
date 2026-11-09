@@ -1,6 +1,6 @@
 ---
 name: product-strategy
-description: Use when deciding whether/how to build a feature, prioritizing the backlog, or writing a PRD section for OpenCareer.
+description: Use when deciding whether/how to build a feature, prioritizing the backlog, or writing a PRD section for Offerbase.
 ---
 # Product strategy workflow
 1. State the job-seeker problem in one sentence and which step of the core journey it serves

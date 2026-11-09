@@ -1,6 +1,6 @@
-# OpenCareer — Engineering Constitution
+# Offerbase — Engineering Constitution
 
-OpenCareer is an open-source, community-first **Career Management OS**: one candidate-owned
+Offerbase is an open-source, community-first **Career Management OS**: one candidate-owned
 place for profile, resumes, job capture, applications, contacts, interviews, offers and insights.
 
 The repository owner is product owner, architect of record and release authority.

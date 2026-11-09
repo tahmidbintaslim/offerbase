@@ -1,5 +1,5 @@
 # Clean-room rules
-OpenCareer is built independently. Competitive research is allowed; copying is not.
+Offerbase is built independently. Competitive research is allowed; copying is not.
 - Allowed: public marketing pages, public docs, public reviews, using products as an ordinary user,
   and writing **our own** specs in our own words in `docs/product/`.
 - Not allowed: copying source code, decompiled/minified code, private APIs, UI assets, icons,

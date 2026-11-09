@@ -8,15 +8,15 @@ users can run their job search from Claude (or any MCP client) with their own AI
 Claude Desktop / Claude Code / claude.ai      other MCP clients
         │  plugin (skills + commands + MCP config)        │
         ▼                                                  ▼
-   OpenCareer MCP server  ── stdio (self-host, local)  /  Streamable HTTP + OAuth (hosted → custom connector)
+   Offerbase MCP server  ── stdio (self-host, local)  /  Streamable HTTP + OAuth (hosted → custom connector)
         │
-   OpenCareer Go services (same authz, same data, same grounding validator)
+   Offerbase Go services (same authz, same data, same grounding validator)
         │
    PostgreSQL + pgvector
 ```
 
 ## 1. MCP server (Go, official `modelcontextprotocol/go-sdk`)
-Lives in the monorepo as `cmd/opencareer-mcp`, calling the same service layer as the REST API — no second business-logic path.
+Lives in the monorepo as `cmd/offerbase-mcp`, calling the same service layer as the REST API — no second business-logic path.
 
 | Kind | Name | Notes |
 |---|---|---|
@@ -29,12 +29,12 @@ Lives in the monorepo as `cmd/opencareer-mcp`, calling the same service layer as
 When used via Claude, Claude does the generation; the server supplies evidence and validates drafts before saving.
 No submission tool. No tool that sends email on the user's behalf without explicit confirmation.
 
-## 2. Claude plugin (`opencareer` plugin)
+## 2. Claude plugin (`offerbase` plugin)
 Repository folder `integrations/claude-plugin/`:
 - `.claude-plugin/plugin.json` — manifest
 - `.mcp.json` — points at the local or hosted MCP server
 - `skills/` — `job-search-coach`, `resume-tailor`, `interview-prep`, `application-tracker`, `weekly-review`
-- `commands/` — `/oc-capture`, `/oc-tailor`, `/oc-prep`, `/oc-status`
+- `commands/` — `/ob-capture`, `/ob-tailor`, `/ob-prep`, `/ob-status`
 Distribute first via our own GitHub-hosted marketplace (`/plugin marketplace add <org>/<repo>`), then submit to the official directory.
 
 ## 3. Standalone Claude skills
@@ -46,7 +46,7 @@ Hosted MCP endpoint (Streamable HTTP, OAuth 2.1) → users add it in Claude: Cus
 Directory listing later; it requires a hosted service, privacy policy, security review and support commitments.
 
 ## 5. Developer-facing (for contributors)
-The repo's own `.claude/` setup (rules, skills, agents) is for building OpenCareer; the plugin above is for using it. Keep them separate.
+The repo's own `.claude/` setup (rules, skills, agents) is for building Offerbase; the plugin above is for using it. Keep them separate.
 
 ## Security notes
 - MCP auth: stdio = local trust; HTTP = OAuth with per-user tokens, scoped (read vs write).

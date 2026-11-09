@@ -33,7 +33,7 @@ claude mcp list
 In Claude Code: `/plugin`, `/mcp`, `/agents`, `/context`. Hooks need `jq` installed.
 
 ## 5. Claude Web
-Create Project "OpenCareer — Product & Engineering HQ", paste `docs/prompts/02-claude-web-project-instructions.md`,
+Create Project "Offerbase — Product & Engineering HQ", paste `docs/prompts/02-claude-web-project-instructions.md`,
 add docs/ files as knowledge as they get written. Connect GitHub under Customize → Connectors.
 
 ## 6. Start

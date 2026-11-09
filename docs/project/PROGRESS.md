@@ -19,7 +19,7 @@
 4. After research synthesis: draft PRD, architecture, schema, OpenAPI, security threat model.
 
 ## Blockers / awaiting owner
-- OpenCareer name/domain/trademark availability unchecked.
+- Offerbase name/domain/trademark availability unchecked.
 - Product name undecided (blocks repo, NOTICE, TRADEMARK.md, domains).
 
 ## Decisions

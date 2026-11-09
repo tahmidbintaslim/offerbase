@@ -2,7 +2,7 @@
 
 ## Positioning statement
 For job seekers who are tired of renting their career data to a dozen paid tools,
-**OpenCareer** is an open-source career workspace that keeps your profile, resumes, applications and
+**Offerbase** is an open-source career workspace that keeps your profile, resumes, applications and
 interview prep in one place you own — and lets the AI you already use (Claude or any other) work on it
 without making anything up.
 

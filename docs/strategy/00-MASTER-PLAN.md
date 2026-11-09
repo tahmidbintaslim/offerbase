@@ -18,7 +18,7 @@ legal posture **before** creating the public GitHub repo.
 
 ## Headline recommendations
 1. **Yes to Claude skills, MCP, plugin and connector** — make them a first-class product surface, not an add-on.
-   An OpenCareer MCP server lets anyone with Claude (or any MCP client) use their own AI subscription
+   An Offerbase MCP server lets anyone with Claude (or any MCP client) use their own AI subscription
    against their own career data. This is the strongest differentiator and keeps hosting AI costs near zero.
 2. **AI-assisted bulk apply, not unattended auto-apply.** AI finds, ranks and prepares a queue of
    tailored applications; the candidate reviews and the extension autofills; the human clicks submit.

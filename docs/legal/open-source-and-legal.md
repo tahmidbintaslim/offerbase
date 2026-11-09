@@ -40,7 +40,7 @@ See `.claude/rules/clean-room.md` and `docs/clean-room/RESEARCH_LOG.md`. No comp
 - AI providers: prefer zero-retention / no-training API terms; show users the provider and data before each send.
 
 ## AI regulation
-- **EU AI Act:** AI used *by employers* for recruitment/selection is high-risk (Annex III). OpenCareer is candidate-side, which is
+- **EU AI Act:** AI used *by employers* for recruitment/selection is high-risk (Annex III). Offerbase is candidate-side, which is
   likely outside that category, but transparency duties for AI-generated content may still apply. Confirm with counsel before an EU hosted launch.
 - **NYC Local Law 144** and similar laws target employers' automated hiring tools — not us — but avoid marketing that implies we screen candidates for employers.
 - **Truthfulness:** generated applications must not misrepresent the candidate (grounding validator + user approval). This is both ethics and liability.

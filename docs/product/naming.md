@@ -51,3 +51,7 @@ DNS check of 15 more candidates; quick web search for conflicts.
 | Careerstack | ? | REG | REG | ? | REG | CareerStack AI (job tracker extension) + others | Drop |
 | Rolebase | ? | ? | REG | ? | REG | Rolebase (HR tool, rolebase.io) | Drop |
 | Jobcraft, Offerkit, Rolecraft, Landwise | all REG | | | | | | Drop |
+
+## Decision (owner, 2026-11-09): **Offerbase**
+"OpenCareer" is retired as codename. Before public launch: registrar check and buy offerbase.com / .org / .dev,
+trademark search (USPTO, EUIPO, WIPO, home country; classes 9 & 42), claim GitHub org and social handles.
