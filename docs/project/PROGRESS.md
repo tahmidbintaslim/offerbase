@@ -9,18 +9,19 @@
 
 - Owner approved the plan; ADR-0001–0005 accepted (Apache-2.0, assisted apply, self-host + MCP first). `LICENSE` added.
 
+- Name decided: **Offerbase**. Repo renamed; `NOTICE` and `TRADEMARK.md` added.
+
 ## In progress
-- Product name (owner proposed "HackJob"; assessment in `docs/product/naming.md`).
+- Owner: buy domains, trademark search, create GitHub org/repo.
 
 ## Next
-1. Owner: decide name; start user interviews.
+1. Owner: start user interviews (`docs/product/user-research-plan.md`).
 2. Owner: create GitHub repo under the chosen name, push this package, install plugins/MCP (`docs/project/SETUP.md`).
 3. Run Prompt 03 (initialization audit) in Claude Code.
 4. After research synthesis: draft PRD, architecture, schema, OpenAPI, security threat model.
 
 ## Blockers / awaiting owner
-- Offerbase name/domain/trademark availability unchecked.
-- Product name undecided (blocks repo, NOTICE, TRADEMARK.md, domains).
+- GitHub repo not created yet (needed to push this package).
 
 ## Decisions
 - See `docs/adr/`.
