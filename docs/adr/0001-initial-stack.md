@@ -4,19 +4,32 @@
 - **Deciders:** owner
 
 ## Context
-OpenCareer needs a stack that one maintainer plus Claude can build quickly and that open-source
-contributors can understand and self-host.
+One maintainer plus Claude must build quickly; contributors must understand it; users must self-host it in one command.
+New requirements since first draft: RAG over candidate evidence, background jobs, an MCP server, a browser extension, document export.
 
 ## Options considered
-1. Go + React/TS/Vite + PostgreSQL, modular monolith, Docker Compose. (proposed)
-2. TypeScript end-to-end (Node backend). One language, weaker static guarantees and ops profile.
-3. Microservices. Rejected for MVP: operational cost with no current scaling need.
+1. Go + React/TS/Vite + PostgreSQL (+pgvector), modular monolith, Docker Compose. (proposed)
+2. TypeScript end-to-end (Node backend). One language; weaker ops/concurrency profile; MCP SDK equally available.
+3. Microservices. Rejected for MVP: operational cost with no scaling need.
 
 ## Decision (proposed)
-Option 1. OpenAPI-first REST; generated TS client; Postgres as the only stateful dependency for MVP;
-provider-independent AI gateway module; Chromium MV3 extension.
+| Concern | Choice |
+|---|---|
+| Backend | Go, modular monolith (`internal/<module>`), stdlib `net/http` routing |
+| API | OpenAPI 3.1 spec first; generated Go server stubs and TS client |
+| DB | PostgreSQL 16+ with **pgvector**; forward-only SQL migrations |
+| Queue | Postgres-backed job queue (e.g. River) — no Redis |
+| AI | In-house gateway module; Anthropic default, OpenAI-compatible, Ollama local |
+| MCP | `cmd/opencareer-mcp` using official `modelcontextprotocol/go-sdk` (v1 stable) |
+| Frontend | React + TypeScript + Vite; Tailwind + Radix-based components owned in repo |
+| Extension | Chromium MV3, TypeScript, shares generated API client |
+| Documents | JSON Resume import/export; PDF via Typst templates (single binary, OSS) |
+| Files | Local disk volume for self-host; S3-compatible interface for hosted |
+| Auth | Local accounts (argon2id) for self-host; OIDC for hosted (later) |
+| Deploy | `docker compose up` (app, postgres); single container image |
+| Tests | Go test + testcontainers; Vitest; Playwright E2E; prompt evals |
 
 ## Consequences
-- Two languages in repo; API types generated to keep them in sync.
-- Self-hosting = `docker compose up`.
-- Open questions for the audit: auth approach, file storage, job queue (start with Postgres-backed), data-fetching library.
+- Two languages; generated types keep them in sync.
+- Postgres is the only stateful dependency (data, vectors, queue).
+- Remaining choices (router lib, data-fetching lib, OpenAPI generator) are made in the first implementation milestone.

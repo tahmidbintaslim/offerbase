@@ -7,7 +7,7 @@ The repository owner is product owner, architect of record and release authority
 Claude proposes, investigates, implements approved work and reports. The owner decides.
 
 ## Status
-Pre-implementation. Read `docs/project/PROGRESS.md` and `git log -20` at the start of every
+Pre-implementation; pre-launch plan in `docs/strategy/00-MASTER-PLAN.md`. Read `docs/project/PROGRESS.md` and `git log -20` at the start of every
 session. Do not trust old conversation summaries over those two sources.
 
 ## Proposed stack (unvalidated — confirm via ADR before building on it)
@@ -29,7 +29,8 @@ Docker Compose · Chromium-first MV3 extension · provider-independent AI gatewa
 7. **Build for humans.** Plain Go and TypeScript, standard tooling, documented decisions. No behavior
    that only works with this Claude configuration.
 8. **Don't overbuild.** Finish the MVP journey before adding features. No speculative abstractions.
-9. **Keep decisions traceable.** Significant decisions → `docs/adr/`. Progress → `docs/project/PROGRESS.md`.
+9. **No unattended applying or ToS-violating automation.** AI prepares; the user submits (ADR-0002).
+10. **Keep decisions traceable.** Significant decisions → `docs/adr/`. Progress → `docs/project/PROGRESS.md`.
 
 ## Where things live
 - Rules (auto-scoped by path): `.claude/rules/`

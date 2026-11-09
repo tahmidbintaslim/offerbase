@@ -1,0 +1,31 @@
+# Product naming
+
+## Criteria
+Short, pronounceable worldwide, not generic (registrable as a trademark), says "your career, your data",
+works as a GitHub org, npm/Go module, CLI, and MCP server name (`<name>-mcp`).
+
+## Findings (2026-11-09)
+- **"OpenCareer"**: no open-source project found under that exact name, but `opencareer.com` and `opencareer.app`
+  are registered, and "Open" + generic noun is weak as a trademark. Fine as a codename; risky as the brand.
+- Nearest open-source comparable: **career-ops** (MIT, AI job-search agent that runs inside a coding assistant).
+  Name must clearly differ from it.
+
+DNS check (registered = domain resolves; "?" = no DNS, **not** proof it is available — verify at a registrar):
+
+| Candidate | Meaning | .com | .org | .dev | .app |
+|---|---|---|---|---|---|
+| OpenCareer | codename | REG | ? | ? | REG |
+| **Offerline** | the line from search to offer | ? | ? | ? | REG |
+| **Careerbase** | your career's database | ? | REG | REG | ? |
+| OwnCareer | ownership | REG | ? | ? | ? |
+| Hirelog | a log of your hiring journey | REG | ? | REG | ? |
+| Pathkeeper | keeper of your path | REG | ? | REG | REG |
+
+## Recommendation
+Shortlist **Offerline** and **Careerbase**; keep **OpenCareer** as the internal codename until one clears.
+Next steps for each finalist:
+1. Registrar check: .com / .org / .dev.
+2. Trademark search: USPTO (TESS), EUIPO, WIPO Global Brand DB, plus your home country, class 9 & 42.
+3. GitHub org, npm, Go module path, X/Bluesky/Reddit handles.
+4. Say it out loud in 3 languages; check for unfortunate meanings.
+Rename cost is near zero now and very high after launch.
