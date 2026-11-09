@@ -21,13 +21,22 @@ const (
 
 var b64 = base64.RawStdEncoding
 
+// argonSlots caps concurrent hashes: each one allocates ~19 MiB.
+var argonSlots = make(chan struct{}, 8)
+
+func idKey(pw, salt []byte, t, mem uint32, p uint8, keyLen uint32) []byte {
+	argonSlots <- struct{}{}
+	defer func() { <-argonSlots }()
+	return argon2.IDKey(pw, salt, t, mem, p, keyLen)
+}
+
 // HashPassword returns a PHC-encoded argon2id hash.
 func HashPassword(pw string) (string, error) {
 	salt := make([]byte, 16)
 	if _, err := rand.Read(salt); err != nil {
 		return "", err
 	}
-	key := argon2.IDKey([]byte(pw), salt, argonTime, argonMemory, argonThreads, argonKeyLen)
+	key := idKey([]byte(pw), salt, argonTime, argonMemory, argonThreads, argonKeyLen)
 	return fmt.Sprintf("$argon2id$v=%d$m=%d,t=%d,p=%d$%s$%s",
 		argon2.Version, argonMemory, argonTime, argonThreads, b64.EncodeToString(salt), b64.EncodeToString(key)), nil
 }
@@ -51,6 +60,6 @@ func CheckPassword(encoded, pw string) (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("malformed password hash key: %w", err)
 	}
-	got := argon2.IDKey([]byte(pw), salt, t, mem, p, uint32(len(want)))
+	got := idKey([]byte(pw), salt, t, mem, p, uint32(len(want)))
 	return subtle.ConstantTimeCompare(got, want) == 1, nil
 }

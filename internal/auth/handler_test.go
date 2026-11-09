@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/offerbase/offerbase/internal/apitest"
@@ -114,5 +115,41 @@ func TestNewUserHelper(t *testing.T) {
 	u, c := apitest.NewUser(t, svc)
 	if w := apitest.Do(t, h, "GET", "/api/me", nil, c); w.Code != 200 || !strings.Contains(w.Body.String(), u.ID) {
 		t.Fatalf("helper session: %d %s", w.Code, w.Body)
+	}
+}
+
+func TestLoginEdgeInputs(t *testing.T) {
+	_, h := setup(t, true)
+	if w := apitest.Do(t, h, "POST", "/api/auth/login", creds{"a\u0000@x.com", "whatever-password"}, nil); w.Code != 401 {
+		t.Fatalf("NUL email: %d %s", w.Code, w.Body)
+	}
+	if w := apitest.Do(t, h, "POST", "/api/auth/signup", creds{"a\u0000@x.com", "whatever-password"}, nil); w.Code != 400 {
+		t.Fatalf("NUL email signup: %d %s", w.Code, w.Body)
+	}
+	if w := apitest.Do(t, h, "POST", "/api/auth/login", creds{strings.Repeat("a", 300) + "@x.com", "whatever-password"}, nil); w.Code != 401 {
+		t.Fatalf("huge email: %d", w.Code)
+	}
+}
+
+func TestLoginLimiterHoldsUnderConcurrency(t *testing.T) {
+	_, h := setup(t, true)
+	apitest.Do(t, h, "POST", "/api/auth/signup", creds{"bob@x.com", "twelve-chars-ok"}, nil)
+	codes := make(chan int, 40)
+	var wg sync.WaitGroup
+	for i := 0; i < 40; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			codes <- apitest.Do(t, h, "POST", "/api/auth/login", creds{"bob@x.com", "wrong-password!"}, nil).Code
+		}()
+	}
+	wg.Wait()
+	close(codes)
+	got := map[int]int{}
+	for c := range codes {
+		got[c]++
+	}
+	if got[401] > 10 || got[401]+got[429] != 40 {
+		t.Fatalf("40 concurrent wrong logins: %v, want at most 10 x 401 and the rest 429", got)
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/offerbase/offerbase/internal/apperr"
 )
 
@@ -60,7 +61,11 @@ var statusByKind = map[apperr.Kind]int{
 func Fail(w http.ResponseWriter, r *http.Request, err error) {
 	var ae *apperr.Error
 	var tooBig *http.MaxBytesError
+	var pgErr *pgconn.PgError
 	switch {
+	// Postgres rejects NUL bytes in text (22021) and jsonb (22P05): that is bad input, not a server fault.
+	case errors.As(err, &pgErr) && (pgErr.Code == "22021" || pgErr.Code == "22P05"):
+		JSON(w, http.StatusBadRequest, map[string]string{"error": "text must not contain NUL characters"})
 	case errors.As(err, &ae):
 		JSON(w, statusByKind[ae.Kind], map[string]string{"error": ae.Msg})
 	case errors.As(err, &tooBig):

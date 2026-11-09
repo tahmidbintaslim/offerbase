@@ -124,3 +124,18 @@ func TestEvidenceIsolation(t *testing.T) {
 		t.Fatalf("A's item changed: %+v", after)
 	}
 }
+
+func TestNULCharactersAre400(t *testing.T) {
+	e := setup(t)
+	for _, body := range []map[string]any{
+		{"kind": "skill", "title": "a\u0000b"},
+		{"kind": "skill", "title": "ok", "details": map[string]any{"x": "a\u0000"}},
+	} {
+		if w := apitest.Do(t, e.H, "POST", "/api/evidence", body, e.CookA); w.Code != 400 {
+			t.Errorf("%q: %d %s", body, w.Code, w.Body)
+		}
+	}
+	if w := apitest.Do(t, e.H, "GET", "/api/evidence?q=a%00b", nil, e.CookA); w.Code != 400 {
+		t.Errorf("NUL in query: %d %s", w.Code, w.Body)
+	}
+}

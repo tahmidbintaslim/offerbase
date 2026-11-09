@@ -37,10 +37,15 @@ var dummyHash, _ = HashPassword("offerbase-timing-equalizer")
 
 func normalizeEmail(email string) string { return strings.ToLower(strings.TrimSpace(email)) }
 
+// validEmail is a shape check, not deliverability: x@y, ≤254 bytes, no whitespace or NUL.
+func validEmail(email string) bool {
+	at := strings.IndexByte(email, '@')
+	return at >= 1 && at < len(email)-1 && len(email) <= 254 && !strings.ContainsAny(email, " \t\r\n\x00")
+}
+
 func (s *Service) Signup(ctx context.Context, email, pw string) (User, error) {
 	email = normalizeEmail(email)
-	at := strings.IndexByte(email, '@')
-	if at < 1 || at == len(email)-1 || len(email) > 254 || strings.ContainsAny(email, " \t\r\n") {
+	if !validEmail(email) {
 		return User{}, apperr.Invalid("invalid email address")
 	}
 	if len(pw) < 12 || len(pw) > 1024 {
@@ -74,7 +79,10 @@ func (s *Service) Signup(ctx context.Context, email, pw string) (User, error) {
 // Login verifies credentials and returns a new session token.
 func (s *Service) Login(ctx context.Context, email, pw string) (string, User, error) {
 	email = normalizeEmail(email)
-	if s.limiter.blocked(email) {
+	if !validEmail(email) {
+		return "", User{}, errBadLogin
+	}
+	if !s.limiter.attempt(email) {
 		return "", User{}, apperr.New(apperr.KindRateLimited, "too many failed attempts; try again later")
 	}
 	var u User
@@ -83,7 +91,6 @@ func (s *Service) Login(ctx context.Context, email, pw string) (string, User, er
 		Scan(&u.ID, &u.Email, &u.CreatedAt, &hash)
 	if errors.Is(err, pgx.ErrNoRows) {
 		CheckPassword(dummyHash, pw)
-		s.limiter.fail(email)
 		return "", User{}, errBadLogin
 	}
 	if err != nil {
@@ -94,7 +101,6 @@ func (s *Service) Login(ctx context.Context, email, pw string) (string, User, er
 		return "", User{}, err
 	}
 	if !ok {
-		s.limiter.fail(email)
 		return "", User{}, errBadLogin
 	}
 	s.limiter.reset(email)

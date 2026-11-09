@@ -17,7 +17,7 @@
   - Dockerfile (38 MB distroless image), `docker compose up`, GitHub Actions CI.
 
 ## In progress
-- Final whole-branch code + security review of M1.
+- (none — M1 final review done; 3 Important findings fixed, 12 minors deferred and listed in the PR)
 
 ## Next
 1. Owner: create GitHub repo (`offerbase/offerbase`) → push `main` + `m1-backend`, open PR, enable branch protection + DCO app.
@@ -32,5 +32,5 @@
 - See `docs/adr/`. Implementation rulings for M1 are in the PR description.
 
 ## Latest test status
-- `CI=true go test -race ./...` → 25 tests pass, 0 fail (local Postgres 16 + pgvector). `gofmt` and `go vet` clean.
+- `CI=true go test -race ./...` → 29 tests pass, 0 fail (local Postgres 16 + pgvector). `gofmt` and `go vet` clean.
 - Docker image build + `docker compose up` + restart persistence verified locally. GitHub CI not yet run (no repo).
