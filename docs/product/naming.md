@@ -39,3 +39,15 @@ DNS: hackjob.com and hackjob.org registered; hackjob.dev / .app / .io and gethac
 - Search results for the phrase are dominated by the idiom, hurting discoverability.
 **Where it works:** it is memorable and resonates with developers. Fine as an event or feature name (e.g. a community "HackJob weekend" or a CLI nickname), not the product.
 Recommendation: keep "OpenCareer" as codename; generate a fresh shortlist with the same developer energy but positive meaning.
+
+## Fresh shortlist (2026-11-09)
+DNS check of 15 more candidates; quick web search for conflicts.
+
+| Candidate | .com | .org | .dev | .app | .io | Conflicts found | Verdict |
+|---|---|---|---|---|---|---|---|
+| **Offerbase** | ? | ? | ? | ? | REG | none found | **Top pick**: "base" = your own career data, "offer" = the goal |
+| **Offerline** | ? | ? | ? | REG | — | none found | Strong second |
+| Nextrole | ? | REG | ? | REG | REG | not searched | Clear meaning, more taken |
+| Careerstack | ? | REG | REG | ? | REG | CareerStack AI (job tracker extension) + others | Drop |
+| Rolebase | ? | ? | REG | ? | REG | Rolebase (HR tool, rolebase.io) | Drop |
+| Jobcraft, Offerkit, Rolecraft, Landwise | all REG | | | | | | Drop |
