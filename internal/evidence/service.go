@@ -64,7 +64,7 @@ func (s *Service) List(ctx context.Context, ownerID string, f Filter) ([]Item, e
 	} else {
 		q += " order by updated_at desc"
 	}
-	rows, err := s.Pool.Query(ctx, q+" limit 500", args...)
+	rows, err := s.Pool.Query(ctx, q, args...)
 	if err != nil {
 		return nil, fmt.Errorf("list evidence: %w", err)
 	}

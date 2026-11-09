@@ -146,3 +146,9 @@ func (s *Service) UserByEmail(ctx context.Context, email string) (User, error) {
 	}
 	return u, err
 }
+
+// DeleteUser removes the user; every owned row is removed by ON DELETE CASCADE.
+func (s *Service) DeleteUser(ctx context.Context, id string) error {
+	_, err := s.Pool.Exec(ctx, "delete from users where id=$1", id)
+	return err
+}

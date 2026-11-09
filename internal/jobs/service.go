@@ -36,7 +36,7 @@ func scan(row pgx.Row) (Job, error) {
 }
 
 func (s *Service) List(ctx context.Context, ownerID string) ([]Job, error) {
-	rows, err := s.Pool.Query(ctx, "select "+cols+" from jobs where owner_id=$1 order by created_at desc limit 1000", ownerID)
+	rows, err := s.Pool.Query(ctx, "select "+cols+" from jobs where owner_id=$1 order by created_at desc", ownerID)
 	if err != nil {
 		return nil, fmt.Errorf("list jobs: %w", err)
 	}

@@ -1,0 +1,49 @@
+// Package server wires every module into one HTTP handler.
+package server
+
+import (
+	"net/http"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/offerbase/offerbase/internal/account"
+	"github.com/offerbase/offerbase/internal/applications"
+	"github.com/offerbase/offerbase/internal/auth"
+	"github.com/offerbase/offerbase/internal/evidence"
+	"github.com/offerbase/offerbase/internal/httpx"
+	"github.com/offerbase/offerbase/internal/jobs"
+	"github.com/offerbase/offerbase/internal/profile"
+)
+
+type Config struct {
+	Pool          *pgxpool.Pool
+	AllowSignup   bool
+	SecureCookies bool
+}
+
+// New returns the app handler and the list of API route patterns (for the spec test).
+func New(cfg Config) (http.Handler, []string) {
+	authSvc := &auth.Service{Pool: cfg.Pool, AllowSignup: cfg.AllowSignup}
+	authH := &auth.Handler{Svc: authSvc, SecureCookies: cfg.SecureCookies}
+	profileSvc := &profile.Service{Pool: cfg.Pool}
+	evidenceSvc := &evidence.Service{Pool: cfg.Pool}
+	jobsSvc := &jobs.Service{Pool: cfg.Pool}
+	appsSvc := &applications.Service{Pool: cfg.Pool, Jobs: jobsSvc}
+
+	r := httpx.NewRouter()
+	authH.Register(r)
+	(&profile.Handler{Svc: profileSvc}).Register(r, authH.Require)
+	(&evidence.Handler{Svc: evidenceSvc}).Register(r, authH.Require)
+	(&jobs.Handler{Svc: jobsSvc}).Register(r, authH.Require)
+	(&applications.Handler{Svc: appsSvc}).Register(r, authH.Require)
+	(&account.Handler{Auth: authH, Svc: &account.Service{Auth: authSvc, Profile: profileSvc,
+		Evidence: evidenceSvc, Jobs: jobsSvc, Applications: appsSvc}}).Register(r, authH.Require)
+
+	r.Mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, req *http.Request) {
+		if err := cfg.Pool.Ping(req.Context()); err != nil {
+			http.Error(w, "database unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		w.Write([]byte("ok\n"))
+	})
+	return httpx.RequireClientHeader(r.Mux), r.Patterns
+}

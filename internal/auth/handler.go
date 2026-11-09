@@ -100,8 +100,13 @@ func (h *Handler) Require(next http.Handler) http.Handler {
 	})
 }
 
+// CurrentUser returns the authenticated user; zero value outside Require.
+func CurrentUser(ctx context.Context) User {
+	u, _ := ctx.Value(userKey{}).(User)
+	return u
+}
+
 // UserID returns the authenticated user's id; empty outside Require.
 func UserID(ctx context.Context) string {
-	u, _ := ctx.Value(userKey{}).(User)
-	return u.ID
+	return CurrentUser(ctx).ID
 }

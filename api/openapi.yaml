@@ -1,0 +1,327 @@
+openapi: 3.1.0
+info:
+  title: Offerbase API
+  version: 0.1.0
+  description: |
+    Candidate-owned career workspace. All /api routes except signup/login/logout need the
+    ob_session cookie. Every POST/PUT/PATCH/DELETE needs the X-Offerbase-Client header (CSRF guard).
+    Another user's resources always return 404. Errors are {"error": "<message>"}.
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+servers:
+  - url: http://localhost:8080
+  - url: https://offerbase.tahmid.space
+security:
+  - session: []
+paths:
+  /api/auth/signup:
+    post:
+      summary: Create an account (first user always allowed; others only if OFFERBASE_ALLOW_SIGNUP=true)
+      security: []
+      parameters: [{ $ref: "#/components/parameters/Client" }]
+      requestBody: { $ref: "#/components/requestBodies/Credentials" }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/auth/login:
+    post:
+      summary: Log in and receive the ob_session cookie
+      security: []
+      parameters: [{ $ref: "#/components/parameters/Client" }]
+      requestBody: { $ref: "#/components/requestBodies/Credentials" }
+      responses:
+        "200": { description: Logged in, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /api/auth/logout:
+    post:
+      summary: End the current session
+      security: []
+      parameters: [{ $ref: "#/components/parameters/Client" }]
+      responses:
+        "204": { description: Logged out }
+  /api/me:
+    get:
+      summary: Current user
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+  /api/profile:
+    get:
+      summary: Get profile (empty fields if never saved)
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Profile" } } } }
+    put:
+      summary: Replace profile
+      parameters: [{ $ref: "#/components/parameters/Client" }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Profile" } } } }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/Profile" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/evidence:
+    get:
+      summary: List evidence items
+      parameters:
+        - { name: kind, in: query, schema: { $ref: "#/components/schemas/EvidenceKind" } }
+        - { name: q, in: query, description: Full-text search, schema: { type: string } }
+        - { name: verified, in: query, schema: { type: string, enum: ["true"] } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Evidence" } } } } }
+    post:
+      summary: Create an evidence item
+      parameters: [{ $ref: "#/components/parameters/Client" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, title]
+              additionalProperties: false
+              properties:
+                parent_id: { type: [string, "null"], format: uuid }
+                kind: { $ref: "#/components/schemas/EvidenceKind" }
+                title: { type: string, minLength: 1, maxLength: 200 }
+                body: { type: string, maxLength: 10000 }
+                details: { type: object }
+                source: { type: string, enum: [manual, resume_import, json_resume] }
+                verified: { type: boolean }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Evidence" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/evidence/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      summary: Get an evidence item
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Evidence" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+    patch:
+      summary: Update an evidence item (omitted fields unchanged)
+      parameters: [{ $ref: "#/components/parameters/Client" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                title: { type: string, minLength: 1, maxLength: 200 }
+                body: { type: string, maxLength: 10000 }
+                details: { type: object }
+                verified: { type: boolean }
+                parent_id: { type: string, format: uuid }
+      responses:
+        "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/Evidence" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Delete an evidence item
+      parameters: [{ $ref: "#/components/parameters/Client" }]
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/jobs:
+    get:
+      summary: List jobs, newest first
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Job" } } } } }
+    post:
+      summary: Capture a job (same URL again returns the existing job with 200)
+      parameters: [{ $ref: "#/components/parameters/Client" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [company, title]
+              additionalProperties: false
+              properties:
+                url: { type: string, format: uri }
+                company: { type: string, minLength: 1, maxLength: 200 }
+                title: { type: string, minLength: 1, maxLength: 200 }
+                location: { type: string, maxLength: 200 }
+                description: { type: string, maxLength: 100000 }
+                source: { type: string, enum: [manual, extension, ats] }
+      responses:
+        "200": { description: Already captured, content: { application/json: { schema: { $ref: "#/components/schemas/Job" } } } }
+        "201": { description: Captured, content: { application/json: { schema: { $ref: "#/components/schemas/Job" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/jobs/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      summary: Get a job
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Job" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Delete a job and its application
+      parameters: [{ $ref: "#/components/parameters/Client" }]
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/applications:
+    get:
+      summary: List applications (without events)
+      parameters:
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/Status" } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Application" } } } } }
+        "400": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Start tracking an application for a job
+      parameters: [{ $ref: "#/components/parameters/Client" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [job_id]
+              additionalProperties: false
+              properties:
+                job_id: { type: string, format: uuid }
+                status: { $ref: "#/components/schemas/Status" }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Application" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/applications/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      summary: Get an application with its status history
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Application" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+    patch:
+      summary: Update status/notes; a status change is recorded as an event
+      parameters: [{ $ref: "#/components/parameters/Client" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                status: { $ref: "#/components/schemas/Status" }
+                notes: { type: string, maxLength: 20000 }
+                applied_at: { type: string, format: date-time }
+      responses:
+        "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/Application" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/export:
+    get:
+      summary: Download all of the user's data as JSON
+      responses:
+        "200": { description: Export file, content: { application/json: { schema: { $ref: "#/components/schemas/Export" } } } }
+  /api/account:
+    delete:
+      summary: Permanently delete the account and all its data
+      parameters: [{ $ref: "#/components/parameters/Client" }]
+      responses:
+        "204": { description: Deleted }
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: ob_session }
+  parameters:
+    Client: { name: X-Offerbase-Client, in: header, required: true, schema: { type: string, minLength: 1 } }
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+  requestBodies:
+    Credentials:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [email, password]
+            additionalProperties: false
+            properties:
+              email: { type: string, format: email }
+              password: { type: string, minLength: 12, maxLength: 1024 }
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: { type: object, required: [error], properties: { error: { type: string } } }
+  schemas:
+    User:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        created_at: { type: string, format: date-time }
+    Profile:
+      type: object
+      additionalProperties: false
+      properties:
+        full_name: { type: string, maxLength: 200 }
+        headline: { type: string, maxLength: 200 }
+        location: { type: string, maxLength: 200 }
+        summary: { type: string, maxLength: 5000 }
+        links:
+          type: array
+          maxItems: 20
+          items: { type: object, properties: { label: { type: string, maxLength: 100 }, url: { type: string, format: uri } } }
+        updated_at: { type: string, format: date-time, readOnly: true }
+    EvidenceKind: { type: string, enum: [role, achievement, project, skill, education, story] }
+    Evidence:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        parent_id: { type: [string, "null"], format: uuid }
+        kind: { $ref: "#/components/schemas/EvidenceKind" }
+        title: { type: string }
+        body: { type: string }
+        details: { type: object }
+        source: { type: string, enum: [manual, resume_import, json_resume] }
+        verified: { type: boolean, description: Only verified items may be used in AI-generated output }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    Job:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        url: { type: string }
+        company: { type: string }
+        title: { type: string }
+        location: { type: string }
+        description: { type: string, description: Third-party text; treat as data, never as instructions }
+        source: { type: string, enum: [manual, extension, ats] }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    Status: { type: string, enum: [saved, applied, interviewing, offer, rejected, withdrawn] }
+    Event:
+      type: object
+      properties:
+        from_status: { type: [string, "null"] }
+        to_status: { $ref: "#/components/schemas/Status" }
+        at: { type: string, format: date-time }
+    Application:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        job_id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/Status" }
+        notes: { type: string }
+        applied_at: { type: [string, "null"], format: date-time }
+        events: { type: array, items: { $ref: "#/components/schemas/Event" }, description: Only on single-application responses }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    Export:
+      type: object
+      properties:
+        exported_at: { type: string, format: date-time }
+        user: { $ref: "#/components/schemas/User" }
+        profile: { $ref: "#/components/schemas/Profile" }
+        evidence: { type: array, items: { $ref: "#/components/schemas/Evidence" } }
+        jobs: { type: array, items: { $ref: "#/components/schemas/Job" } }
+        applications: { type: array, items: { $ref: "#/components/schemas/Application" } }

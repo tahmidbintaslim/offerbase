@@ -68,7 +68,7 @@ func (s *Service) List(ctx context.Context, ownerID, status string) ([]Applicati
 		}
 	}
 	rows, err := s.Pool.Query(ctx, "select "+cols+` from applications where owner_id=$1 and ($2='' or status=$2)
-		order by updated_at desc limit 1000`, ownerID, status)
+		order by updated_at desc`, ownerID, status)
 	if err != nil {
 		return nil, fmt.Errorf("list applications: %w", err)
 	}
