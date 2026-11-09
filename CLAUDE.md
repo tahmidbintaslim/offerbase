@@ -7,12 +7,13 @@ The repository owner is product owner, architect of record and release authority
 Claude proposes, investigates, implements approved work and reports. The owner decides.
 
 ## Status
-Pre-implementation; pre-launch plan in `docs/strategy/00-MASTER-PLAN.md`. Read `docs/project/PROGRESS.md` and `git log -20` at the start of every
+M1 planned; pre-launch plan in `docs/strategy/00-MASTER-PLAN.md`. Read `docs/project/PROGRESS.md` and `git log -20` at the start of every
 session. Do not trust old conversation summaries over those two sources.
 
-## Proposed stack (unvalidated — confirm via ADR before building on it)
-Go backend · React + TypeScript + Vite · PostgreSQL · OpenAPI-first REST · modular monolith ·
-Docker Compose · Chromium-first MV3 extension · provider-independent AI gateway.
+## Stack (ADR-0001, accepted)
+Go modular monolith · PostgreSQL + pgvector · OpenAPI-first REST · React + TypeScript + Vite ·
+Docker Compose · Chromium MV3 extension · provider-independent AI gateway · MCP server (Go SDK).
+Current plan: `docs/superpowers/plans/`.
 
 ## Non-negotiable rules
 1. **Understand before changing.** Inspect code, deps and tests before editing. Plan first for anything non-trivial.

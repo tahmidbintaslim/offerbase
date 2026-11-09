@@ -53,5 +53,5 @@ DNS check of 15 more candidates; quick web search for conflicts.
 | Jobcraft, Offerkit, Rolecraft, Landwise | all REG | | | | | | Drop |
 
 ## Decision (owner, 2026-11-09): **Offerbase**
-"OpenCareer" is retired as codename. Before public launch: registrar check and buy offerbase.com / .org / .dev,
+"OpenCareer" is retired as codename. Interim public URL: **offerbase.tahmid.space** (domain purchase deferred by owner).
 trademark search (USPTO, EUIPO, WIPO, home country; classes 9 & 42), claim GitHub org and social handles.
