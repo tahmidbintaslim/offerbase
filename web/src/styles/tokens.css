@@ -1,0 +1,38 @@
+/* Design tokens: every color/space/radius in the app comes from here. Visual identity is a later milestone. */
+:root {
+  --color-bg: #faf9f7;
+  --color-surface: #ffffff;
+  --color-border: #d9d6d0;
+  --color-text: #1c1b19;
+  --color-text-muted: #5c5953;
+  --color-accent: #1f5f8b;
+  --color-accent-contrast: #ffffff;
+  --color-success: #23683a;
+  --color-danger: #a8261b;
+  --color-focus: #c25e00;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius: 8px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #171614;
+    --color-surface: #211f1c;
+    --color-border: #3b3833;
+    --color-text: #f1efea;
+    --color-text-muted: #b3afa7;
+    --color-accent: #7fb8e0;
+    --color-accent-contrast: #10202c;
+    --color-success: #7cc792;
+    --color-danger: #f08a80;
+    --color-focus: #ffb36b;
+  }
+}

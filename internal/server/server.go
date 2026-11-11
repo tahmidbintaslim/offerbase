@@ -2,6 +2,7 @@
 package server
 
 import (
+	"io/fs"
 	"net/http"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -12,12 +13,14 @@ import (
 	"github.com/offerbase/offerbase/internal/httpx"
 	"github.com/offerbase/offerbase/internal/jobs"
 	"github.com/offerbase/offerbase/internal/profile"
+	"github.com/offerbase/offerbase/internal/webui"
 )
 
 type Config struct {
 	Pool          *pgxpool.Pool
 	AllowSignup   bool
 	SecureCookies bool
+	Web           fs.FS // built web UI; nil serves the API only
 }
 
 // New returns the app handler and the list of API route patterns (for the spec test).
@@ -45,5 +48,8 @@ func New(cfg Config) (http.Handler, []string) {
 		}
 		w.Write([]byte("ok\n"))
 	})
+	if cfg.Web != nil {
+		r.Mux.Handle("/", webui.Handler(cfg.Web))
+	}
 	return httpx.RequireClientHeader(r.Mux), r.Patterns
 }

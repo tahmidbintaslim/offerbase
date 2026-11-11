@@ -4,6 +4,7 @@ package main
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"os"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/offerbase/offerbase/internal/db"
 	"github.com/offerbase/offerbase/internal/server"
+	"github.com/offerbase/offerbase/web"
 )
 
 func main() {
@@ -43,7 +45,12 @@ func run() error {
 		return err
 	}
 
+	ui, err := fs.Sub(web.Dist, "dist")
+	if err != nil {
+		return err
+	}
 	h, _ := server.New(server.Config{
+		Web:           ui,
 		Pool:          pool,
 		AllowSignup:   os.Getenv("OFFERBASE_ALLOW_SIGNUP") == "true",
 		SecureCookies: os.Getenv("OFFERBASE_SECURE_COOKIES") == "true",

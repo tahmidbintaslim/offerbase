@@ -18,8 +18,7 @@ paths:
   /api/auth/signup:
     post:
       summary: Create an account (first user always allowed; others only if OFFERBASE_ALLOW_SIGNUP=true)
-      security: []
-      parameters: [{ $ref: "#/components/parameters/Client" }]
+      security: [{ csrf: [] }]
       requestBody: { $ref: "#/components/requestBodies/Credentials" }
       responses:
         "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } }
@@ -29,8 +28,7 @@ paths:
   /api/auth/login:
     post:
       summary: Log in and receive the ob_session cookie
-      security: []
-      parameters: [{ $ref: "#/components/parameters/Client" }]
+      security: [{ csrf: [] }]
       requestBody: { $ref: "#/components/requestBodies/Credentials" }
       responses:
         "200": { description: Logged in, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } }
@@ -39,8 +37,7 @@ paths:
   /api/auth/logout:
     post:
       summary: End the current session
-      security: []
-      parameters: [{ $ref: "#/components/parameters/Client" }]
+      security: [{ csrf: [] }]
       responses:
         "204": { description: Logged out }
   /api/me:
@@ -56,7 +53,7 @@ paths:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Profile" } } } }
     put:
       summary: Replace profile
-      parameters: [{ $ref: "#/components/parameters/Client" }]
+      security: [{ session: [], csrf: [] }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Profile" } } } }
       responses:
         "200": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/Profile" } } } }
@@ -72,7 +69,7 @@ paths:
         "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Evidence" } } } } }
     post:
       summary: Create an evidence item
-      parameters: [{ $ref: "#/components/parameters/Client" }]
+      security: [{ session: [], csrf: [] }]
       requestBody:
         required: true
         content:
@@ -101,7 +98,7 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
     patch:
       summary: Update an evidence item (omitted fields unchanged)
-      parameters: [{ $ref: "#/components/parameters/Client" }]
+      security: [{ session: [], csrf: [] }]
       requestBody:
         required: true
         content:
@@ -121,7 +118,7 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
     delete:
       summary: Delete an evidence item
-      parameters: [{ $ref: "#/components/parameters/Client" }]
+      security: [{ session: [], csrf: [] }]
       responses:
         "204": { description: Deleted }
         "404": { $ref: "#/components/responses/Error" }
@@ -132,7 +129,7 @@ paths:
         "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Job" } } } } }
     post:
       summary: Capture a job (same URL again returns the existing job with 200)
-      parameters: [{ $ref: "#/components/parameters/Client" }]
+      security: [{ session: [], csrf: [] }]
       requestBody:
         required: true
         content:
@@ -161,7 +158,7 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
     delete:
       summary: Delete a job and its application
-      parameters: [{ $ref: "#/components/parameters/Client" }]
+      security: [{ session: [], csrf: [] }]
       responses:
         "204": { description: Deleted }
         "404": { $ref: "#/components/responses/Error" }
@@ -175,7 +172,7 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
     post:
       summary: Start tracking an application for a job
-      parameters: [{ $ref: "#/components/parameters/Client" }]
+      security: [{ session: [], csrf: [] }]
       requestBody:
         required: true
         content:
@@ -201,7 +198,7 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
     patch:
       summary: Update status/notes; a status change is recorded as an event
-      parameters: [{ $ref: "#/components/parameters/Client" }]
+      security: [{ session: [], csrf: [] }]
       requestBody:
         required: true
         content:
@@ -225,14 +222,14 @@ paths:
   /api/account:
     delete:
       summary: Permanently delete the account and all its data
-      parameters: [{ $ref: "#/components/parameters/Client" }]
+      security: [{ session: [], csrf: [] }]
       responses:
         "204": { description: Deleted }
 components:
   securitySchemes:
     session: { type: apiKey, in: cookie, name: ob_session }
+    csrf: { type: apiKey, in: header, name: X-Offerbase-Client, description: "Any non-empty value; required on every POST/PUT/PATCH/DELETE" }
   parameters:
-    Client: { name: X-Offerbase-Client, in: header, required: true, schema: { type: string, minLength: 1 } }
     Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
   requestBodies:
     Credentials:
