@@ -7,7 +7,7 @@ The repository owner is product owner, architect of record and release authority
 Claude proposes, investigates, implements approved work and reports. The owner decides.
 
 ## Status
-M1 backend built (branch `m1-backend`); pre-launch plan in `docs/strategy/00-MASTER-PLAN.md`. Read `docs/project/PROGRESS.md` and `git log -20` at the start of every
+M1 backend + M1b web app built (branches `m1-backend`, `m1b-web`); pre-launch plan in `docs/strategy/00-MASTER-PLAN.md`. Read `docs/project/PROGRESS.md` and `git log -20` at the start of every
 session. Do not trust old conversation summaries over those two sources.
 
 ## Stack (ADR-0001, accepted)
@@ -56,3 +56,5 @@ never let parallel agents edit the same files.
 - MCP server: `go build -o bin/offerbase-mcp ./cmd/offerbase-mcp`
 - Full stack: `docker compose up -d --build`
 - API contract: `api/openapi.yaml` — `internal/server/spec_test.go` fails if routes and spec drift
+- Web (in `web/`): `npm ci`, `npm run dev`, `npm run typecheck`, `npm test`, `npm run build`, `npm run e2e`
+- After changing the spec: `cd web && npm run gen:api` (CI fails if `src/api/schema.d.ts` is stale)
