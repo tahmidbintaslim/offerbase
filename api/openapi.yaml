@@ -252,12 +252,14 @@ components:
   schemas:
     User:
       type: object
+      required: [id, email, created_at]
       properties:
         id: { type: string, format: uuid }
         email: { type: string }
         created_at: { type: string, format: date-time }
     Profile:
       type: object
+      required: [full_name, headline, location, summary, links, updated_at]
       additionalProperties: false
       properties:
         full_name: { type: string, maxLength: 200 }
@@ -272,6 +274,7 @@ components:
     EvidenceKind: { type: string, enum: [role, achievement, project, skill, education, story] }
     Evidence:
       type: object
+      required: [id, parent_id, kind, title, body, details, source, verified, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         parent_id: { type: [string, "null"], format: uuid }
@@ -285,6 +288,7 @@ components:
         updated_at: { type: string, format: date-time }
     Job:
       type: object
+      required: [id, url, company, title, location, description, source, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         url: { type: string }
@@ -298,12 +302,14 @@ components:
     Status: { type: string, enum: [saved, applied, interviewing, offer, rejected, withdrawn] }
     Event:
       type: object
+      required: [from_status, to_status, at]
       properties:
         from_status: { type: [string, "null"] }
         to_status: { $ref: "#/components/schemas/Status" }
         at: { type: string, format: date-time }
     Application:
       type: object
+      required: [id, job_id, status, notes, applied_at, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         job_id: { type: string, format: uuid }
@@ -315,6 +321,7 @@ components:
         updated_at: { type: string, format: date-time }
     Export:
       type: object
+      required: [exported_at, user, profile, evidence, jobs, applications]
       properties:
         exported_at: { type: string, format: date-time }
         user: { $ref: "#/components/schemas/User" }

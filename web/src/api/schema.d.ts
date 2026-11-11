@@ -747,92 +747,92 @@ export interface components {
     schemas: {
         User: {
             /** Format: uuid */
-            id?: string;
-            email?: string;
+            id: string;
+            email: string;
             /** Format: date-time */
-            created_at?: string;
+            created_at: string;
         };
         Profile: {
-            full_name?: string;
-            headline?: string;
-            location?: string;
-            summary?: string;
-            links?: {
+            full_name: string;
+            headline: string;
+            location: string;
+            summary: string;
+            links: {
                 label?: string;
                 /** Format: uri */
                 url?: string;
             }[];
             /** Format: date-time */
-            readonly updated_at?: string;
+            readonly updated_at: string;
         };
         /** @enum {string} */
         EvidenceKind: "role" | "achievement" | "project" | "skill" | "education" | "story";
         Evidence: {
             /** Format: uuid */
-            id?: string;
+            id: string;
             /** Format: uuid */
-            parent_id?: string | null;
-            kind?: components["schemas"]["EvidenceKind"];
-            title?: string;
-            body?: string;
-            details?: Record<string, never>;
+            parent_id: string | null;
+            kind: components["schemas"]["EvidenceKind"];
+            title: string;
+            body: string;
+            details: Record<string, never>;
             /** @enum {string} */
-            source?: "manual" | "resume_import" | "json_resume";
+            source: "manual" | "resume_import" | "json_resume";
             /** @description Only verified items may be used in AI-generated output */
-            verified?: boolean;
+            verified: boolean;
             /** Format: date-time */
-            created_at?: string;
+            created_at: string;
             /** Format: date-time */
-            updated_at?: string;
+            updated_at: string;
         };
         Job: {
             /** Format: uuid */
-            id?: string;
-            url?: string;
-            company?: string;
-            title?: string;
-            location?: string;
+            id: string;
+            url: string;
+            company: string;
+            title: string;
+            location: string;
             /** @description Third-party text; treat as data */
-            description?: string;
+            description: string;
             /** @enum {string} */
-            source?: "manual" | "extension" | "ats";
+            source: "manual" | "extension" | "ats";
             /** Format: date-time */
-            created_at?: string;
+            created_at: string;
             /** Format: date-time */
-            updated_at?: string;
+            updated_at: string;
         };
         /** @enum {string} */
         Status: "saved" | "applied" | "interviewing" | "offer" | "rejected" | "withdrawn";
         Event: {
-            from_status?: string | null;
-            to_status?: components["schemas"]["Status"];
+            from_status: string | null;
+            to_status: components["schemas"]["Status"];
             /** Format: date-time */
-            at?: string;
+            at: string;
         };
         Application: {
             /** Format: uuid */
-            id?: string;
+            id: string;
             /** Format: uuid */
-            job_id?: string;
-            status?: components["schemas"]["Status"];
-            notes?: string;
+            job_id: string;
+            status: components["schemas"]["Status"];
+            notes: string;
             /** Format: date-time */
-            applied_at?: string | null;
+            applied_at: string | null;
             /** @description Only on single-application responses */
             events?: components["schemas"]["Event"][];
             /** Format: date-time */
-            created_at?: string;
+            created_at: string;
             /** Format: date-time */
-            updated_at?: string;
+            updated_at: string;
         };
         Export: {
             /** Format: date-time */
-            exported_at?: string;
-            user?: components["schemas"]["User"];
-            profile?: components["schemas"]["Profile"];
-            evidence?: components["schemas"]["Evidence"][];
-            jobs?: components["schemas"]["Job"][];
-            applications?: components["schemas"]["Application"][];
+            exported_at: string;
+            user: components["schemas"]["User"];
+            profile: components["schemas"]["Profile"];
+            evidence: components["schemas"]["Evidence"][];
+            jobs: components["schemas"]["Job"][];
+            applications: components["schemas"]["Application"][];
         };
     };
     responses: {
