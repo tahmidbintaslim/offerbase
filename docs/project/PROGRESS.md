@@ -37,6 +37,6 @@
 - See `docs/adr/`. Implementation rulings for M1 are in the PR description.
 
 ## Latest test status
-- Web: `npm test` → 18 tests pass; `npm run typecheck` clean; `npm run e2e` → core journey passes (real Go server + Chromium, 1280 and 390 px, no console/CSP errors).
+- Web: `npm test` → 19 tests pass; `npm run typecheck` clean; `npm run e2e` → core journey passes (real Go server + Chromium, 1280 and 390 px, no console/CSP errors).
 - Go: `CI=true go test -race ./...` → 29 tests pass, 0 fail (local Postgres 16 + pgvector). `gofmt` and `go vet` clean.
 - Docker image build + `docker compose up` + restart persistence verified locally. GitHub CI not yet run (no repo).

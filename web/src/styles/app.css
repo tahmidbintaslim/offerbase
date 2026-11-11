@@ -19,7 +19,9 @@ a { color: var(--color-accent); }
 .topbar nav a { text-decoration: none; padding: var(--space-1) var(--space-2); border-radius: var(--radius); }
 .topbar nav a.active { background: var(--color-accent); color: var(--color-accent-contrast); }
 .topbar .user { font-size: 0.875rem; overflow-wrap: anywhere; }
-.page { max-width: 1100px; margin: 0 auto; padding: var(--space-6) var(--space-4); }
+/* overflow-wrap: long unbroken user text (company names, URLs) must wrap, never widen the page */
+.page { max-width: 1100px; margin: 0 auto; padding: var(--space-6) var(--space-4); overflow-wrap: anywhere; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .auth { max-width: 420px; margin: 10vh auto; padding: 0 var(--space-4); }
 .stack { display: flex; flex-direction: column; gap: var(--space-4); }
 .row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: end; }

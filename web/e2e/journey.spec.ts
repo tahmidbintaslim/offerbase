@@ -40,10 +40,12 @@ test("core journey: sign up → evidence → job → track → export → delete
 
   await page.getByRole("link", { name: "Jobs" }).click();
   await page.getByLabel("Job title").fill("Backend Engineer " + "x".repeat(150));
-  await page.getByLabel("Company").fill("Acme");
+  await page.getByLabel("Company").fill("Acme" + "C".repeat(190)); // unbroken string must not overflow
   await page.getByLabel("Posting URL (optional)").fill("https://boards.greenhouse.io/acme/jobs/1");
   await page.getByLabel("Description").fill("Build APIs. ".repeat(200));
   await page.getByRole("button", { name: "Save job" }).click();
+  await expect(page.getByRole("status")).toBeVisible();
+  await noOverflow(page, "jobs list");
   await page.getByRole("status").getByRole("link").click();
   await expect(page.getByRole("button", { name: "Show more" })).toBeVisible();
   await noOverflow(page, "job detail");
@@ -51,6 +53,7 @@ test("core journey: sign up → evidence → job → track → export → delete
 
   await page.getByRole("button", { name: "Track this job" }).click();
   await page.getByLabel("Application status").selectOption("applied");
+  await page.getByRole("button", { name: "Update status" }).click();
   await expect(page.getByText(/Saved → Applied/)).toBeVisible();
 
   await page.goto(jobUrl); // deep-link reload is served by the SPA fallback

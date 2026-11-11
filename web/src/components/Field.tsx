@@ -1,11 +1,14 @@
-import { useId, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { forwardRef, useId, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
-type Common = { label: string; hint?: string; error?: string };
+/** hideLabel keeps the label for screen readers but hides it visually. */
+type Common = { label: string; hint?: string; error?: string; hideLabel?: boolean };
 
-function Wrap({ id, label, hint, error, children }: Common & { id: string; children: React.ReactNode }) {
+function Wrap({ id, label, hint, error, hideLabel, children }: Common & { id: string; children: React.ReactNode }) {
   return (
     <div className="field">
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id} className={hideLabel ? "visually-hidden" : undefined}>
+        {label}
+      </label>
       {children}
       {hint && <small id={`${id}-hint`} className="muted">{hint}</small>}
       {error && <small id={`${id}-error`} className="error">{error}</small>}
@@ -37,11 +40,14 @@ export function TextArea({ label, hint, error, ...rest }: Common & TextareaHTMLA
   );
 }
 
-export function Select({ label, hint, error, ...rest }: Common & SelectHTMLAttributes<HTMLSelectElement>) {
+export const Select = forwardRef<HTMLSelectElement, Common & SelectHTMLAttributes<HTMLSelectElement>>(function Select(
+  { label, hint, error, hideLabel, ...rest },
+  ref,
+) {
   const id = useId();
   return (
-    <Wrap id={id} label={label} hint={hint} error={error}>
-      <select id={id} aria-describedby={described(id, { label, hint, error })} {...rest} />
+    <Wrap id={id} label={label} hint={hint} error={error} hideLabel={hideLabel}>
+      <select ref={ref} id={id} aria-describedby={described(id, { label, hint, error })} {...rest} />
     </Wrap>
   );
-}
+});

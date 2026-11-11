@@ -13,7 +13,8 @@ export type Status = components["schemas"]["Status"];
 export const STATUSES: Status[] = ["saved", "applied", "interviewing", "offer", "rejected", "withdrawn"];
 export const KINDS: EvidenceKind[] = ["role", "achievement", "project", "skill", "education", "story"];
 
-/** Fired when any non-auth request gets 401, so the app can return to sign-in. */
+/** Fired when a request gets 401 mid-session, so the app can return to sign-in.
+ * Auth endpoints and the startup /api/me check are excluded: a 401 there just means "not signed in". */
 export const UNAUTHORIZED_EVENT = "offerbase:unauthorized";
 
 const middleware: Middleware = {
@@ -24,7 +25,8 @@ const middleware: Middleware = {
     return request;
   },
   onResponse({ request, response }) {
-    if (response.status === 401 && !new URL(request.url).pathname.startsWith("/api/auth/")) {
+    const path = new URL(request.url).pathname;
+    if (response.status === 401 && path !== "/api/me" && !path.startsWith("/api/auth/")) {
       window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
     }
     return response;

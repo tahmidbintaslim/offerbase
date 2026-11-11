@@ -9,6 +9,14 @@ function signIn(email: string, password: string) {
 }
 
 describe("auth", () => {
+  it("does not claim the session expired on a fresh visit", async () => {
+    mockApi(({ path }) => (path === "/api/me" ? [401, { error: "authentication required" }] : undefined));
+    renderApp("/jobs");
+    await screen.findByRole("heading", { name: "Sign in" });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByText("Your session expired. Please sign in again.")).toBeNull();
+  });
+
   it("signs in and lands on jobs", async () => {
     const calls = mockApi(({ method, path }) => {
       if (path === "/api/me") return [401, { error: "authentication required" }];

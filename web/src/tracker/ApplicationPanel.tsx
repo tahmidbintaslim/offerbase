@@ -1,5 +1,6 @@
+import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, STATUSES, unwrap, type Status } from "../api/client";
+import { api, STATUSES, unwrap, type Application, type Status } from "../api/client";
 import { Select } from "../components/Field";
 import { StateView } from "../components/StateView";
 import { statusLabel } from "./status";
@@ -18,7 +19,7 @@ export function ApplicationPanel({ jobId }: { jobId: string }) {
       <StateView query={apps}>
         {(list) => {
           const app = list.find((a) => a.job_id === jobId);
-          if (app) return <Status id={app.id} />;
+          if (app) return <StatusEditor id={app.id} />;
           return (
             <>
               <p className="muted">Not tracked yet.</p>
@@ -34,43 +35,54 @@ export function ApplicationPanel({ jobId }: { jobId: string }) {
   );
 }
 
-function Status({ id }: { id: string }) {
+function StatusEditor({ id }: { id: string }) {
   const app = useQuery({
     queryKey: ["applications", id],
     queryFn: () => unwrap(api.GET("/api/applications/{id}", { params: { path: { id } } })),
   });
-  const update = useStatusUpdate(id);
+  return <StateView query={app}>{(a) => <StatusForm app={a} />}</StateView>;
+}
+
+function StatusForm({ app }: { app: Application }) {
+  const [next, setNext] = useState<Status>(app.status);
+  const select = useRef<HTMLSelectElement>(null);
+  const update = useStatusUpdate(app.id, () => select.current?.focus()); // keep keyboard focus after saving
   return (
-    <StateView query={app}>
-      {(a) => (
-        <div className="stack">
-          <Select label="Application status" value={a.status} onChange={(e) => update.mutate(e.target.value as Status)} disabled={update.isPending}>
-            {STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {statusLabel(s)}
-              </option>
-            ))}
-          </Select>
-          {update.isError && <p role="alert" className="error">{update.error.message}</p>}
-          <h3>History</h3>
-          <ol>
-            {(a.events ?? []).map((ev, i) => (
-              <li key={i}>
-                {ev.from_status ? `${statusLabel(ev.from_status as Status)} → ` : "Started as "}
-                {statusLabel(ev.to_status)} · {new Date(ev.at).toLocaleString()}
-              </li>
-            ))}
-          </ol>
-        </div>
-      )}
-    </StateView>
+    <div className="stack">
+      <div className="row">
+        <Select ref={select} label="Application status" value={next} onChange={(e) => setNext(e.target.value as Status)}>
+          {STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {statusLabel(s)}
+            </option>
+          ))}
+        </Select>
+        <button type="button" onClick={() => next !== app.status && !update.isPending && update.mutate(next)} aria-disabled={next === app.status}>
+          Update status
+        </button>
+      </div>
+      {update.isError && <p role="alert" className="error">{update.error.message}</p>}
+      <h3>History</h3>
+      <ol>
+        {(app.events ?? []).map((ev, i) => (
+          <li key={i}>
+            {ev.from_status ? `${statusLabel(ev.from_status as Status)} → ` : "Started as "}
+            {statusLabel(ev.to_status)} · {new Date(ev.at).toLocaleString()}
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 
-export function useStatusUpdate(id: string) {
+/** PATCHes the status; onSaved runs after the refreshed data is back. */
+export function useStatusUpdate(id: string, onSaved?: () => void) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (status: Status) => unwrap(api.PATCH("/api/applications/{id}", { params: { path: { id } }, body: { status } })),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["applications"] }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["applications"] });
+      onSaved?.();
+    },
   });
 }

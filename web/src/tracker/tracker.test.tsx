@@ -40,7 +40,10 @@ describe("tracker", () => {
     expect(status.value).toBe("saved");
     expect(calls.find((c) => c.method === "POST")?.body).toEqual({ job_id: "j1" });
     fireEvent.change(status, { target: { value: "applied" } });
+    expect(calls.some((c) => c.method === "PATCH")).toBe(false); // changing the select alone saves nothing
+    fireEvent.click(screen.getByRole("button", { name: "Update status" }));
     expect(await screen.findByText(/Saved → Applied/)).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Application status")));
   });
 
   it("renders six columns in order and moves a card by status select", async () => {
@@ -49,8 +52,13 @@ describe("tracker", () => {
     renderApp("/tracker");
     const headings = await screen.findAllByRole("heading", { level: 2 });
     expect(headings.map((h) => h.textContent)).toEqual(["Saved (1)", "Applied (0)", "Interviewing (0)", "Offer (0)", "Rejected (0)", "Withdrawn (0)"]);
+    fireEvent.change(screen.getByLabelText("Status for Backend Engineer at Acme"), { target: { value: "applied" } });
     fireEvent.change(screen.getByLabelText("Status for Backend Engineer at Acme"), { target: { value: "interviewing" } });
+    expect(calls.some((c) => c.method === "PATCH")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Move Backend Engineer" }));
     await waitFor(() => expect(screen.getByRole("heading", { name: "Interviewing (1)" })).toBeTruthy());
+    expect(await screen.findByText("Moved Backend Engineer to Interviewing")).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Status for Backend Engineer at Acme")));
     const col = screen.getByRole("heading", { name: "Interviewing (1)" }).closest("section")!;
     expect(within(col).getByRole("link", { name: "Backend Engineer" })).toBeTruthy();
     expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ status: "interviewing" });
