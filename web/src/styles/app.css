@@ -198,7 +198,7 @@ button.link { border: none; background: none; color: var(--link); padding: var(-
 .board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(232px, 1fr); gap: var(--space-4); overflow-x: auto; padding: var(--space-2) var(--space-1) var(--space-3); }
 .column { min-width: 0; display: flex; flex-direction: column; gap: var(--space-3); }
 .column h2 { margin: 0 0 var(--space-2); font-size: 1rem; }
-.column h2 .stamp { min-width: 0; }
+.column h2 { min-height: 5rem; display: flex; align-items: center; }
 .column .entries > li { padding: var(--space-3) var(--space-4); }
 .move { display: flex; gap: var(--space-2); align-items: end; margin-top: var(--space-3); }
 .move .field { flex: 1; }
@@ -246,3 +246,8 @@ button.danger.quiet:hover { border-color: currentColor; background: transparent;
   .rail nav { mask-image: linear-gradient(to right, #000 82%, transparent); padding-right: var(--space-8); }
 }
 .demo-note { margin-bottom: var(--space-6); font-size: 0.875rem; }
+/* finish-review fix round */
+.stamp.oval { padding-inline: 24px; }
+.stamp.small { padding: 6px 12px; }
+.stamp.small.oval { padding-inline: 16px; }
+.page-head p { text-wrap: pretty; }

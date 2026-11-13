@@ -41,7 +41,7 @@ export function TrackerBoard() {
           return (
             <section key={s} className="column" aria-labelledby={`col-${s}`}>
               <h2 id={`col-${s}`}>
-                <Stamp status={s} count={inCol.length} small />
+                <Stamp status={s} count={inCol.length} />
               </h2>
               <ul className="entries">
                 {inCol.map((a) => (
