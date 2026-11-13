@@ -8,7 +8,12 @@ export function ProfilePage() {
   const profile = useQuery({ queryKey: ["profile"], queryFn: () => unwrap(api.GET("/api/profile")) });
   return (
     <>
-      <h1>Profile</h1>
+      <div className="page-head">
+        <div>
+          <h1>Profile</h1>
+          <p className="muted">How you introduce yourself across Offerbase.</p>
+        </div>
+      </div>
       <StateView query={profile}>{(p) => <ProfileForm initial={p} />}</StateView>
     </>
   );
@@ -32,7 +37,7 @@ function ProfileForm({ initial }: { initial: Profile }) {
   }
 
   return (
-    <form onSubmit={submit} className="stack">
+    <form onSubmit={submit} className="stack panel">
       <div className="row">
         <Field label="Full name" maxLength={200} value={p.full_name} onChange={set("full_name")} />
         <Field label="Headline" maxLength={200} value={p.headline} onChange={set("headline")} />

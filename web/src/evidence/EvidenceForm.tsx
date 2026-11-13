@@ -51,12 +51,12 @@ export function EvidenceForm({
         maxLength={10000}
         value={v.body}
         onChange={(e) => setV({ ...v, body: e.target.value })}
-        hint="Facts only: what you did, scope, measurable results."
+        hint="Facts only: what you did, how big it was, and what changed. Numbers help."
       />
       {!initial && (
-        <label>
-          <input type="checkbox" checked={v.verified} onChange={(e) => setV({ ...v, verified: e.target.checked })} /> I confirm this is
-          accurate (verified)
+        <label className="check">
+          <input type="checkbox" checked={v.verified} onChange={(e) => setV({ ...v, verified: e.target.checked })} />
+          I confirm this is accurate (verified)
         </label>
       )}
       {error && (

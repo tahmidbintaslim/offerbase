@@ -22,7 +22,9 @@ test("core journey: sign up → evidence → job → track → export → delete
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("e2e-password-123");
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("heading", { name: "Jobs", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
+  await expect(page.getByText("Start by saving a job")).toBeVisible();
+  await noOverflow(page, "today (empty)");
 
   await page.getByRole("link", { name: "Profile" }).click();
   await page.getByLabel("Full name").fill("Ada Lovelace");
@@ -30,15 +32,15 @@ test("core journey: sign up → evidence → job → track → export → delete
   await expect(page.getByRole("status")).toHaveText("Saved");
   await noOverflow(page, "profile");
 
-  await page.getByRole("link", { name: "Evidence" }).click();
+  await page.getByRole("link", { name: "Evidence", exact: true }).click();
   await page.getByLabel("Title").fill("Cut p95 latency 40%");
   await page.getByLabel("I confirm this is accurate (verified)").check();
   await page.getByRole("button", { name: "Add evidence" }).click();
   await expect(page.getByRole("heading", { name: "Cut p95 latency 40%" })).toBeVisible();
-  await expect(page.locator(".badge.verified")).toHaveText("Verified");
+  await expect(page.locator(".seal")).toHaveText("Verified");
   await noOverflow(page, "evidence");
 
-  await page.getByRole("link", { name: "Jobs" }).click();
+  await page.getByRole("link", { name: "Jobs", exact: true }).click();
   await page.getByLabel("Job title").fill("Backend Engineer " + "x".repeat(150));
   await page.getByLabel("Company").fill("Acme" + "C".repeat(190)); // unbroken string must not overflow
   await page.getByLabel("Posting URL (optional)").fill("https://boards.greenhouse.io/acme/jobs/1");
@@ -59,7 +61,7 @@ test("core journey: sign up → evidence → job → track → export → delete
   await page.goto(jobUrl); // deep-link reload is served by the SPA fallback
   await expect(page.getByLabel("Application status")).toHaveValue("applied");
 
-  await page.getByRole("link", { name: "Tracker" }).click();
+  await page.getByRole("link", { name: "Tracker", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Applied (1)" })).toBeVisible();
   await noOverflow(page, "tracker");
 

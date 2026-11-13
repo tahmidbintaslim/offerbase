@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, STATUSES, unwrap, type Application, type Status } from "../api/client";
 import { Select } from "../components/Field";
+import { Stamp } from "../components/Stamp";
 import { StateView } from "../components/StateView";
 import { statusLabel } from "./status";
 
@@ -14,7 +15,7 @@ export function ApplicationPanel({ jobId }: { jobId: string }) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["applications"] }),
   });
   return (
-    <section aria-labelledby="application" className="card">
+    <section aria-labelledby="application" className="panel">
       <h2 id="application">Application</h2>
       <StateView query={apps}>
         {(list) => {
@@ -45,8 +46,13 @@ function StatusEditor({ id }: { id: string }) {
 
 function StatusForm({ app }: { app: Application }) {
   const [next, setNext] = useState<Status>(app.status);
+  const [pressed, setPressed] = useState(false); // play the stamp press only for a change made here
   const select = useRef<HTMLSelectElement>(null);
-  const update = useStatusUpdate(app.id, () => select.current?.focus()); // keep keyboard focus after saving
+  const update = useStatusUpdate(app.id, () => {
+    setPressed(true);
+    select.current?.focus(); // keep keyboard focus after saving
+  });
+  const events = app.events ?? [];
   return (
     <div className="stack">
       <div className="row">
@@ -57,17 +63,24 @@ function StatusForm({ app }: { app: Application }) {
             </option>
           ))}
         </Select>
-        <button type="button" onClick={() => next !== app.status && !update.isPending && update.mutate(next)} aria-disabled={next === app.status}>
+        <button
+          type="button"
+          className="primary"
+          onClick={() => next !== app.status && !update.isPending && update.mutate(next)}
+          aria-disabled={next === app.status}
+        >
           Update status
         </button>
       </div>
       {update.isError && <p role="alert" className="error">{update.error.message}</p>}
       <h3>History</h3>
-      <ol>
-        {(app.events ?? []).map((ev, i) => (
+      <ol className="visa-page visa-history">
+        {events.map((ev, i) => (
           <li key={i}>
-            {ev.from_status ? `${statusLabel(ev.from_status as Status)} → ` : "Started as "}
-            {statusLabel(ev.to_status)} · {new Date(ev.at).toLocaleString()}
+            <Stamp status={ev.to_status} date={ev.at} fresh={pressed && i === events.length - 1} />
+            <span className="status-line">
+              {ev.from_status ? `${statusLabel(ev.from_status as Status)} → ${statusLabel(ev.to_status)}` : `Started as ${statusLabel(ev.to_status)}`}
+            </span>
           </li>
         ))}
       </ol>

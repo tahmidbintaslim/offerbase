@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from "react-router";
+import { Route, Routes } from "react-router";
 import { RequireAuth } from "./auth/AuthProvider";
 import { SignIn } from "./auth/SignIn";
 import { Layout } from "./components/Layout";
@@ -7,6 +7,7 @@ import { JobDetail } from "./jobs/JobDetail";
 import { JobsPage } from "./jobs/JobsPage";
 import { ProfilePage } from "./profile/ProfilePage";
 import { SettingsPage } from "./settings/SettingsPage";
+import { TodayPage } from "./today/TodayPage";
 import { TrackerBoard } from "./tracker/TrackerBoard";
 
 export function AppRoutes() {
@@ -15,7 +16,7 @@ export function AppRoutes() {
       <Route path="/sign-in" element={<SignIn />} />
       <Route element={<RequireAuth />}>
         <Route element={<Layout />}>
-          <Route index element={<Navigate to="/jobs" replace />} />
+          <Route index element={<TodayPage />} />
           <Route path="jobs" element={<JobsPage />} />
           <Route path="jobs/:id" element={<JobDetail />} />
           <Route path="tracker" element={<TrackerBoard />} />

@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, KINDS, unwrap, type Evidence, type EvidenceKind } from "../api/client";
 import { Field, Select } from "../components/Field";
+import { Icon } from "../components/Icon";
+import { Seal } from "../components/Seal";
 import { StateView } from "../components/StateView";
 import { EvidenceForm, type EvidenceInput } from "./EvidenceForm";
 
@@ -31,9 +33,13 @@ export function EvidencePage() {
 
   return (
     <>
-      <h1>Evidence</h1>
-      <p className="muted">Your career facts. Only verified items will ever be used in AI-written applications.</p>
-      <section aria-labelledby="add-evidence" className="card">
+      <div className="page-head">
+        <div>
+          <h1>Evidence</h1>
+          <p className="muted">The facts of your career: roles, results, projects and skills. Only facts you verify are ever used in your applications.</p>
+        </div>
+      </div>
+      <section aria-labelledby="add-evidence" className="panel">
         <h2 id="add-evidence">Add evidence</h2>
         {/* key resets the form after each successful add */}
         <EvidenceForm
@@ -54,7 +60,7 @@ export function EvidencePage() {
             </option>
           ))}
         </Select>
-        <Field label="Search evidence" type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <Field label="Search evidence" type="search" placeholder="e.g. latency, Postgres" value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
       <StateView
         query={list}
@@ -62,7 +68,7 @@ export function EvidencePage() {
         empty={filtered ? "No matching evidence." : "No evidence yet. Add a role, achievement or project."}
       >
         {(items) => (
-          <ul className="list">
+          <ul className="entries">
             {items.map((it) => (
               <EvidenceCard key={it.id} item={it} />
             ))}
@@ -89,7 +95,7 @@ function EvidenceCard({ item }: { item: Evidence }) {
 
   if (editing)
     return (
-      <li className="card">
+      <li>
         <EvidenceForm
           initial={item}
           submitLabel="Save"
@@ -102,13 +108,15 @@ function EvidenceCard({ item }: { item: Evidence }) {
     );
 
   return (
-    <li className="card">
-      <h3>{item.title}</h3>
-      <p>
-        <span className="badge">{item.kind}</span>{" "}
-        {item.verified ? <span className="badge verified">Verified</span> : <span className="badge">Unverified</span>}
+    <li>
+      <div className="entry-head">
+        <h3 className="entry-title">{item.title}</h3>
+        <Seal verified={item.verified} />
+      </div>
+      <p className="entry-meta">
+        <span className="tag">{item.kind}</span>
       </p>
-      {item.body && <p className="description">{item.body}</p>}
+      {item.body && <p className="description entry-body">{item.body}</p>}
       {(update.error || remove.error) && (
         <p role="alert" className="error">
           {(update.error ?? remove.error)?.message}
@@ -116,17 +124,20 @@ function EvidenceCard({ item }: { item: Evidence }) {
       )}
       <div className="actions">
         <button type="button" onClick={() => update.mutate({ verified: !item.verified })} disabled={update.isPending}>
+          {!item.verified && <Icon name="check" size={18} />}
           {item.verified ? "Mark unverified" : "Mark verified"}
         </button>
-        <button type="button" onClick={() => setEditing(true)}>
+        <button type="button" className="quiet" onClick={() => setEditing(true)}>
+          <Icon name="edit" size={18} />
           Edit
         </button>
         <button
           type="button"
-          className="danger"
+          className="danger quiet"
           disabled={remove.isPending}
           onClick={() => confirm(`Delete "${item.title}"?`) && remove.mutate()}
         >
+          <Icon name="delete" size={18} />
           Delete
         </button>
       </div>

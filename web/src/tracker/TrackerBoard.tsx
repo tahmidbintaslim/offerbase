@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { api, STATUSES, unwrap, type Application, type Job, type Status } from "../api/client";
 import { Select } from "../components/Field";
+import { Stamp } from "../components/Stamp";
 import { useStatusUpdate } from "./ApplicationPanel";
 import { statusLabel } from "./status";
 
@@ -20,7 +21,12 @@ export function TrackerBoard() {
 
   return (
     <>
-      <h1>Tracker</h1>
+      <div className="page-head">
+        <div>
+          <h1>Tracker</h1>
+          <p className="muted">Every application by stage. Choose a new stage on a card, then Move. Scroll sideways for later stages.</p>
+        </div>
+      </div>
       {apps.data!.length === 0 && (
         <p className="empty">
           No applications yet. Open a <Link to="/jobs">saved job</Link> and choose “Track this job”.
@@ -35,9 +41,9 @@ export function TrackerBoard() {
           return (
             <section key={s} className="column" aria-labelledby={`col-${s}`}>
               <h2 id={`col-${s}`}>
-                {statusLabel(s)} ({inCol.length})
+                <Stamp status={s} count={inCol.length} small />
               </h2>
-              <ul className="list">
+              <ul className="entries">
                 {inCol.map((a) => (
                   <Card
                     key={a.id}
@@ -66,12 +72,15 @@ function Card({ app, job, focus, onMoved }: { app: Application; job?: Job; focus
     if (focus) select.current?.focus();
   }, [focus]);
   return (
-    <li className="card">
-      <h3>
-        <Link to={`/jobs/${app.job_id}`}>{title}</Link>
-      </h3>
-      <p className="muted">{job?.company}</p>
-      <div className="row">
+    <li>
+      <div className="entry-head">
+        <span className="entry-title">
+          <Link to={`/jobs/${app.job_id}`}>{title}</Link>
+        </span>
+        {focus && <Stamp status={app.status} small fresh />}
+      </div>
+      <p className="entry-meta">{job?.company}</p>
+      <div className="move">
         <Select
           ref={select}
           hideLabel

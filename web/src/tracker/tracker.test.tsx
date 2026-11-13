@@ -50,8 +50,10 @@ describe("tracker", () => {
     const apps: Application[] = [{ id: "a1", job_id: "j1", status: "saved", notes: "", applied_at: null, created_at: T, updated_at: T, events: [] }];
     const calls = fakeTracker(apps);
     renderApp("/tracker");
-    const headings = await screen.findAllByRole("heading", { level: 2 });
-    expect(headings.map((h) => h.textContent)).toEqual(["Saved (1)", "Applied (0)", "Interviewing (0)", "Offer (0)", "Rejected (0)", "Withdrawn (0)"]);
+    const names = ["Saved (1)", "Applied (0)", "Interviewing (0)", "Offer (0)", "Rejected (0)", "Withdrawn (0)"];
+    await screen.findByRole("heading", { name: names[0] });
+    const cols = names.map((name) => screen.getByRole("heading", { name, level: 2 }));
+    cols.slice(1).forEach((el, i) => expect(cols[i].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy());
     fireEvent.change(screen.getByLabelText("Status for Backend Engineer at Acme"), { target: { value: "applied" } });
     fireEvent.change(screen.getByLabelText("Status for Backend Engineer at Acme"), { target: { value: "interviewing" } });
     expect(calls.some((c) => c.method === "PATCH")).toBe(false);

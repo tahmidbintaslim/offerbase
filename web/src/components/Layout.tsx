@@ -1,38 +1,53 @@
-import { NavLink, Outlet } from "react-router";
+import { NavLink, Outlet, useLocation } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
+import { BrandMark } from "./BrandMark";
+import { Icon, type IconName } from "./Icon";
 
-const NAV = [
-  ["/jobs", "Jobs"],
-  ["/tracker", "Tracker"],
-  ["/evidence", "Evidence"],
-  ["/profile", "Profile"],
-  ["/settings", "Settings"],
-] as const;
+const NAV: [string, string, IconName][] = [
+  ["/", "Today", "today"],
+  ["/jobs", "Jobs", "jobs"],
+  ["/tracker", "Tracker", "tracker"],
+  ["/evidence", "Evidence", "evidence"],
+  ["/profile", "Profile", "profile"],
+  ["/settings", "Settings", "settings"],
+];
 
 export function Layout() {
   const { user, signOut } = useAuth();
+  const wide = useLocation().pathname === "/tracker"; // the board needs every column it can get
   return (
-    <>
+    <div className="shell">
       <a href="#main" className="skip">
         Skip to content
       </a>
-      <header className="topbar">
-        <strong className="brand">Offerbase</strong>
+      <header className="rail">
+        <NavLink to="/" className="brand" aria-label="Offerbase home">
+          <BrandMark />
+          <span className="brand-name">Offerbase</span>
+        </NavLink>
         <nav aria-label="Main">
-          {NAV.map(([to, label]) => (
-            <NavLink key={to} to={to}>
-              {label}
-            </NavLink>
-          ))}
+          <ul>
+            {NAV.map(([to, label, icon]) => (
+              <li key={to}>
+                <NavLink to={to} end={to === "/"}>
+                  <Icon name={icon} />
+                  {label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
         </nav>
-        <span className="muted user">{user?.email}</span>
-        <button type="button" onClick={() => signOut()}>
-          Sign out
-        </button>
+        <div className="account">
+          <span className="email" title={user?.email}>{user?.email}</span>
+          <button type="button" onClick={() => signOut()}>
+            <Icon name="logout" size={18} />
+            Sign out
+          </button>
+        </div>
       </header>
-      <main id="main" className="page">
+      <main id="main" className={wide ? "page wide" : "page"} tabIndex={-1}>
         <Outlet />
       </main>
-    </>
+    </div>
   );
 }

@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router";
 import { AuthProvider } from "./auth/AuthProvider";
 import { AppRoutes } from "./App";
+import "@fontsource-variable/source-serif-4";
 import "./styles/tokens.css";
 import "./styles/app.css";
 

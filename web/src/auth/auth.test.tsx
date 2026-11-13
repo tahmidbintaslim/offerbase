@@ -26,7 +26,7 @@ describe("auth", () => {
     renderApp("/");
     await screen.findByRole("heading", { name: "Sign in" });
     signIn("ada@example.com", "twelve-chars-ok");
-    await screen.findByRole("heading", { name: "Jobs" });
+    await screen.findByRole("heading", { name: "Today", level: 1 });
     expect(calls.find((c) => c.path === "/api/auth/login")?.body).toEqual({ email: "ada@example.com", password: "twelve-chars-ok" });
   });
 
@@ -68,6 +68,6 @@ describe("auth", () => {
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "ada@example.com" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "twelve-chars-ok" } });
     fireEvent.click(screen.getByRole("button", { name: "Create account" }));
-    await screen.findByRole("heading", { name: "Jobs" });
+    await screen.findByRole("heading", { name: "Today", level: 1 });
   });
 });
