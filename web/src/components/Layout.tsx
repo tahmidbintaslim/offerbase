@@ -46,6 +46,9 @@ export function Layout() {
         </div>
       </header>
       <main id="main" className={wide ? "page wide" : "page"} tabIndex={-1}>
+        {import.meta.env.VITE_DEMO === "1" && (
+          <p className="notice demo-note">Demo with sample data. Nothing you enter leaves this browser, and a reload resets it.</p>
+        )}
         <Outlet />
       </main>
     </div>

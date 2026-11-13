@@ -8,6 +8,9 @@ import "@fontsource-variable/source-serif-4";
 import "./styles/tokens.css";
 import "./styles/app.css";
 
+// Static demo build only: replace the API with in-memory sample data.
+if (import.meta.env.VITE_DEMO === "1") await import("./demo/fakeApi");
+
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } });
 
 createRoot(document.getElementById("root")!).render(

@@ -1,0 +1,135 @@
+// Demo mode (VITE_DEMO=1): an in-memory stand-in for the Go API so the real UI runs as a static site.
+// Sample data only; nothing leaves the browser and everything resets on reload.
+import type { Application, Evidence, Job, Profile, Status, User } from "../api/client";
+
+const day = 86_400_000;
+const ago = (d: number) => new Date(Date.now() - d * day).toISOString();
+let seq = 100;
+const id = () => `00000000-0000-4000-8000-${String(++seq).padStart(12, "0")}`;
+
+type App = Application & { events: NonNullable<Application["events"]> };
+const user: User = { id: id(), email: "demo@offerbase.app", created_at: ago(30) };
+let signedIn = true;
+let profile: Profile = { full_name: "Ada Lovelace", headline: "Senior backend engineer", location: "Remote (EU)", summary: "Backend engineer who likes boring, reliable systems.", links: [{ label: "GitHub", url: "https://github.com/" }], updated_at: ago(5) };
+let evidence: Evidence[] = [];
+let jobs: Job[] = [];
+let apps: App[] = [];
+
+function seed() {
+  const fact = (kind: Evidence["kind"], title: string, body: string, verified: boolean, d: number): Evidence => ({ id: id(), parent_id: null, kind, title, body, details: {}, source: "manual", verified, created_at: ago(d), updated_at: ago(d) });
+  evidence = [
+    fact("achievement", "Cut p95 API latency 40% by redesigning the caching layer", "Payments API at 1.2k rps. Moved hot reads to a write-through cache; p95 went from 310 ms to 185 ms.", true, 12),
+    fact("project", "Led migration of 12 services from Python to Go", "Six months, four engineers, zero downtime.", true, 11),
+    fact("role", "Senior Backend Engineer, Northwind (2021–2026)", "", true, 10),
+    fact("skill", "PostgreSQL performance tuning", "", false, 3),
+    fact("story", "Handled a payments outage during Black Friday", "", false, 2),
+  ];
+  const desc = "We're hiring a backend engineer to own our payments platform.\n\nYou will design APIs, run Postgres at scale and mentor two engineers. You've shipped production Go and care about reliability.\n\nRemote within EU time zones.";
+  const job = (title: string, company: string, d: number): Job => ({ id: id(), url: `https://jobs.example.com/${company.toLowerCase().replace(/\W+/g, "-")}`, company, title, location: "Remote", description: desc, source: "manual", created_at: ago(d), updated_at: ago(d) });
+  jobs = [
+    job("Backend Engineer (Payments)", "Stark Industries", 1),
+    job("Data Platform Engineer", "Wayne Enterprises", 2),
+    job("Site Reliability Engineer", "Umbrella", 20),
+    job("Go Developer", "Hooli", 25),
+    job("Senior Backend Engineer", "Acme Payments", 18),
+    job("Platform Engineer", "Globex", 16),
+    job("Staff Engineer, Infrastructure", "Initech", 6),
+  ];
+  const track = (j: Job, path: [Status, number][]): App => {
+    const events = path.map(([s, d], i) => ({ from_status: i ? path[i - 1][0] : null, to_status: s, at: ago(d) }));
+    const [last, lastD] = path[path.length - 1];
+    return { id: id(), job_id: j.id, status: last, notes: "", applied_at: path.find(([s]) => s === "applied") ? ago(path.find(([s]) => s === "applied")![1]) : null, created_at: ago(path[0][1]), updated_at: ago(lastD), events };
+  };
+  apps = [
+    track(jobs[2], [["saved", 20], ["applied", 19], ["interviewing", 12], ["offer", 4]]),
+    track(jobs[3], [["saved", 25], ["applied", 24], ["rejected", 14]]),
+    track(jobs[4], [["saved", 18], ["applied", 17], ["interviewing", 9]]),
+    track(jobs[5], [["saved", 16], ["applied", 11]]),
+    track(jobs[6], [["saved", 6]]),
+  ];
+}
+seed();
+
+const json = (status: number, body?: unknown) =>
+  new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+const notFound = () => json(404, { error: "not found" });
+const now = () => new Date().toISOString();
+const strip = ({ events: _e, ...a }: App): Application => a;
+
+async function handle(method: string, url: URL, body: any): Promise<Response> {
+  const p = url.pathname;
+  if (p === "/api/auth/login" || p === "/api/auth/signup") return (signedIn = true), json(p.endsWith("login") ? 200 : 201, user);
+  if (p === "/api/auth/logout") return (signedIn = false), json(204);
+  if (!signedIn) return json(401, { error: "authentication required" });
+  if (p === "/api/me") return json(200, user);
+  if (p === "/api/profile") return method === "PUT" ? ((profile = { ...body, updated_at: now() }), json(200, profile)) : json(200, profile);
+  if (p === "/api/account" && method === "DELETE") return (evidence = []), (jobs = []), (apps = []), (signedIn = false), json(204);
+  if (p === "/api/export") return json(200, { exported_at: now(), user, profile, evidence, jobs, applications: apps });
+
+  if (p === "/api/evidence") {
+    if (method === "POST") {
+      const it: Evidence = { id: id(), parent_id: null, details: {}, source: "manual", verified: false, body: "", ...body, created_at: now(), updated_at: now() };
+      return evidence.unshift(it), json(201, it);
+    }
+    const q = url.searchParams.get("q")?.toLowerCase(), kind = url.searchParams.get("kind"), ver = url.searchParams.get("verified") === "true";
+    return json(200, evidence.filter((e) => (!kind || e.kind === kind) && (!ver || e.verified) && (!q || `${e.title} ${e.body}`.toLowerCase().includes(q))));
+  }
+  if (p.startsWith("/api/evidence/")) {
+    const i = evidence.findIndex((e) => e.id === p.split("/").pop());
+    if (i < 0) return notFound();
+    if (method === "PATCH") return (evidence[i] = { ...evidence[i], ...body, updated_at: now() }), json(200, evidence[i]);
+    if (method === "DELETE") return evidence.splice(i, 1), json(204);
+    return json(200, evidence[i]);
+  }
+
+  if (p === "/api/jobs") {
+    if (method === "POST") {
+      const dup = body.url && jobs.find((j) => j.url === body.url);
+      if (dup) return json(200, dup);
+      const j: Job = { id: id(), url: "", location: "", description: "", source: "manual", ...body, created_at: now(), updated_at: now() };
+      return jobs.unshift(j), json(201, j);
+    }
+    return json(200, jobs);
+  }
+  if (p.startsWith("/api/jobs/")) {
+    const jid = p.split("/").pop()!, j = jobs.find((x) => x.id === jid);
+    if (!j) return notFound();
+    if (method === "DELETE") return (jobs = jobs.filter((x) => x.id !== jid)), (apps = apps.filter((a) => a.job_id !== jid)), json(204);
+    return json(200, j);
+  }
+
+  if (p === "/api/applications") {
+    if (method === "POST") {
+      if (!jobs.some((j) => j.id === body.job_id)) return notFound();
+      if (apps.some((a) => a.job_id === body.job_id)) return json(409, { error: "an application for this job already exists" });
+      const a: App = { id: id(), job_id: body.job_id, status: "saved", notes: "", applied_at: null, created_at: now(), updated_at: now(), events: [{ from_status: null, to_status: "saved", at: now() }] };
+      return apps.push(a), json(201, a);
+    }
+    const s = url.searchParams.get("status");
+    return json(200, apps.filter((a) => !s || a.status === s).map(strip));
+  }
+  if (p.startsWith("/api/applications/")) {
+    const a = apps.find((x) => x.id === p.split("/").pop());
+    if (!a) return notFound();
+    if (method === "PATCH") {
+      if (body.status && body.status !== a.status) {
+        a.events.push({ from_status: a.status, to_status: body.status, at: now() });
+        if (body.status === "applied" && !a.applied_at) a.applied_at = now();
+        a.status = body.status;
+      }
+      if (body.notes !== undefined) a.notes = body.notes;
+      a.updated_at = now();
+    }
+    return json(200, a);
+  }
+  return notFound();
+}
+
+const realFetch = globalThis.fetch.bind(globalThis);
+globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+  const req = new Request(input, init);
+  const url = new URL(req.url);
+  if (!url.pathname.startsWith("/api/")) return realFetch(input, init);
+  const text = await req.text();
+  return handle(req.method, url, text ? JSON.parse(text) : undefined);
+};

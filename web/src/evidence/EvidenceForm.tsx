@@ -39,7 +39,7 @@ export function EvidenceForm({
           <Select label="Kind" value={v.kind} onChange={(e) => setV({ ...v, kind: e.target.value as EvidenceKind })}>
             {KINDS.map((k) => (
               <option key={k} value={k}>
-                {k}
+                {k[0].toUpperCase() + k.slice(1)}
               </option>
             ))}
           </Select>

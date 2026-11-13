@@ -1,13 +1,14 @@
 import type { Status } from "../api/client";
 import { statusLabel } from "../tracker/status";
 
-const TILT: Record<Status, string> = {
-  saved: "",
-  applied: "tilt-1",
-  interviewing: "tilt-2",
-  offer: "tilt-3",
-  rejected: "tilt-1",
-  withdrawn: "tilt-2",
+// Each stage has its own stamp anatomy, like entry stamps from different border posts.
+const SHAPE: Record<Status, string> = {
+  saved: "rect",
+  applied: "rounded tilt-1",
+  interviewing: "oval tilt-2",
+  offer: "heavy tilt-3",
+  rejected: "rect tilt-1",
+  withdrawn: "dashed tilt-2",
 };
 
 /** A status rendered as a dated ink stamp — the app's signature mark. `fresh` plays the press-in once. */
@@ -24,7 +25,7 @@ export function Stamp({
   small?: boolean;
   fresh?: boolean;
 }) {
-  const cls = ["stamp", status, TILT[status], small && "small", fresh && "fresh"].filter(Boolean).join(" ");
+  const cls = ["stamp", status, SHAPE[status], small && "small", fresh && "fresh"].filter(Boolean).join(" ");
   const label = statusLabel(status);
   // One plain text node is the accessible name; flex layout would otherwise drop the spaces between parts.
   const spoken = [label, count !== undefined && `(${count})`, date && stampDate(date)].filter(Boolean).join(" ");

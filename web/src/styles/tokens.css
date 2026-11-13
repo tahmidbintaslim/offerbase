@@ -7,6 +7,8 @@
   --cover-text: #dfe5f1;
   --cover-muted: #a8b4cc;
   --foil: #d4b062;
+  --foil-ink: #5c4512;
+  --cover-focus: #8fb4ff;
 
   /* paper and surfaces */
   --paper: #eef1f6;
@@ -48,7 +50,6 @@
 
   --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   --font-caption: "Source Serif 4 Variable", Georgia, serif;
-  --font-mrz: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -68,9 +69,9 @@
     --ink: #e8ecf5;
     --ink-muted: #a9b3c9;
     --link: #9bb7f0;
-    --primary: #d9b96f;
-    --primary-hover: #e6c983;
-    --primary-text: #111a30;
+    --primary: #c9d6f2;
+    --primary-hover: #dde6f8;
+    --primary-text: #0d1322;
     --danger: #f08f86;
     --focus: #ffb36b;
     --selection: #3b3170;

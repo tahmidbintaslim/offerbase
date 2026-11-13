@@ -28,7 +28,7 @@ h3 { font-size: 1.05rem; margin: 0; }
 p { margin: 0; max-width: 72ch; }
 .muted { color: var(--ink-muted); }
 .error { color: var(--danger); }
-.mrz { font-family: var(--font-mrz); font-size: 0.8rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-muted); }
+.mrz { font-family: var(--font-caption); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-muted); font-variant-numeric: lining-nums tabular-nums; }
 
 /* ---------- Shell: navy cover rail ---------- */
 .shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
@@ -49,8 +49,8 @@ p { margin: 0; max-width: 72ch; }
 .rail nav a .icon { color: var(--cover-muted); }
 .rail nav a:hover { background: var(--cover-raised); }
 .rail nav a.active { background: var(--cover-raised); color: #fff; }
-.rail nav a.active .icon { color: var(--foil); }
-.rail :focus-visible { outline-color: var(--foil); }
+.rail nav a.active .icon { color: #fff; }
+.rail :focus-visible { outline-color: var(--cover-focus); }
 .account { margin-top: auto; display: flex; flex-direction: column; gap: var(--space-2); border-top: 1px solid var(--cover-raised); padding-top: var(--space-4); }
 .account .email { font-size: 0.8rem; color: var(--cover-muted); overflow-wrap: anywhere; }
 .account button { justify-content: flex-start; background: transparent; color: var(--cover-text); border-color: var(--cover-raised); }
@@ -130,18 +130,26 @@ button.link { border: none; background: none; color: var(--link); padding: var(-
 /* ---------- Signature: ink stamps ---------- */
 .stamp {
   --stamp-ink: var(--ink-saved);
+  --stamp-ground: var(--surface);
   --tilt: -2deg;
   display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  padding: 6px 12px; min-width: 7.5rem;
-  border: 2px solid var(--stamp-ink); outline: 1px solid var(--stamp-ink); outline-offset: 2px; border-radius: 7px;
-  color: var(--stamp-ink); background: transparent;
-  font-family: var(--font-mrz); text-transform: uppercase; letter-spacing: 0.1em; line-height: 1.15;
+  padding: 8px 14px; min-width: 7.5rem;
+  /* printed double rule: outer 2px, clear gap, inner hairline */
+  border: 2px solid var(--stamp-ink);
+  box-shadow: inset 0 0 0 3px var(--stamp-ground), inset 0 0 0 4px var(--stamp-ink);
+  border-radius: 3px;
+  color: var(--stamp-ink); background: var(--stamp-ground);
+  font-family: var(--font-caption); text-transform: uppercase; letter-spacing: 0.12em; line-height: 1.15;
+  font-variant-numeric: lining-nums tabular-nums;
   transform: rotate(var(--tilt));
-  mask-image: url("./ink.svg"); mask-size: 160px;
 }
-.stamp-label { font-weight: 700; font-size: 0.78rem; }
-.stamp-sub { font-size: 0.68rem; opacity: 0.9; }
-.stamp-count { font-family: var(--font-caption); font-size: 1.9rem; font-weight: 600; letter-spacing: 0; line-height: 1; }
+.stamp-label { font-weight: 700; font-size: 0.74rem; }
+.stamp-sub { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.08em; border-top: 1px solid var(--stamp-ink); padding-top: 2px; }
+.stamp-count { font-size: 1.9rem; font-weight: 600; letter-spacing: 0; line-height: 1; }
+.stamp.rounded { border-radius: 10px; }
+.stamp.oval { border-radius: 999px; padding-inline: 20px; }
+.stamp.heavy { border-width: 3px; box-shadow: inset 0 0 0 3px var(--stamp-ground), inset 0 0 0 5px var(--stamp-ink); }
+.stamp.dashed { border-style: dashed; }
 .stamp.saved { --stamp-ink: var(--ink-saved); }
 .stamp.applied { --stamp-ink: var(--ink-applied); }
 .stamp.interviewing { --stamp-ink: var(--ink-interviewing); }
@@ -149,9 +157,10 @@ button.link { border: none; background: none; color: var(--link); padding: var(-
 .stamp.rejected { --stamp-ink: var(--ink-rejected); }
 .stamp.withdrawn { --stamp-ink: var(--ink-withdrawn); }
 .stamp.tilt-1 { --tilt: 1.5deg; }
+.stamp.rect { --tilt: -2deg; }
 .stamp.tilt-2 { --tilt: -1deg; }
 .stamp.tilt-3 { --tilt: 2.5deg; }
-.stamp.small { min-width: 0; padding: 3px 8px; outline-offset: 1px; }
+.stamp.small { min-width: 0; padding: 4px 10px; }
 .stamp.small .stamp-label { font-size: 0.7rem; }
 .stamp.fresh { animation: stamp-press 0.5s var(--ease-out) both; }
 @keyframes stamp-press {
@@ -163,19 +172,20 @@ button.link { border: none; background: none; color: var(--link); padding: var(-
 
 /* A visa page: the place stamps are pressed */
 .visa-page {
+  --stamp-ground: var(--surface);
   display: flex; flex-wrap: wrap; gap: var(--space-6) var(--space-5); align-items: center;
   padding: var(--space-6); border: 1px solid var(--rule); border-radius: var(--radius-lg);
   background: var(--surface) var(--paper-pattern) repeat;
 }
 .visa-page a { text-decoration: none; border-radius: 8px; }
-.visa-page a:hover .stamp { outline-width: 2px; }
-.visa-history { list-style: none; margin: 0; padding: 0; }
+.visa-page a:hover .stamp { --stamp-ground: var(--surface-sunk); }
+.visa-history { list-style: none; margin: 0; padding: var(--space-4) 0 0; border: 0; border-radius: 0; background: none; }
 .visa-history li { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); text-align: center; }
 .visa-history .status-line { max-width: 12rem; }
 
 /* Verified seal on evidence */
 .seal { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-size: 0.8rem; font-weight: 600; }
-.seal .icon { color: var(--foil); filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.25)); }
+.seal svg { flex: none; }
 .unsealed { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-muted); font-size: 0.8rem; font-weight: 600; }
 .unsealed::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 1.5px dashed currentColor; }
 
@@ -235,3 +245,4 @@ button.danger.quiet:hover { border-color: currentColor; background: transparent;
   /* fade the nav's trailing edge so it reads as scrollable */
   .rail nav { mask-image: linear-gradient(to right, #000 82%, transparent); padding-right: var(--space-8); }
 }
+.demo-note { margin-bottom: var(--space-6); font-size: 0.875rem; }

@@ -56,7 +56,7 @@ export function EvidencePage() {
           <option value="">All kinds</option>
           {KINDS.map((k) => (
             <option key={k} value={k}>
-              {k}
+              {k[0].toUpperCase() + k.slice(1)}
             </option>
           ))}
         </Select>
