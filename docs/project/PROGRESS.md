@@ -1,7 +1,7 @@
 # Progress
 
-**Current milestone:** M1 complete locally — backend (`m1-backend`) + web app (`m1b-web`, stacked). Awaiting GitHub repo to push.
-**Last updated:** 2026-11-11
+**Current milestone:** Plan v2 (`docs/strategy/01-PRODUCT-PLAN-V2.md`) awaiting owner approval; then Phase 0 design.
+**Last updated:** 2026-11-13
 
 ## Done
 - Claude Code setup package: CLAUDE.md, scoped rules, 10 skills, 10 subagents, hooks, permissions, `.mcp.json`, prompts.
@@ -21,6 +21,9 @@
   - Sign in / sign up / session expiry, profile, evidence library (filter, search, verify), job capture + detail,
     tracker board (keyboard-operable), per-job application history, data export, account deletion.
   - Typed client generated from `api/openapi.yaml`; CI fails if stale.
+
+- Competitive research (`docs/product/competitive-research.md`) and complete plan v2; ADR-0006 proposed.
+- "Passport & visas" redesign built and deployed as a demo, then rejected by the owner; to be replaced in Phase 0.
 
 ## In progress
 - (none — M1 final review done; 3 Important findings fixed, 12 minors deferred and listed in the PR)
