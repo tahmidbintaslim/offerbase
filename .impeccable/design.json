@@ -1,0 +1,720 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-13T02:43:42+00:00",
+  "title": "Design System: Offerbase",
+  "extensions": {
+    "colorMeta": {
+      "cover-navy": {
+        "role": "primary",
+        "displayName": "Passport Cover Navy",
+        "canonical": "#1c2b4b",
+        "cssVar": "--cover",
+        "tonalRamp": [
+          "#040a1b",
+          "#142342",
+          "#2f3f61",
+          "#4c5d81",
+          "#6d80a6",
+          "#91a5cc",
+          "#bdcbe5",
+          "#eaeff7"
+        ],
+        "oklch": "oklch(29.3% 0.062 264)",
+        "darkValue": "#111a30"
+      },
+      "cover-raised": {
+        "role": "primary",
+        "displayName": "Cover Raised Navy",
+        "canonical": "#263962",
+        "cssVar": "--cover-raised",
+        "tonalRamp": [
+          "#030a1e",
+          "#112148",
+          "#2b3e68",
+          "#485d89",
+          "#6980ae",
+          "#8da5d5",
+          "#bbcbeb",
+          "#e9eff9"
+        ],
+        "oklch": "oklch(35.0% 0.076 264)",
+        "darkValue": "#1d2a48"
+      },
+      "cover-text": {
+        "role": "neutral",
+        "displayName": "Cover Text",
+        "canonical": "#dfe5f1",
+        "cssVar": "--cover-text",
+        "tonalRamp": [
+          "#090b10",
+          "#20242d",
+          "#3b4049",
+          "#595e68",
+          "#7b808b",
+          "#9fa5b0",
+          "#c7cbd2",
+          "#edeef1"
+        ],
+        "oklch": "oklch(92.1% 0.018 264)"
+      },
+      "cover-muted": {
+        "role": "neutral",
+        "displayName": "Cover Muted",
+        "canonical": "#a8b4cc",
+        "cssVar": "--cover-muted",
+        "tonalRamp": [
+          "#070b15",
+          "#1b2436",
+          "#364054",
+          "#535e73",
+          "#758097",
+          "#99a5bc",
+          "#c3cbda",
+          "#eceef4"
+        ],
+        "oklch": "oklch(76.8% 0.037 264)",
+        "darkValue": "#9aa7c2"
+      },
+      "cover-focus": {
+        "role": "neutral",
+        "displayName": "Cover Focus Blue",
+        "canonical": "#8fb4ff",
+        "cssVar": "--cover-focus",
+        "tonalRamp": [
+          "#010728",
+          "#051c5b",
+          "#1f3b7c",
+          "#3b5b9e",
+          "#5c7ec5",
+          "#7fa3ed",
+          "#b2cbfc",
+          "#e7efff"
+        ],
+        "oklch": "oklch(77.2% 0.115 264)"
+      },
+      "foil-gold": {
+        "role": "secondary",
+        "displayName": "Foil Gold",
+        "canonical": "#d4b062",
+        "cssVar": "--foil",
+        "tonalRamp": [
+          "#170700",
+          "#3a1c00",
+          "#593900",
+          "#795800",
+          "#9d7b29",
+          "#c39f51",
+          "#dfc898",
+          "#f5eedf"
+        ],
+        "oklch": "oklch(77.3% 0.106 85)",
+        "darkValue": "#d9b96f"
+      },
+      "foil-ink": {
+        "role": "secondary",
+        "displayName": "Foil Shadow Ink",
+        "canonical": "#5c4512",
+        "cssVar": "--foil-ink",
+        "tonalRamp": [
+          "#140900",
+          "#351f00",
+          "#523c05",
+          "#715a29",
+          "#957c4c",
+          "#bba16f",
+          "#d9c8a9",
+          "#f3eee4"
+        ],
+        "oklch": "oklch(40.5% 0.073 83)"
+      },
+      "security-paper": {
+        "role": "neutral",
+        "displayName": "Security Paper",
+        "canonical": "#eef1f6",
+        "cssVar": "--paper",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222428",
+          "#3d4044",
+          "#5b5e62",
+          "#7e8085",
+          "#a2a5a9",
+          "#c9cace",
+          "#eeeeef"
+        ],
+        "oklch": "oklch(95.7% 0.007 261)",
+        "darkValue": "#0d1322"
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Page White",
+        "canonical": "#ffffff",
+        "cssVar": "--surface",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#808080",
+          "#a4a4a4",
+          "#cacaca",
+          "#eeeeee"
+        ],
+        "oklch": "oklch(100.0% 0.000 90)",
+        "darkValue": "#161f35"
+      },
+      "surface-sunk": {
+        "role": "neutral",
+        "displayName": "Sunk Paper",
+        "canonical": "#f6f8fb",
+        "cssVar": "--surface-sunk",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#232426",
+          "#3e4042",
+          "#5c5e60",
+          "#7e8083",
+          "#a3a5a7",
+          "#c9cacc",
+          "#eeeeef"
+        ],
+        "oklch": "oklch(97.9% 0.005 258)",
+        "darkValue": "#121a2d"
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Hairline Rule",
+        "canonical": "#d3dae6",
+        "cssVar": "--rule",
+        "tonalRamp": [
+          "#090b10",
+          "#1f242d",
+          "#3a404a",
+          "#585e68",
+          "#7a818b",
+          "#9ea5b0",
+          "#c6cbd2",
+          "#edeef1"
+        ],
+        "oklch": "oklch(88.7% 0.018 261)",
+        "darkValue": "#2a3653"
+      },
+      "rule-strong": {
+        "role": "neutral",
+        "displayName": "Strong Rule",
+        "canonical": "#b3bfd3",
+        "cssVar": "--rule-strong",
+        "tonalRamp": [
+          "#070b13",
+          "#1b2433",
+          "#364051",
+          "#545e70",
+          "#768193",
+          "#9aa5b9",
+          "#c3cbd8",
+          "#eceff3"
+        ],
+        "oklch": "oklch(80.2% 0.031 261)",
+        "darkValue": "#3c4a6b"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Document Ink",
+        "canonical": "#141b2d",
+        "cssVar": "--ink",
+        "tonalRamp": [
+          "#070b15",
+          "#1c2336",
+          "#373f54",
+          "#545d73",
+          "#768097",
+          "#9aa4bc",
+          "#c4cada",
+          "#eceef4"
+        ],
+        "oklch": "oklch(22.5% 0.037 267)",
+        "darkValue": "#e8ecf5"
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Faded Ink",
+        "canonical": "#4c566d",
+        "cssVar": "--ink-muted",
+        "tonalRamp": [
+          "#070b15",
+          "#1b2337",
+          "#363f55",
+          "#535d75",
+          "#758099",
+          "#99a5be",
+          "#c3cbdc",
+          "#eceef4"
+        ],
+        "oklch": "oklch(45.4% 0.040 266)",
+        "darkValue": "#a9b3c9"
+      },
+      "link": {
+        "role": "neutral",
+        "displayName": "Link Blue",
+        "canonical": "#24468a",
+        "cssVar": "--link",
+        "tonalRamp": [
+          "#000729",
+          "#011c5d",
+          "#1a3b7e",
+          "#375ba1",
+          "#587fc8",
+          "#7ba4f0",
+          "#b0cbfe",
+          "#e6efff"
+        ],
+        "oklch": "oklch(40.8% 0.120 262)",
+        "darkValue": "#9bb7f0"
+      },
+      "primary": {
+        "role": "primary",
+        "displayName": "Primary Action Navy",
+        "canonical": "#1c2b4b",
+        "cssVar": "--primary",
+        "tonalRamp": [
+          "#040a1b",
+          "#142342",
+          "#2f3f61",
+          "#4c5d81",
+          "#6d80a6",
+          "#91a5cc",
+          "#bdcbe5",
+          "#eaeff7"
+        ],
+        "oklch": "oklch(29.3% 0.062 264)",
+        "darkValue": "#c9d6f2"
+      },
+      "primary-hover": {
+        "role": "primary",
+        "displayName": "Primary Hover Navy",
+        "canonical": "#2b3f6b",
+        "cssVar": "--primary-hover",
+        "tonalRamp": [
+          "#03091f",
+          "#10214a",
+          "#2a3e6a",
+          "#475d8b",
+          "#6880b1",
+          "#8ca4d8",
+          "#bacbed",
+          "#e9effa"
+        ],
+        "oklch": "oklch(37.4% 0.080 264)",
+        "darkValue": "#dde6f8"
+      },
+      "primary-text": {
+        "role": "neutral",
+        "displayName": "Primary Text",
+        "canonical": "#ffffff",
+        "cssVar": "--primary-text",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#808080",
+          "#a4a4a4",
+          "#cacaca",
+          "#eeeeee"
+        ],
+        "oklch": "oklch(100.0% 0.000 90)",
+        "darkValue": "#0d1322"
+      },
+      "danger": {
+        "role": "neutral",
+        "displayName": "Danger Red",
+        "canonical": "#a8352e",
+        "cssVar": "--danger",
+        "tonalRamp": [
+          "#260000",
+          "#590000",
+          "#7d0006",
+          "#a22f29",
+          "#cb554b",
+          "#f57b6e",
+          "#ffb2a8",
+          "#ffe7e3"
+        ],
+        "oklch": "oklch(49.8% 0.152 27)",
+        "darkValue": "#f08f86"
+      },
+      "focus-amber": {
+        "role": "neutral",
+        "displayName": "Focus Amber",
+        "canonical": "#b8650a",
+        "cssVar": "--focus",
+        "tonalRamp": [
+          "#210000",
+          "#4f0000",
+          "#712300",
+          "#944400",
+          "#bb6811",
+          "#e38d42",
+          "#f7bd91",
+          "#fdebdd"
+        ],
+        "oklch": "oklch(59.0% 0.138 58)",
+        "darkValue": "#ffb36b"
+      },
+      "selection": {
+        "role": "neutral",
+        "displayName": "Selection Lilac",
+        "canonical": "#d9d0f2",
+        "cssVar": "--selection",
+        "tonalRamp": [
+          "#0d0816",
+          "#271f38",
+          "#423a56",
+          "#605875",
+          "#837b99",
+          "#a89fbf",
+          "#ccc7dc",
+          "#efedf4"
+        ],
+        "oklch": "oklch(87.5% 0.047 298)",
+        "darkValue": "#3b3170"
+      },
+      "ink-saved": {
+        "role": "tertiary",
+        "displayName": "Graphite (saved)",
+        "canonical": "#4a5160",
+        "cssVar": "--ink-saved",
+        "tonalRamp": [
+          "#080b12",
+          "#1e2431",
+          "#39404e",
+          "#565e6d",
+          "#798091",
+          "#9da5b6",
+          "#c5cbd6",
+          "#edeef2"
+        ],
+        "oklch": "oklch(43.4% 0.026 266)",
+        "darkValue": "#b6bdcb"
+      },
+      "ink-applied": {
+        "role": "tertiary",
+        "displayName": "Visa Violet (applied)",
+        "canonical": "#5a3e9e",
+        "cssVar": "--ink-applied",
+        "tonalRamp": [
+          "#0f002c",
+          "#2c0063",
+          "#462785",
+          "#6348a9",
+          "#856cd0",
+          "#a991f9",
+          "#ccbfff",
+          "#efebff"
+        ],
+        "oklch": "oklch(44.7% 0.149 293)",
+        "darkValue": "#b9a6f0"
+      },
+      "ink-interviewing": {
+        "role": "tertiary",
+        "displayName": "Entry Teal (interviewing)",
+        "canonical": "#146a80",
+        "cssVar": "--ink-interviewing",
+        "tonalRamp": [
+          "#000f19",
+          "#002b3f",
+          "#00495e",
+          "#10687e",
+          "#3e8ca3",
+          "#65b1c9",
+          "#a5d3e3",
+          "#e3f1f6"
+        ],
+        "oklch": "oklch(48.7% 0.083 220)",
+        "darkValue": "#6cc5db"
+      },
+      "ink-offer": {
+        "role": "tertiary",
+        "displayName": "Approval Green (offer)",
+        "canonical": "#2a7048",
+        "cssVar": "--ink-offer",
+        "tonalRamp": [
+          "#001102",
+          "#00300c",
+          "#004e28",
+          "#276d45",
+          "#4d9167",
+          "#71b78b",
+          "#acd7ba",
+          "#e5f3e9"
+        ],
+        "oklch": "oklch(49.0% 0.096 155)",
+        "darkValue": "#7fcb9a"
+      },
+      "ink-rejected": {
+        "role": "tertiary",
+        "displayName": "Refusal Red (rejected)",
+        "canonical": "#a8352e",
+        "cssVar": "--ink-rejected",
+        "tonalRamp": [
+          "#260000",
+          "#590000",
+          "#7d0006",
+          "#a22f29",
+          "#cb554b",
+          "#f57b6e",
+          "#ffb2a8",
+          "#ffe7e3"
+        ],
+        "oklch": "oklch(49.8% 0.152 27)",
+        "darkValue": "#f08f86"
+      },
+      "ink-withdrawn": {
+        "role": "tertiary",
+        "displayName": "Withdrawn Grey (withdrawn)",
+        "canonical": "#646976",
+        "cssVar": "--ink-withdrawn",
+        "tonalRamp": [
+          "#090b11",
+          "#20242f",
+          "#3b3f4b",
+          "#585d6a",
+          "#7b808d",
+          "#9fa4b2",
+          "#c7cad4",
+          "#edeef1"
+        ],
+        "oklch": "oklch(52.1% 0.021 269)",
+        "darkValue": "#9ca2ae"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page titles (h1); 1.6rem under 860px."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section and panel headings (h2)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Small headings (h3); tracker column heads at 1rem."
+      },
+      "entry-title": {
+        "displayName": "Entry title",
+        "purpose": "Job and evidence names in ruled lists."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "All working text, max 72ch, tabular numerals."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Form labels and legends."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Dates and IDs, uppercase; stands in for the deferred MRZ mono."
+      },
+      "stamp-label": {
+        "displayName": "Stamp label",
+        "purpose": "Status name inside a stamp, uppercase."
+      },
+      "stamp-count": {
+        "displayName": "Stamp count",
+        "purpose": "Stage count numeral inside Today's stamps."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "OFFERBASE in foil, uppercase; 1.6rem on the sign-in cover."
+      }
+    },
+    "shadows": [
+      {
+        "name": "panel",
+        "value": "0 1px 2px rgba(20, 30, 60, 0.06), 0 2px 8px rgba(20, 30, 60, 0.05)",
+        "darkValue": "0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.25)",
+        "purpose": "The single sheet elevation: panels and entry lists."
+      },
+      {
+        "name": "stamp-double-rule",
+        "value": "inset 0 0 0 3px var(--stamp-ground), inset 0 0 0 4px var(--stamp-ink)",
+        "purpose": "Draws the stamp's inner hairline; heavy variant uses 3px/5px. Not elevation."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "All state transitions and the stamp press."
+      },
+      {
+        "name": "control-transition",
+        "value": "background-color 0.15s, border-color 0.15s",
+        "purpose": "Button hover."
+      },
+      {
+        "name": "stamp-press",
+        "value": "500ms: scale 1.4 opacity 0 -> scale 0.96 at 55% -> scale 1, keeping tilt",
+        "purpose": "Plays once when a status changes; disabled under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "auth-stack",
+        "value": "760px"
+      },
+      {
+        "name": "rail-to-topbar",
+        "value": "860px"
+      },
+      {
+        "name": "today-single-column",
+        "value": "1000px"
+      }
+    ],
+    "patterns": [
+      {
+        "name": "guilloche",
+        "value": "url(./guilloche-light.svg) / url(./guilloche-dark.svg)",
+        "purpose": "Tiled 240x48 sine-wave line pattern on the page ground and the visa page; navy strokes at 10% opacity."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one navy action per view, top right of the page head.",
+      "html": "<button class=\"ds-btn ds-btn-primary\"><svg width=\"20\" height=\"20\" viewBox=\"0 -960 960 960\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M450-450H230q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h220v-220q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v220h220q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H510v220q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37v-220Z\"/></svg>Save a job</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; gap: 8px; font: 600 15px/1.55 var(--font-ui, system-ui, sans-serif); min-height: 40px; padding: 8px 16px; border-radius: 6px; cursor: pointer; transition: background-color 0.15s cubic-bezier(0.16,1,0.3,1), border-color 0.15s cubic-bezier(0.16,1,0.3,1); } .ds-btn:focus-visible { outline: 3px solid var(--focus, #b8650a); outline-offset: 2px; } .ds-btn-primary { background: var(--primary, #1c2b4b); border: 1px solid var(--primary, #1c2b4b); color: var(--primary-text, #fff); } .ds-btn-primary:hover { background: var(--primary-hover, #2b3f6b); border-color: var(--primary-hover, #2b3f6b); }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Default button: white sheet, strong-rule outline.",
+      "html": "<button class=\"ds-btn-secondary\">Export data</button>",
+      "css": ".ds-btn-secondary { font: 600 15px/1.55 var(--font-ui, system-ui, sans-serif); min-height: 40px; padding: 8px 16px; border-radius: 6px; border: 1px solid var(--rule-strong, #b3bfd3); background: var(--surface, #fff); color: var(--ink, #141b2d); cursor: pointer; transition: background-color 0.15s cubic-bezier(0.16,1,0.3,1), border-color 0.15s cubic-bezier(0.16,1,0.3,1); } .ds-btn-secondary:hover { border-color: var(--ink-muted, #4c566d); background: var(--surface-sunk, #f6f8fb); } .ds-btn-secondary:focus-visible { outline: 3px solid var(--focus, #b8650a); outline-offset: 2px; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Destructive actions: red outline on transparent.",
+      "html": "<button class=\"ds-btn-danger\">Delete account</button>",
+      "css": ".ds-btn-danger { font: 600 15px/1.55 var(--font-ui, system-ui, sans-serif); min-height: 40px; padding: 8px 16px; border-radius: 6px; border: 1px solid currentColor; background: transparent; color: var(--danger, #a8352e); cursor: pointer; } .ds-btn-danger:hover { background: var(--surface-sunk, #f6f8fb); } .ds-btn-danger:focus-visible { outline: 3px solid var(--focus, #b8650a); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Label above a white field with a strong-rule border.",
+      "html": "<label class=\"ds-field\"><span>Job URL</span><input class=\"ds-input\" placeholder=\"https://\"></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 4px; font: 600 0.875rem var(--font-ui, system-ui, sans-serif); color: var(--ink, #141b2d); } .ds-input { font: 400 15px/1.55 var(--font-ui, system-ui, sans-serif); color: var(--ink, #141b2d); background: var(--surface, #fff); border: 1px solid var(--rule-strong, #b3bfd3); border-radius: 6px; padding: 9px 12px; min-height: 40px; } .ds-input::placeholder { color: var(--ink-muted, #4c566d); } .ds-input:hover { border-color: var(--ink-muted, #4c566d); } .ds-input:focus-visible { outline: 3px solid var(--focus, #b8650a); outline-offset: 2px; }"
+    },
+    {
+      "name": "Cover Rail Navigation",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Passport-cover rail with foil brand and icon nav.",
+      "html": "<nav class=\"ds-rail\"><div class=\"ds-brand\"><svg width=\"28\" height=\"28\" viewBox=\"0 0 48 48\" aria-hidden=\"true\"><circle cx=\"24\" cy=\"24\" r=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/><circle cx=\"24\" cy=\"24\" r=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1\" stroke-dasharray=\"1.5 2.5\"/><ellipse cx=\"24\" cy=\"24\" rx=\"8.5\" ry=\"10.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3.2\"/></svg>Offerbase</div><a class=\"ds-nav-item ds-active\" href=\"#\">Today</a><a class=\"ds-nav-item\" href=\"#\">Jobs</a><a class=\"ds-nav-item\" href=\"#\">Tracker</a></nav>",
+      "css": ".ds-rail { display: flex; flex-direction: column; gap: 2px; width: 232px; padding: 24px 16px; background: var(--cover, #1c2b4b); } .ds-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; color: var(--foil, #d4b062); font-family: var(--font-caption); font-size: 1.05rem; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; } .ds-nav-item { display: flex; align-items: center; min-height: 40px; padding: 8px 12px; border-radius: 6px; color: var(--cover-text, #dfe5f1); text-decoration: none; font: 500 15px var(--font-ui, system-ui, sans-serif); } .ds-nav-item:hover { background: var(--cover-raised, #263962); } .ds-nav-item.ds-active { background: var(--cover-raised, #263962); color: #fff; } .ds-nav-item:focus-visible { outline: 3px solid var(--cover-focus, #8fb4ff); outline-offset: 2px; }"
+    },
+    {
+      "name": "Kind Tag",
+      "kind": "chip",
+      "refersTo": "tag",
+      "description": "Neutral outline tag for evidence kind; never a status.",
+      "html": "<span class=\"ds-tag\">achievement</span>",
+      "css": ".ds-tag { display: inline-flex; align-items: center; min-height: 24px; padding: 0 8px; border-radius: 4px; border: 1px solid var(--rule-strong, #b3bfd3); font: 600 0.75rem var(--font-ui, system-ui, sans-serif); letter-spacing: 0.02em; color: var(--ink-muted, #4c566d); text-transform: capitalize; }"
+    },
+    {
+      "name": "Panel with Ruled Entries",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "White sheet on security paper; lists are ruled lines, not floating cards.",
+      "html": "<section class=\"ds-panel\"><h2>Saved, not tracked yet</h2><ul><li><b>Data Platform Engineer</b><span>Wayne Enterprises</span></li><li><b>Backend Engineer (Payments)</b><span>Stark Industries</span></li></ul></section>",
+      "css": ".ds-panel { background: var(--surface, #fff); border: 1px solid var(--rule, #d3dae6); border-radius: 10px; box-shadow: 0 1px 2px rgba(20,30,60,0.06), 0 2px 8px rgba(20,30,60,0.05); padding: 24px; color: var(--ink, #141b2d); font: 400 15px/1.55 var(--font-ui, system-ui, sans-serif); } .ds-panel h2 { font-family: var(--font-caption); font-weight: 600; font-size: 1.3rem; line-height: 1.2; letter-spacing: -0.01em; margin: 0 0 12px; } .ds-panel ul { list-style: none; margin: 0; padding: 0; } .ds-panel li { display: flex; flex-direction: column; padding: 12px 0; border-top: 1px solid var(--rule, #d3dae6); } .ds-panel li:first-child { border-top: 0; } .ds-panel b { font-weight: 650; } .ds-panel span { color: var(--ink-muted, #4c566d); font-size: 0.9rem; }"
+    },
+    {
+      "name": "Ink Stamps on a Visa Page",
+      "kind": "custom",
+      "refersTo": "stamp",
+      "description": "Signature: each status as a dated double-rule ink stamp with its own anatomy and tilt.",
+      "html": "<div class=\"ds-visa\"><span class=\"ds-stamp ds-applied\"><b>Applied</b><i>03 NOV 2026</i></span><span class=\"ds-stamp ds-interviewing\"><b>Interviewing</b><i>10 NOV 2026</i></span><span class=\"ds-stamp ds-offer\"><b>Offer</b><i>12 NOV 2026</i></span><span class=\"ds-stamp ds-withdrawn\"><b>Withdrawn</b></span></div>",
+      "css": ".ds-visa { display: flex; flex-wrap: wrap; gap: 24px 20px; align-items: center; padding: 24px; border: 1px solid var(--rule, #d3dae6); border-radius: 10px; background: var(--surface, #fff) var(--paper-pattern, none) repeat; } .ds-stamp { --ink: #4a5160; --tilt: -2deg; display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 14px; min-width: 7.5rem; border: 2px solid var(--ink); box-shadow: inset 0 0 0 3px var(--surface, #fff), inset 0 0 0 4px var(--ink); border-radius: 3px; color: var(--ink); background: var(--surface, #fff); font-family: var(--font-caption); text-transform: uppercase; letter-spacing: 0.12em; line-height: 1.15; transform: rotate(var(--tilt)); transition: transform 0.5s cubic-bezier(0.16,1,0.3,1); } .ds-stamp:hover { transform: rotate(var(--tilt)) scale(1.04); } .ds-stamp b { font-weight: 700; font-size: 0.74rem; } .ds-stamp i { font-style: normal; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.08em; border-top: 1px solid var(--ink); padding-top: 2px; } .ds-applied { --ink: var(--ink-applied, #5a3e9e); --tilt: 1.5deg; border-radius: 10px; } .ds-interviewing { --ink: var(--ink-interviewing, #146a80); --tilt: -1deg; border-radius: 999px; padding-inline: 24px; } .ds-offer { --ink: var(--ink-offer, #2a7048); --tilt: 2.5deg; border-width: 3px; box-shadow: inset 0 0 0 3px var(--surface, #fff), inset 0 0 0 5px var(--ink); } .ds-withdrawn { --ink: var(--ink-withdrawn, #646976); --tilt: -1deg; border-style: dashed; }"
+    },
+    {
+      "name": "Verified Seal",
+      "kind": "custom",
+      "refersTo": "seal",
+      "description": "Signature: foil rosette with check on verified evidence; dashed ring when not verified.",
+      "html": "<span class=\"ds-seal\"><svg width=\"28\" height=\"28\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12.00 -0.10 L13.10 0.85 L14.01 1.90 L15.25 1.28 L16.63 0.82 L17.28 2.12 L17.72 3.44 L19.11 3.34 L20.56 3.44 L20.66 4.89 L20.56 6.28 L21.88 6.72 L23.18 7.37 L22.72 8.75 L22.10 9.99 L23.15 10.90 L24.10 12.00 L23.15 13.10 L22.10 14.01 L22.72 15.25 L23.18 16.63 L21.88 17.28 L20.56 17.72 L20.66 19.11 L20.56 20.56 L19.11 20.66 L17.72 20.56 L17.28 21.88 L16.63 23.18 L15.25 22.72 L14.01 22.10 L13.10 23.15 L12.00 24.10 L10.90 23.15 L9.99 22.10 L8.75 22.72 L7.37 23.18 L6.72 21.88 L6.28 20.56 L4.89 20.66 L3.44 20.56 L3.34 19.11 L3.44 17.72 L2.12 17.28 L0.82 16.63 L1.28 15.25 L1.90 14.01 L0.85 13.10 L-0.10 12.00 L0.85 10.90 L1.90 9.99 L1.28 8.75 L0.82 7.37 L2.12 6.72 L3.44 6.28 L3.34 4.89 L3.44 3.44 L4.89 3.34 L6.28 3.44 L6.72 2.12 L7.37 0.82 L8.75 1.28 L9.99 1.90 L10.90 0.85Z\" fill=\"var(--foil, #d4b062)\"/><circle cx=\"12\" cy=\"12\" r=\"8.2\" fill=\"none\" stroke=\"var(--foil-ink, #5c4512)\" stroke-width=\"0.8\"/><path d=\"M8.2 12.3l2.6 2.6 5-5.4\" fill=\"none\" stroke=\"var(--foil-ink, #5c4512)\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>Verified</span> <span class=\"ds-unsealed\">Not verified</span>",
+      "css": ".ds-seal, .ds-unsealed { display: inline-flex; align-items: center; gap: 6px; font: 600 0.8rem var(--font-ui, system-ui, sans-serif); color: var(--ink, #141b2d); } .ds-unsealed { color: var(--ink-muted, #4c566d); } .ds-unsealed::before { content: \"\"; width: 14px; height: 14px; border-radius: 50%; border: 1.5px dashed currentColor; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Passport & Visas",
+    "overview": "**Creative North Star: \"Passport & Visas\"**\n\nYour career is a document you carry and own, not a feed you rent. The shell is a passport's navy cover; the work area is a cool security-paper page with a faint guilloche line pattern; each application is an entry in that document, and every status change is a dated ink stamp pressed into its pages. The world refuses the category default of a grey SaaS sidebar with one blue accent and coloured status pills.\n\nThe ambition is \"distinct but calm\": a real identity carried with the precision of a daily tool. Expression lives in a small number of details (the stamps, the seal, the serif captions, the guilloche ground) while everything a candidate works in (forms, lists, buttons) stays in a quiet system sans with standard controls. Density is moderate: ruled lists like lines in a document, generous page padding, one soft panel elevation.\n\nDark mode is a full remap, not an inversion: the cover deepens to near-black navy, the paper becomes ink-dark (#0d1322) with a dark guilloche, and every status ink lifts to a lighter tint of the same hue so stamps stay legible (values in `web/src/styles/tokens.css` and the sidecar's `darkValue`).",
+    "keyCharacteristics": [
+      "Navy passport-cover rail, security-paper work area with guilloche pattern, never cream.",
+      "One ink per application status; status is always shown as a stamp, never a pill.",
+      "Foil gold appears in exactly two places: the brand mark and the verified-evidence seal.",
+      "Serif captions (Source Serif 4, self-hosted) for headings, dates and stamps; system sans for work.",
+      "Standard, keyboard-complete web controls; strict CSP (no inline styles, self-hosted fonts and icons)."
+    ],
+    "rules": [
+      {
+        "name": "The Two Foils Rule",
+        "body": "Foil gold is reserved for the brand mark and the verified-evidence seal. It never marks a button, a status, a heading or a highlight. Its rarity is what makes \"verified\" mean something.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Ink Per Status Rule",
+        "body": "Each application status owns exactly one ink, and that ink is used only for that status's stamp. Status inks are never used as fills, backgrounds or decorative accents.",
+        "section": "colors"
+      },
+      {
+        "name": "The Security Paper Rule",
+        "body": "The work-area ground is cool blue-grey paper with the guilloche pattern. Never cream, never flat white.",
+        "section": "colors"
+      },
+      {
+        "name": "The Printed Caption Rule",
+        "body": "Serif is for things a passport would print: headings, dates, IDs, stamps and the wordmark. Anything the candidate types, clicks or scans as a list stays in the system sans.",
+        "section": "typography"
+      },
+      {
+        "name": "Deferred: the machine-readable zone",
+        "body": "The direction contract asks for dates and IDs in a mono face like a passport's MRZ. The build sets them in the serif caption style instead, pending owner approval of a mono font dependency. Until then, use the caption style; do not substitute a system monospace.",
+        "section": "typography"
+      },
+      {
+        "name": "The Single Sheet Rule",
+        "body": "There is one elevation: a sheet lying on the page. Depth beyond that comes from the cover/paper contrast, not from more shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** show every application status as an ink stamp in that status's ink, with the date when the status has one.",
+      "**Do** keep foil gold to the brand mark and the verified seal (The Two Foils Rule).",
+      "**Do** set dates and IDs in the serif caption style (0.8rem, 0.1em tracking, uppercase, tabular numerals) until a mono face is approved.",
+      "**Do** lay lists out as ruled entries in one sheet; reach for a panel only to group a section.",
+      "**Do** keep the work-area ground as security paper with the guilloche pattern, in both themes.",
+      "**Do** self-host every font and icon, and take icons from Material Symbols Rounded as inline SVG paths.",
+      "**Do** honour reduced motion: the stamp press is the only animation and it switches off."
+    ],
+    "donts": [
+      "**Don't** use coloured pills or filled badges for status; status is a stamp.",
+      "**Don't** use foil gold for buttons, highlights, headings or any status.",
+      "**Don't** use a cream or warm paper ground.",
+      "**Don't** build the shell as a grey SaaS sidebar with a single blue accent.",
+      "**Don't** use purple gradients, sparkles or glassmorphism.",
+      "**Don't** add a second elevation level or hover lift; panels stay on the single sheet.",
+      "**Don't** imitate any competitor's or third-party brand's look."
+    ]
+  }
+}
