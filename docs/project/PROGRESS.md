@@ -1,7 +1,7 @@
 # Progress
 
-**Current milestone:** Plan v2 (`docs/strategy/01-PRODUCT-PLAN-V2.md`) awaiting owner approval; then Phase 0 design.
-**Last updated:** 2026-11-13
+**Current milestone:** Plan v2 approved. Phase 0 (design) and the Phase 1 web UI are built on branch `redesign-v2`; Phase 1 hosting/sign-in next.
+**Last updated:** 2026-11-16
 
 ## Done
 - Claude Code setup package: CLAUDE.md, scoped rules, 10 skills, 10 subagents, hooks, permissions, `.mcp.json`, prompts.
@@ -25,6 +25,10 @@
 - Competitive research (`docs/product/competitive-research.md`) and complete plan v2; ADR-0006 proposed.
 - "Passport & visas" redesign built and deployed as a demo, then rejected by the owner; to be replaced in Phase 0.
 
+- Plan v2 approved by owner (ADR-0006 accepted): hosted-first, Clerk, Tauri desktop, Capacitor mobile, assisted batch apply.
+- v2 design: coral brand, Tailwind token system, light/dark/system toggle, sidebar + phone tab bar (`docs/design/brand-guidelines.md`, `DESIGN.md`, `.claude/rules/design-system.md`).
+- v2 web app: home, tracker (drag-and-drop board + table), job page with notes editor, salary/deadline/excitement, evidence, profile, settings, landing page. Backend: job fields + `PATCH /api/jobs/{id}`.
+
 ## In progress
 - (none — M1 final review done; 3 Important findings fixed, 12 minors deferred and listed in the PR)
 
@@ -40,6 +44,6 @@
 - See `docs/adr/`. Implementation rulings for M1 are in the PR description.
 
 ## Latest test status
-- Web: `npm test` → 19 tests pass; `npm run typecheck` clean; `npm run e2e` → core journey passes (real Go server + Chromium, 1280 and 390 px, no console/CSP errors).
-- Go: `CI=true go test -race ./...` → 29 tests pass, 0 fail (local Postgres 16 + pgvector). `gofmt` and `go vet` clean.
-- Docker image build + `docker compose up` + restart persistence verified locally. GitHub CI not yet run (no repo).
+- Go: `CI=true go test ./...` → all 12 packages pass; `gofmt`, `go vet` clean.
+- Web: `npm test` → 12 tests pass; `npm run typecheck` clean; `npm run e2e` → full journey passes in Chromium (no overflow at 1280/390, no console or CSP errors).
+- GitHub CI has never run (no repo yet).

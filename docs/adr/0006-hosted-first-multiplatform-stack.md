@@ -1,5 +1,5 @@
 # ADR-0006: Hosted-first, multi-platform stack
-- **Status:** Proposed (awaiting owner)
+- **Status:** Accepted (owner, 2026-11-16)
 - **Date:** 2026-11-13
 - **Supersedes:** the "self-host first" part of ADR-0005; extends ADR-0001
 
