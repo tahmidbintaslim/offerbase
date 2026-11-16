@@ -43,8 +43,14 @@ type evidenceOutput struct {
 	Items []evidence.Item `json:"items"`
 }
 
+// jobSummary is a job without its notes document, to keep list_jobs small.
+type jobSummary struct {
+	jobs.Job
+	Notes *struct{} `json:"notes,omitempty"` // shadows Job.Notes; always nil
+}
+
 type jobsOutput struct {
-	Jobs []jobs.Job `json:"jobs"`
+	Jobs []jobSummary `json:"jobs"`
 }
 
 type applicationsOutput struct {
@@ -78,19 +84,21 @@ func New(s Services, ownerID string) *mcp.Server {
 		})
 
 	mcp.AddTool(srv, &mcp.Tool{Name: "list_jobs", Annotations: ro,
-		Description: "List the jobs the candidate saved, newest first, with descriptions shortened to 500 characters." + untrusted},
+		Description: "List the jobs the candidate saved, newest first, with descriptions shortened to 500 characters and without notes (use get_job)." + untrusted},
 		func(ctx context.Context, _ *mcp.CallToolRequest, _ empty) (*mcp.CallToolResult, jobsOutput, error) {
 			list, err := s.Jobs.List(ctx, ownerID)
-			for i := range list {
-				if r := []rune(list[i].Description); len(r) > listDescriptionLen {
-					list[i].Description = string(r[:listDescriptionLen]) + "…"
+			out := jobsOutput{Jobs: make([]jobSummary, len(list))}
+			for i, j := range list {
+				if r := []rune(j.Description); len(r) > listDescriptionLen {
+					j.Description = string(r[:listDescriptionLen]) + "…"
 				}
+				out.Jobs[i] = jobSummary{Job: j}
 			}
-			return nil, jobsOutput{Jobs: list}, err
+			return nil, out, err
 		})
 
 	mcp.AddTool(srv, &mcp.Tool{Name: "get_job", Annotations: ro,
-		Description: "Get one saved job with its full description." + untrusted},
+		Description: "Get one saved job with its full description and the candidate's notes." + untrusted},
 		func(ctx context.Context, _ *mcp.CallToolRequest, in idInput) (*mcp.CallToolResult, jobs.Job, error) {
 			j, err := s.Jobs.Get(ctx, ownerID, in.ID)
 			return nil, j, err
