@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from "react";
-import { Navigate, useNavigate } from "react-router";
-import { BrandMark } from "../components/BrandMark";
+import { Link, Navigate, useNavigate } from "react-router";
 import { Field } from "../components/Field";
+import { ThemeToggle } from "../components/ThemeToggle";
+import { Button } from "../ui/Button";
+import { Logo } from "../ui/Logo";
 import { useAuth } from "./AuthProvider";
 
 export function SignIn() {
@@ -31,40 +33,42 @@ export function SignIn() {
   }
 
   return (
-    <div className="cover-page">
-      <div className="cover">
-        <BrandMark size={72} />
-        <span className="brand-name">Offerbase</span>
-        <p>Your job search in one place you own: jobs, applications and the verified facts behind them.</p>
-      </div>
-    <main className="auth">
-      <h1>{isSignUp ? "Create account" : "Sign in"}</h1>
-      {expired && <p className="notice">Your session expired. Please sign in again.</p>}
-      <form onSubmit={submit} className="stack">
-        <Field label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-        <Field
-          label="Password"
-          type="password"
-          autoComplete={isSignUp ? "new-password" : "current-password"}
-          minLength={isSignUp ? 12 : undefined}
-          required
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          hint={isSignUp ? "At least 12 characters. A short phrase works well." : undefined}
-        />
-        {error && (
-          <p role="alert" className="error">
-            {error}
-          </p>
-        )}
-        <button type="submit" className="primary" disabled={busy}>
-          {isSignUp ? "Create account" : "Sign in"}
+    <div className="flex min-h-dvh flex-col">
+      <header className="flex items-center justify-between px-5 py-4">
+        <Link to="/welcome" aria-label="Offerbase home" className="no-underline">
+          <Logo />
+        </Link>
+        <ThemeToggle />
+      </header>
+      <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-5 pb-16">
+        <h1 className="mb-1 text-3xl font-extrabold">{isSignUp ? "Create account" : "Sign in"}</h1>
+        <p className="mb-6 text-muted">{isSignUp ? "Free, and your data stays yours." : "Welcome back."}</p>
+        {expired && <p className="mb-4 rounded-xl border border-line bg-sunk px-4 py-2">Your session expired. Please sign in again.</p>}
+        <form onSubmit={submit} className="flex flex-col gap-4">
+          <Field label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Field
+            label="Password"
+            type="password"
+            autoComplete={isSignUp ? "new-password" : "current-password"}
+            minLength={isSignUp ? 12 : undefined}
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            hint={isSignUp ? "At least 12 characters. A short phrase works well." : undefined}
+          />
+          {error && (
+            <p role="alert" className="text-danger">
+              {error}
+            </p>
+          )}
+          <Button type="submit" variant="primary" disabled={busy}>
+            {isSignUp ? "Create account" : "Sign in"}
+          </Button>
+        </form>
+        <button type="button" className="link mt-4 self-start font-semibold" onClick={() => (setMode(isSignUp ? "signin" : "signup"), setError(""))}>
+          {isSignUp ? "I already have an account" : "Create an account instead"}
         </button>
-      </form>
-      <button type="button" className="link" onClick={() => (setMode(isSignUp ? "signin" : "signup"), setError(""))}>
-        {isSignUp ? "I already have an account" : "Create an account instead"}
-      </button>
-    </main>
+      </main>
     </div>
   );
 }

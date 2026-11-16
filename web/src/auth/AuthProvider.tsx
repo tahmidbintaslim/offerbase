@@ -52,7 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
   const signOut = async () => {
     await api.POST("/api/auth/logout", {});
-    navigate("/sign-in");
+    navigate("/welcome");
     forget();
   };
 
@@ -67,8 +67,8 @@ export function useAuth(): Auth {
 
 /** Route guard: renders child routes only for a signed-in user. */
 export function RequireAuth() {
-  const { user } = useAuth();
-  if (user === undefined) return <p className="muted">Loading…</p>;
-  if (user === null) return <Navigate to="/sign-in" replace />;
+  const { user, expired } = useAuth();
+  if (user === undefined) return <p className="p-6 text-muted">Loading…</p>;
+  if (user === null) return <Navigate to={expired ? "/sign-in" : "/welcome"} replace />;
   return <Outlet />;
 }

@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { Download, LogOut } from "lucide-react";
 import { api, unwrap } from "../api/client";
 import { useAuth } from "../auth/AuthProvider";
 import { Field } from "../components/Field";
-import { Icon } from "../components/Icon";
+import { PageHead } from "../components/Layout";
+import { ThemeToggle } from "../components/ThemeToggle";
+import { Button, buttonClass } from "../ui/Button";
 
 export function SettingsPage() {
-  const { user, forget } = useAuth();
+  const { user, forget, signOut } = useAuth();
   const [typed, setTyped] = useState("");
   const email = user?.email ?? "";
   const remove = useMutation({
@@ -16,33 +19,41 @@ export function SettingsPage() {
 
   return (
     <>
-      <div className="page-head">
-        <div>
-          <h1>Settings</h1>
-          <p className="muted">Your account and your data.</p>
-        </div>
-      </div>
-      <section className="panel stack" aria-labelledby="data">
-        <h2 id="data">Your data</h2>
-        <p>Everything Offerbase stores about you, as one JSON file.</p>
-        <p>
-          <a href="/api/export" download className="button">
-            <Icon name="download" size={18} />
+      <PageHead title="Settings" sub="Your account and your data." />
+      <div className="flex max-w-2xl flex-col gap-5">
+        <section className="card flex flex-col gap-3 p-5" aria-labelledby="look">
+          <h2 id="look" className="text-lg font-extrabold">Appearance</h2>
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-muted">Light, dark, or match your device.</p>
+            <ThemeToggle />
+          </div>
+        </section>
+        <section className="card flex flex-col gap-3 p-5" aria-labelledby="account">
+          <h2 id="account" className="text-lg font-extrabold">Account</h2>
+          <p className="break-all text-muted">Signed in as {email}</p>
+          <Button className="self-start" onClick={() => signOut()}>
+            <LogOut size={17} aria-hidden="true" />
+            Sign out
+          </Button>
+        </section>
+        <section className="card flex flex-col gap-3 p-5" aria-labelledby="data">
+          <h2 id="data" className="text-lg font-extrabold">Your data</h2>
+          <p className="text-muted">Everything Offerbase stores about you, as one JSON file.</p>
+          <a href="/api/export" download className={buttonClass("secondary") + " self-start"}>
+            <Download size={17} aria-hidden="true" />
             Download my data (JSON)
           </a>
-        </p>
-      </section>
-      <section className="panel stack" aria-labelledby="danger">
-        <h2 id="danger">Delete account</h2>
-        <p>This permanently deletes your account, profile, evidence, jobs and applications. It cannot be undone.</p>
-        <Field label={`Type ${email} to confirm`} autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />
-        {remove.isError && <p role="alert" className="error">{remove.error.message}</p>}
-        <div>
-          <button type="button" className="danger" disabled={typed !== email || remove.isPending} onClick={() => remove.mutate()}>
+        </section>
+        <section className="card flex flex-col gap-3 border-rejected-soft p-5" aria-labelledby="danger">
+          <h2 id="danger" className="text-lg font-extrabold">Delete account</h2>
+          <p className="text-muted">This permanently deletes your account, profile, evidence, jobs and notes. It cannot be undone.</p>
+          <Field label={`Type ${email} to confirm`} autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />
+          {remove.isError && <p role="alert" className="text-danger">{remove.error.message}</p>}
+          <Button variant="danger" className="self-start border-danger" disabled={typed !== email || remove.isPending} onClick={() => remove.mutate()}>
             Delete my account
-          </button>
-        </div>
-      </section>
+          </Button>
+        </section>
+      </div>
     </>
   );
 }

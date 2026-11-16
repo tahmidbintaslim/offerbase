@@ -434,6 +434,15 @@ export interface paths {
                         description?: string;
                         /** @enum {string} */
                         source?: "manual" | "extension" | "ats";
+                        salary_min?: number | null;
+                        /** @description Must not be less than salary_min */
+                        salary_max?: number | null;
+                        salary_currency?: string;
+                        /** Format: date */
+                        deadline?: string | null;
+                        excitement?: number | null;
+                        /** @description Rich-text document from the editor; at most 200 KB serialized */
+                        notes?: Record<string, never> | null;
                     };
                 };
             };
@@ -524,7 +533,52 @@ export interface paths {
         };
         options?: never;
         head?: never;
-        patch?: never;
+        /** Update a job; omitted fields are unchanged, null clears salary_min, salary_max, deadline and excitement */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description An http(s) URL, or empty to clear */
+                        url?: string;
+                        company?: string;
+                        title?: string;
+                        location?: string;
+                        description?: string;
+                        salary_min?: number | null;
+                        /** @description Must not be less than salary_min */
+                        salary_max?: number | null;
+                        salary_currency?: string;
+                        /** Format: date */
+                        deadline?: string | null;
+                        excitement?: number | null;
+                        /** @description Rich-text document from the editor; at most 200 KB serialized */
+                        notes?: Record<string, never>;
+                    };
+                };
+            };
+            responses: {
+                /** @description Updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Job"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+            };
+        };
         trace?: never;
     };
     "/api/applications": {
@@ -796,6 +850,14 @@ export interface components {
             description: string;
             /** @enum {string} */
             source: "manual" | "extension" | "ats";
+            salary_min: number | null;
+            salary_max: number | null;
+            salary_currency: string;
+            /** Format: date */
+            deadline: string | null;
+            excitement: number | null;
+            /** @description Rich-text document from the editor */
+            notes: Record<string, never>;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */

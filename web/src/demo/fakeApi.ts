@@ -25,7 +25,7 @@ function seed() {
     fact("story", "Handled a payments outage during Black Friday", "", false, 2),
   ];
   const desc = "We're hiring a backend engineer to own our payments platform.\n\nYou will design APIs, run Postgres at scale and mentor two engineers. You've shipped production Go and care about reliability.\n\nRemote within EU time zones.";
-  const job = (title: string, company: string, d: number): Job => ({ id: id(), url: `https://jobs.example.com/${company.toLowerCase().replace(/\W+/g, "-")}`, company, title, location: "Remote", description: desc, source: "manual", created_at: ago(d), updated_at: ago(d) });
+  const job = (title: string, company: string, d: number): Job => ({ id: id(), url: `https://jobs.example.com/${company.toLowerCase().replace(/\W+/g, "-")}`, company, title, location: "Remote", description: desc, source: "manual", salary_min: 120000 + (d % 5) * 10000, salary_max: 150000 + (d % 5) * 10000, salary_currency: "USD", deadline: null, excitement: (d % 3) + 3, notes: {}, created_at: ago(d), updated_at: ago(d) });
   jobs = [
     job("Backend Engineer (Payments)", "Stark Industries", 1),
     job("Data Platform Engineer", "Wayne Enterprises", 2),
@@ -86,7 +86,7 @@ async function handle(method: string, url: URL, body: any): Promise<Response> {
     if (method === "POST") {
       const dup = body.url && jobs.find((j) => j.url === body.url);
       if (dup) return json(200, dup);
-      const j: Job = { id: id(), url: "", location: "", description: "", source: "manual", ...body, created_at: now(), updated_at: now() };
+      const j: Job = { id: id(), url: "", location: "", description: "", source: "manual", salary_min: null, salary_max: null, salary_currency: "", deadline: null, excitement: null, notes: {}, ...body, created_at: now(), updated_at: now() };
       return jobs.unshift(j), json(201, j);
     }
     return json(200, jobs);
@@ -95,6 +95,7 @@ async function handle(method: string, url: URL, body: any): Promise<Response> {
     const jid = p.split("/").pop()!, j = jobs.find((x) => x.id === jid);
     if (!j) return notFound();
     if (method === "DELETE") return (jobs = jobs.filter((x) => x.id !== jid)), (apps = apps.filter((a) => a.job_id !== jid)), json(204);
+    if (method === "PATCH") Object.assign(j, body, { updated_at: now() });
     return json(200, j);
   }
 
@@ -102,7 +103,8 @@ async function handle(method: string, url: URL, body: any): Promise<Response> {
     if (method === "POST") {
       if (!jobs.some((j) => j.id === body.job_id)) return notFound();
       if (apps.some((a) => a.job_id === body.job_id)) return json(409, { error: "an application for this job already exists" });
-      const a: App = { id: id(), job_id: body.job_id, status: "saved", notes: "", applied_at: null, created_at: now(), updated_at: now(), events: [{ from_status: null, to_status: "saved", at: now() }] };
+      const st: Status = body.status ?? "saved";
+      const a: App = { id: id(), job_id: body.job_id, status: st, notes: "", applied_at: null, created_at: now(), updated_at: now(), events: [{ from_status: null, to_status: st, at: now() }] };
       return apps.push(a), json(201, a);
     }
     const s = url.searchParams.get("status");

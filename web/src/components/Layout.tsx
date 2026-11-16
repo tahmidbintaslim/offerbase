@@ -1,56 +1,100 @@
-import { NavLink, Outlet, useLocation } from "react-router";
+import { BadgeCheck, Home, KanbanSquare, LogOut, Settings, UserRound } from "lucide-react";
+import { Link, NavLink, Outlet } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
-import { BrandMark } from "./BrandMark";
-import { Icon, type IconName } from "./Icon";
+import { cn } from "../lib/cn";
+import { Button } from "../ui/Button";
+import { Logo } from "../ui/Logo";
+import { ThemeToggle } from "./ThemeToggle";
 
-const NAV: [string, string, IconName][] = [
-  ["/", "Today", "today"],
-  ["/jobs", "Jobs", "jobs"],
-  ["/tracker", "Tracker", "tracker"],
-  ["/evidence", "Evidence", "evidence"],
-  ["/profile", "Profile", "profile"],
-  ["/settings", "Settings", "settings"],
-];
+const NAV = [
+  ["/", "Home", Home],
+  ["/tracker", "Tracker", KanbanSquare],
+  ["/evidence", "Evidence", BadgeCheck],
+  ["/profile", "Profile", UserRound],
+  ["/settings", "Settings", Settings],
+] as const;
 
+/** Desktop: sidebar. Phones: top bar plus a bottom tab bar within thumb reach. */
 export function Layout() {
   const { user, signOut } = useAuth();
-  const wide = useLocation().pathname === "/tracker"; // the board needs every column it can get
   return (
-    <div className="shell">
-      <a href="#main" className="skip">
+    <div className="min-h-dvh md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
+      <a href="#main" className="sr-only-focus">
         Skip to content
       </a>
-      <header className="rail">
-        <NavLink to="/" className="brand" aria-label="Offerbase home">
-          <BrandMark />
-          <span className="brand-name">Offerbase</span>
-        </NavLink>
-        <nav aria-label="Main">
-          <ul>
-            {NAV.map(([to, label, icon]) => (
-              <li key={to}>
-                <NavLink to={to} end={to === "/"}>
-                  <Icon name={icon} />
-                  {label}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
+
+      <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-r border-line bg-surface p-4 md:flex">
+        <Link to="/" aria-label="Offerbase home" className="px-2 pt-1 no-underline">
+          <Logo />
+        </Link>
+        <nav aria-label="Main" className="flex flex-col gap-1">
+          {NAV.map(([to, label, Icon]) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === "/"}
+              className={({ isActive }) =>
+                cn("flex min-h-10 items-center gap-3 rounded-xl px-3 font-semibold text-muted no-underline hover:bg-sunk hover:text-ink", isActive && "bg-brand-soft text-brand-text hover:bg-brand-soft hover:text-brand-text")
+              }
+            >
+              <Icon size={19} aria-hidden="true" />
+              {label}
+            </NavLink>
+          ))}
         </nav>
-        <div className="account">
-          <span className="email" title={user?.email}>{user?.email}</span>
-          <button type="button" onClick={() => signOut()}>
-            <Icon name="logout" size={18} />
+        <div className="mt-auto flex flex-col gap-3 border-t border-line pt-4">
+          <ThemeToggle className="self-start" />
+          <span className="truncate px-1 text-xs text-muted" title={user?.email}>
+            {user?.email}
+          </span>
+          <Button variant="ghost" className="justify-start" onClick={() => signOut()}>
+            <LogOut size={17} aria-hidden="true" />
             Sign out
-          </button>
+          </Button>
         </div>
+      </aside>
+
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-surface/95 px-4 py-2.5 backdrop-blur md:hidden">
+        <Link to="/" aria-label="Offerbase home" className="no-underline">
+          <Logo size={28} />
+        </Link>
+        <ThemeToggle />
       </header>
-      <main id="main" className={wide ? "page wide" : "page"} tabIndex={-1}>
+
+      <main id="main" tabIndex={-1} className="min-w-0 px-4 pb-28 pt-5 outline-none md:px-10 md:pb-12 md:pt-8">
         {import.meta.env.VITE_DEMO === "1" && (
-          <p className="notice demo-note">Demo with sample data. Nothing you enter leaves this browser, and a reload resets it.</p>
+          <p className="mb-5 rounded-xl border border-line bg-sunk px-4 py-2 text-sm text-muted">
+            Demo with sample data. Nothing you enter leaves this browser, and a reload resets it.
+          </p>
         )}
         <Outlet />
       </main>
+
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+        {NAV.map(([to, label, Icon]) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={to === "/"}
+            className={({ isActive }) => cn("flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-muted no-underline", isActive && "text-brand-text")}
+          >
+            <Icon size={21} aria-hidden="true" />
+            {label}
+          </NavLink>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+export function PageHead({ title, sub, children }: { title: string; sub?: string; children?: React.ReactNode }) {
+  return (
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div className="min-w-0">
+        <h1 className="text-2xl font-extrabold md:text-3xl">{title}</h1>
+        {sub && <p className="mt-1 max-w-prose text-pretty text-muted">{sub}</p>}
+      </div>
+      {children}
     </div>
   );
 }

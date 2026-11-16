@@ -4,8 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router";
 import { AuthProvider } from "./auth/AuthProvider";
 import { AppRoutes } from "./App";
-import "@fontsource-variable/source-serif-4";
-import "./styles/tokens.css";
+import { ThemeProvider } from "./lib/theme";
 import "./styles/app.css";
 
 // Static demo build only: replace the API with in-memory sample data.
@@ -16,11 +15,13 @@ const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, ref
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <AuthProvider>
-          <AppRoutes />
-        </AuthProvider>
-      </BrowserRouter>
+      <ThemeProvider>
+        <BrowserRouter>
+          <AuthProvider>
+            <AppRoutes />
+          </AuthProvider>
+        </BrowserRouter>
+      </ThemeProvider>
     </QueryClientProvider>
   </StrictMode>,
 );

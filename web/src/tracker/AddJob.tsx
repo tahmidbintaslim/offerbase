@@ -1,0 +1,89 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Plus, X } from "lucide-react";
+import { useNavigate } from "react-router";
+import { api, ApiError, type Job } from "../api/client";
+import { Field, TextArea } from "../components/Field";
+import { Button } from "../ui/Button";
+
+const BLANK = { title: "", company: "", url: "", location: "", description: "" };
+
+/** "Add job" button + dialog. A URL that is already saved opens the existing job instead of duplicating it. */
+export function AddJob({ defaultOpen = false }: { defaultOpen?: boolean }) {
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(defaultOpen);
+  const [v, setV] = useState(BLANK);
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal?.() ?? d.setAttribute("open", ""); // jsdom has no showModal
+    if (!open && d.open) d.close?.() ?? d.removeAttribute("open");
+  }, [open]);
+  const save = useMutation({
+    mutationFn: async (body: typeof BLANK) => {
+      const { data, error, response } = await api.POST("/api/jobs", { body });
+      if (!data) throw new ApiError(response.status, (error as { error?: string })?.error ?? "Could not save job");
+      return { job: data as Job, created: response.status === 201 };
+    },
+    onSuccess: ({ job, created }) => {
+      qc.invalidateQueries({ queryKey: ["jobs"] });
+      setOpen(false);
+      setV(BLANK);
+      if (!created) navigate(`/jobs/${job.id}?already=1`);
+    },
+  });
+  const set = (k: keyof typeof BLANK) => (e: { target: { value: string } }) => setV({ ...v, [k]: e.target.value });
+  const submit = (e: FormEvent) => (e.preventDefault(), save.mutate(v));
+
+  return (
+    <>
+      <Button variant="primary" onClick={() => setOpen(true)}>
+        <Plus size={18} aria-hidden="true" />
+        Add job
+      </Button>
+      {/* Native <dialog>: focus trap, Esc and backdrop come from the browser, with no injected styles (CSP). */}
+      <dialog
+        ref={ref}
+        aria-labelledby="add-job-title"
+        onClose={() => setOpen(false)}
+        onClick={(e) => e.target === ref.current && setOpen(false)}
+        className="card m-auto w-[calc(100vw-1.5rem)] max-w-xl p-0 text-ink shadow-(--shadow-pop) backdrop:bg-ink/40"
+      >
+        <div className="p-5 md:p-6">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 id="add-job-title" className="text-xl font-extrabold">
+              Add a job
+            </h2>
+            <Button variant="ghost" size="icon" aria-label="Close" onClick={() => setOpen(false)}>
+              <X size={18} aria-hidden="true" />
+            </Button>
+          </div>
+          <form onSubmit={submit} className="flex flex-col gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Job title" required maxLength={200} value={v.title} onChange={set("title")} autoFocus />
+              <Field label="Company" required maxLength={200} value={v.company} onChange={set("company")} />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Posting link" type="url" placeholder="https://" value={v.url} onChange={set("url")} />
+              <Field label="Location" maxLength={200} placeholder="Remote, Berlin…" value={v.location} onChange={set("location")} />
+            </div>
+            <TextArea label="Description" maxLength={100000} value={v.description} onChange={set("description")} hint="Paste the full posting so you keep it after the listing closes." />
+            {save.isError && (
+              <p role="alert" className="text-danger">
+                {save.error.message}
+              </p>
+            )}
+            <div className="flex justify-end gap-2">
+              <Button onClick={() => setOpen(false)}>Cancel</Button>
+              <Button type="submit" variant="primary" disabled={save.isPending}>
+                Save job
+              </Button>
+            </div>
+          </form>
+        </div>
+      </dialog>
+    </>
+  );
+}

@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router";
 import { vi } from "vitest";
 import { AuthProvider } from "../auth/AuthProvider";
 import { AppRoutes } from "../App";
+import { ThemeProvider } from "../lib/theme";
 
 export type Call = { method: string; path: string; search: string; body: unknown };
 /** Returns [status, json] for a request, or undefined for a 404. */
@@ -32,11 +33,13 @@ export function renderApp(path: string) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={[path]}>
-        <AuthProvider>
-          <AppRoutes />
-        </AuthProvider>
-      </MemoryRouter>
+      <ThemeProvider>
+        <MemoryRouter initialEntries={[path]}>
+          <AuthProvider>
+            <AppRoutes />
+          </AuthProvider>
+        </MemoryRouter>
+      </ThemeProvider>
     </QueryClientProvider>,
   );
 }

@@ -34,6 +34,7 @@ Offerbase is an open-source, candidate-owned career workspace: profile, career e
 
 - Live today (M1): accounts, profile, evidence library (kinds: role, achievement, project, skill, education, story; verified flag; search), job capture (deduplicated by URL), job detail, application tracker (statuses: saved, applied, interviewing, offer, rejected, withdrawn) with history, data export, account deletion, read-only MCP server.
 - Planned: AI fit analysis, evidence-grounded tailoring, cover letters, browser extension capture and autofill, batch review queue, interview prep.
+- Target platforms (plan v2): web + PWA, iOS/Android (Capacitor), macOS/Windows/Linux (Tauri), one shared UI.
 - Technical: React + TypeScript SPA embedded in a Go binary; strict CSP (`default-src 'self'`, no inline styles or scripts, no third-party requests, no CDN fonts). Any font or icon must be self-hosted and openly licensed.
 - Terminology: "evidence" means verified career facts; "track" means start an application record for a saved job.
 
@@ -41,8 +42,8 @@ Offerbase is an open-source, candidate-owned career workspace: profile, career e
 
 - Name: **Offerbase**.
 - Brand attributes (docs/design/brand-and-design.md): on your side, calm, honest, capable. Plain-spoken, encouraging, never hype. Transparent about AI. Candidate-first, never a recruiter-surveillance tool.
-- Owner-chosen ambition: **distinct but calm**. A real identity with the precision of a daily tool; expression lives in details, not decoration.
-- Avoid the generic AI look (purple gradients, sparkles, glassmorphism). Do not imitate competitors' or third-party brands' look (clean-room rule); community UI kits are inspiration for patterns only.
+- Owner direction (2026-11): **fun, colourful, fast**; category-standard patterns (board, table, sidebar, bottom tabs); real light/dark toggle. The earlier "Passport & visas" theme was rejected. See `docs/design/brand-guidelines.md`.
+- Do not imitate competitors' or third-party brands' look (clean-room rule); community UI kits are inspiration for patterns only.
 
 ## Evidence on Hand
 

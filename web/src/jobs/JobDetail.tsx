@@ -1,102 +1,211 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useParams } from "react-router";
-import { api, unwrap, type Job } from "../api/client";
-import { Icon } from "../components/Icon";
+import { ArrowLeft, ExternalLink, Star, Trash2 } from "lucide-react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { api, STATUSES, unwrap, type Job, type Status } from "../api/client";
+import { Field, Select } from "../components/Field";
 import { StateView } from "../components/StateView";
-import { ApplicationPanel } from "../tracker/ApplicationPanel";
+import { cn } from "../lib/cn";
+import { useApps, useMove } from "../lib/data";
+import { statusLabel } from "../lib/stages";
+import { Button } from "../ui/Button";
+import { CompanyAvatar } from "../ui/CompanyAvatar";
+import { StageChip } from "../ui/StageChip";
+import { Notes } from "./Notes";
 
 const PREVIEW = 600;
 
 export function JobDetail() {
   const { id = "" } = useParams();
-  const job = useQuery({
-    queryKey: ["jobs", id],
-    queryFn: () => unwrap(api.GET("/api/jobs/{id}", { params: { path: { id } } })),
-  });
+  const job = useQuery({ queryKey: ["jobs", id], queryFn: () => unwrap(api.GET("/api/jobs/{id}", { params: { path: { id } } })) });
   return (
     <>
-      <p className="back">
-        <Link to="/jobs">
-          <Icon name="back" size={18} />
-          All jobs
-        </Link>
-      </p>
+      <Link to="/tracker" className="mb-4 inline-flex min-h-8 items-center gap-1 text-sm font-semibold text-muted no-underline hover:text-ink">
+        <ArrowLeft size={16} aria-hidden="true" />
+        Tracker
+      </Link>
       <StateView query={job}>{(j) => <JobView job={j} />}</StateView>
     </>
   );
 }
 
+type JobPatch = Partial<Pick<Job, "location" | "url" | "salary_min" | "salary_max" | "salary_currency" | "deadline" | "excitement" | "notes">>;
+
 function JobView({ job }: { job: Job }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const apps = useApps();
+  const app = apps.data?.find((a) => a.job_id === job.id);
+  const status: Status = app?.status ?? "saved";
+  const move = useMove();
   const [expanded, setExpanded] = useState(false);
+  const patch = useMutation({
+    mutationFn: (body: JobPatch) => unwrap(api.PATCH("/api/jobs/{id}", { params: { path: { id: job.id } }, body })),
+    onSuccess: (j) => {
+      qc.setQueryData(["jobs", job.id], j);
+      qc.invalidateQueries({ queryKey: ["jobs"], exact: true });
+    },
+  });
+  const history = useQuery({
+    queryKey: ["applications", app?.id],
+    enabled: !!app,
+    queryFn: () => unwrap(api.GET("/api/applications/{id}", { params: { path: { id: app!.id } } })),
+  });
   const remove = useMutation({
     mutationFn: () => unwrap(api.DELETE("/api/jobs/{id}", { params: { path: { id: job.id } } })),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["jobs"] });
       qc.invalidateQueries({ queryKey: ["applications"] });
-      navigate("/jobs");
+      navigate("/tracker");
     },
   });
   const long = job.description.length > PREVIEW;
-  const shown = long && !expanded ? job.description.slice(0, PREVIEW) + "…" : job.description;
 
   return (
-    <article className="stack">
-      <header className="page-head">
-        <div>
-        <h1>{job.title}</h1>
-        <p className="muted">
-          {job.company}
-          {job.location && ` · ${job.location}`}
-          {job.url && (
-            <>
-              {" · "}
-              <a href={job.url} target="_blank" rel="noopener noreferrer">
-                Original posting
-                <span className="visually-hidden"> (opens in a new tab)</span>
-              </a>
-            </>
-          )}
-        </p>
-        </div>
-        <span className="mrz">Saved {new Date(job.created_at).toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" })}</span>
-      </header>
-      <ApplicationPanel jobId={job.id} />
-      <section aria-labelledby="desc" className="panel">
-        <h2 id="desc">Description</h2>
-        {job.description ? (
-          <>
-            <p className="description" data-testid="description">
-              {shown}
-            </p>
-            {long && (
-              <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-                {expanded ? "Show less" : "Show more"}
-              </button>
+    <article className="flex flex-col gap-5">
+      {params.has("already") && <p className="rounded-xl border border-line bg-sunk px-4 py-2 text-sm">You already saved this job. Here it is.</p>}
+      <header className="flex flex-wrap items-start gap-4">
+        <CompanyAvatar name={job.company} size="lg" />
+        <div className="min-w-0 flex-1">
+          <h1 className="break-words text-2xl font-extrabold md:text-3xl">{job.title}</h1>
+          <p className="mt-1 break-words text-muted">
+            {job.company}
+            {job.location && ` · ${job.location}`}
+            {job.url && (
+              <>
+                {" · "}
+                <a href={job.url} target="_blank" rel="noopener noreferrer" className="link inline-flex items-center gap-1">
+                  Original posting
+                  <ExternalLink size={13} aria-hidden="true" />
+                  <span className="sr-only">(opens in a new tab)</span>
+                </a>
+              </>
             )}
-          </>
-        ) : (
-          <p className="muted">No description saved.</p>
-        )}
-      </section>
-      {remove.isError && (
-        <p role="alert" className="error">
-          {remove.error.message}
-        </p>
-      )}
-      <div>
-        <button
-          type="button"
-          className="danger quiet"
-          disabled={remove.isPending}
-          onClick={() => confirm(`Delete "${job.title}" and its application?`) && remove.mutate()}
-        >
-          <Icon name="delete" size={18} />
-          Delete job
-        </button>
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Select
+            hideLabel
+            label="Stage"
+            value={status}
+            onChange={(e) => move.mutate({ row: { job, app, status }, status: e.target.value as Status })}
+            className="min-h-9 w-auto py-1"
+          >
+            {STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {statusLabel(s)}
+              </option>
+            ))}
+          </Select>
+        </div>
+      </header>
+
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-5">
+          <section aria-labelledby="notes-h" className="card p-5">
+            <h2 id="notes-h" className="mb-3 text-lg font-extrabold">Notes</h2>
+            <Notes initial={job.notes as never} onSave={(doc) => patch.mutateAsync({ notes: doc as never })} />
+          </section>
+
+          <section aria-labelledby="desc-h" className="card p-5">
+            <h2 id="desc-h" className="mb-3 text-lg font-extrabold">Description</h2>
+            {job.description ? (
+              <>
+                <p className="whitespace-pre-wrap break-words" data-testid="description">
+                  {long && !expanded ? job.description.slice(0, PREVIEW) + "…" : job.description}
+                </p>
+                {long && (
+                  <Button size="sm" className="mt-3" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+                    {expanded ? "Show less" : "Show more"}
+                  </Button>
+                )}
+              </>
+            ) : (
+              <p className="text-muted">No description saved.</p>
+            )}
+          </section>
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-5">
+          <Details job={job} saving={patch.isPending} error={patch.error?.message} onSave={(b) => patch.mutate(b)} />
+          <section aria-labelledby="hist-h" className="card p-5">
+            <h2 id="hist-h" className="mb-3 text-lg font-extrabold">History</h2>
+            {!app ? (
+              <p className="text-muted">Saved {new Date(job.created_at).toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" })}. Move it to Applied when you apply.</p>
+            ) : (
+              <ol className="flex flex-col gap-3">
+                {(history.data?.events ?? []).map((ev, i) => (
+                  <li key={i} className="flex items-center justify-between gap-3">
+                    <StageChip status={ev.to_status} />
+                    <time className="text-sm text-muted" dateTime={ev.at}>
+                      {new Date(ev.at).toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" })}
+                    </time>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+          {remove.isError && <p role="alert" className="text-danger">{remove.error.message}</p>}
+          <Button variant="danger" className="self-start" disabled={remove.isPending} onClick={() => confirm(`Delete "${job.title}" and its history?`) && remove.mutate()}>
+            <Trash2 size={17} aria-hidden="true" />
+            Delete job
+          </Button>
+        </div>
       </div>
     </article>
+  );
+}
+
+function Details({ job, saving, error, onSave }: { job: Job; saving: boolean; error?: string; onSave(b: JobPatch): void }) {
+  const [v, setV] = useState({
+    salary_min: job.salary_min?.toString() ?? "",
+    salary_max: job.salary_max?.toString() ?? "",
+    salary_currency: job.salary_currency ?? "",
+    deadline: job.deadline ?? "",
+    location: job.location,
+    url: job.url,
+  });
+  const num = (s: string) => (s.trim() === "" ? null : Number(s));
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    onSave({ ...v, salary_min: num(v.salary_min), salary_max: num(v.salary_max), salary_currency: v.salary_currency.toUpperCase(), deadline: v.deadline || null });
+  };
+  const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV({ ...v, [k]: e.target.value });
+  return (
+    <section aria-labelledby="details-h" className="card p-5">
+      <h2 id="details-h" className="mb-3 text-lg font-extrabold">Details</h2>
+      <fieldset className="mb-4">
+        <legend className="label mb-1">How excited are you?</legend>
+        <div className="flex gap-1">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button
+              key={n}
+              type="button"
+              aria-label={`${n} of 5`}
+              aria-pressed={job.excitement === n}
+              onClick={() => onSave({ excitement: job.excitement === n ? null : n })}
+              className="inline-flex size-9 items-center justify-center rounded-lg hover:bg-sunk"
+            >
+              <Star size={20} aria-hidden="true" className={cn((job.excitement ?? 0) >= n ? "fill-sun text-sun" : "text-line-strong")} />
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <form onSubmit={submit} className="flex flex-col gap-3">
+        <div className="grid grid-cols-[1fr_1fr_5rem] gap-2">
+          <Field label="Pay from" type="number" min={0} inputMode="numeric" value={v.salary_min} onChange={set("salary_min")} />
+          <Field label="Pay to" type="number" min={0} inputMode="numeric" value={v.salary_max} onChange={set("salary_max")} />
+          <Field label="Currency" maxLength={3} placeholder="USD" value={v.salary_currency} onChange={set("salary_currency")} />
+        </div>
+        <Field label="Apply by" type="date" value={v.deadline} onChange={set("deadline")} />
+        <Field label="Location" maxLength={200} value={v.location} onChange={set("location")} />
+        <Field label="Posting link" type="url" value={v.url} onChange={set("url")} />
+        {error && <p role="alert" className="text-danger">{error}</p>}
+        <Button type="submit" disabled={saving} className="self-start">
+          Save details
+        </Button>
+      </form>
+    </section>
   );
 }
