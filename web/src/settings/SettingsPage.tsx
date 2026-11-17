@@ -67,7 +67,7 @@ export function SettingsPage() {
         </section>
         <section className="card flex flex-col gap-3 border-rejected-soft p-5" aria-labelledby="danger">
           <h2 id="danger" className="text-lg font-extrabold">Delete account</h2>
-          <p className="text-muted">This permanently deletes your account, profile, evidence, jobs and notes. It cannot be undone.</p>
+          <p className="text-muted">This permanently deletes your account, profile, evidence, jobs, contacts and notes. It cannot be undone.</p>
           <Field label={`Type ${email} to confirm`} autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />
           {remove.isError && <p role="alert" className="text-danger">{remove.error.message}</p>}
           <Button variant="danger" className="self-start border-danger" disabled={typed !== email || remove.isPending} onClick={() => remove.mutate()}>
