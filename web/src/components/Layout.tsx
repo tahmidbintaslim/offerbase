@@ -1,4 +1,4 @@
-import { BadgeCheck, Home, KanbanSquare, LogOut, Settings, UserRound } from "lucide-react";
+import { BadgeCheck, ChartColumnBig, Home, KanbanSquare, LogOut, Settings, UserRound, UsersRound } from "lucide-react";
 import { Link, NavLink, Outlet } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
 import { cn } from "../lib/cn";
@@ -10,9 +10,14 @@ const NAV = [
   ["/", "Home", Home],
   ["/tracker", "Tracker", KanbanSquare],
   ["/evidence", "Evidence", BadgeCheck],
+  ["/contacts", "Contacts", UsersRound],
+  ["/insights", "Insights", ChartColumnBig],
   ["/profile", "Profile", UserRound],
   ["/settings", "Settings", Settings],
 ] as const;
+
+// Phones get the five daily destinations; Profile and Settings sit behind the top-bar settings icon.
+const PHONE_NAV = NAV.slice(0, 5);
 
 /** Desktop: sidebar. Phones: top bar plus a bottom tab bar within thumb reach. */
 export function Layout() {
@@ -58,7 +63,12 @@ export function Layout() {
         <Link to="/" aria-label="Offerbase home" className="no-underline">
           <Logo size={28} />
         </Link>
-        <ThemeToggle />
+        <div className="flex items-center gap-1">
+          <ThemeToggle />
+          <NavLink to="/settings" aria-label="Settings and profile" className={({ isActive }) => cn("inline-flex size-10 items-center justify-center rounded-xl text-muted hover:bg-sunk", isActive && "text-brand-text")}>
+            <Settings size={20} aria-hidden="true" />
+          </NavLink>
+        </div>
       </header>
 
       <main id="main" tabIndex={-1} className="min-w-0 px-4 pb-28 pt-5 outline-none md:px-10 md:pb-12 md:pt-8">
@@ -71,7 +81,7 @@ export function Layout() {
       </main>
 
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
-        {NAV.map(([to, label, Icon]) => (
+        {PHONE_NAV.map(([to, label, Icon]) => (
           <NavLink
             key={to}
             to={to}

@@ -21,8 +21,16 @@ test("core journey: landing → sign up → evidence → job → notes → move 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /Your whole job search/ })).toBeVisible();
   await noOverflow(page, "landing");
+  for (const [path, heading] of [["/pricing", /Free for the whole search/], ["/faq", /Questions/], ["/privacy", "Privacy"], ["/terms", "Terms of use"]] as const) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    await noOverflow(page, path);
+  }
+  await page.goto("/welcome");
+  await page.getByLabel("Stage for Staff Engineer at Initech").selectOption("interviewing");
+  await expect(page.getByRole("region", { name: /Interviewing/ }).getByText("Staff Engineer")).toBeVisible();
   await page.getByRole("link", { name: /Start tracking free/ }).click();
-  await page.getByRole("button", { name: "Create an account instead" }).click();
+  await expect(page.getByRole("heading", { name: "Create account" })).toBeVisible();
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("e2e-password-123");
   await page.getByRole("button", { name: "Create account" }).click();
@@ -80,7 +88,20 @@ test("core journey: landing → sign up → evidence → job → notes → move 
   await expect(page.getByRole("cell", { name: "USD 150k+" })).toBeVisible();
   await noOverflow(page, "tracker table");
 
+  await nav(page, "Contacts");
+  await page.getByRole("button", { name: "Add contact" }).click();
+  await page.getByLabel("Name").fill("Lena Ortiz");
+  await page.getByLabel("Related job").selectOption({ index: 1 });
+  await page.getByRole("button", { name: "Save contact" }).click();
+  await expect(page.getByRole("heading", { name: "Lena Ortiz" })).toBeVisible();
+  await noOverflow(page, "contacts");
+
+  await nav(page, "Insights");
+  await expect(page.getByText("Applications sent")).toBeVisible();
+  await noOverflow(page, "insights");
+
   const exported = await (await page.request.get("/api/export")).json();
+  expect(exported.contacts[0].name).toBe("Lena Ortiz");
   expect(exported.jobs).toHaveLength(1);
   expect(exported.jobs[0].salary_min).toBe(150000);
   expect(JSON.stringify(exported.jobs[0].notes)).toContain("on-call rotation");

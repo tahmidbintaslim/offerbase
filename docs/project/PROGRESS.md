@@ -1,7 +1,7 @@
 # Progress
 
 **Current milestone:** Plan v2 approved. Phase 0 (design) and the Phase 1 web UI are built on branch `redesign-v2`; Phase 1 hosting/sign-in next.
-**Last updated:** 2026-11-16
+**Last updated:** 2026-11-17
 
 ## Done
 - Claude Code setup package: CLAUDE.md, scoped rules, 10 skills, 10 subagents, hooks, permissions, `.mcp.json`, prompts.
@@ -29,10 +29,18 @@
 - v2 design: coral brand, Tailwind token system, light/dark/system toggle, sidebar + phone tab bar (`docs/design/brand-guidelines.md`, `DESIGN.md`, `.claude/rules/design-system.md`).
 - v2 web app: home, tracker (drag-and-drop board + table), job page with notes editor, salary/deadline/excitement, evidence, profile, settings, landing page. Backend: job fields + `PATCH /api/jobs/{id}`.
 
+- Production auth + data (owner request 2026-11-17):
+  - Clerk app "Offerbase" (dev instance `wired-moth-4543`): Google + email sign-in, `email` session claim. Go verifies Clerk JWTs against the JWKS (no new dependency), provisions users by `clerk_id`, never auto-links a password account's email. Self-hosted mode unchanged (ADR-0007).
+  - Neon project `offerbase` (`quiet-thunder-20554786`, ap-southeast-1, PG17) with migrations 0001–0004 applied. Connection string lives only in the host's env.
+- New pages: Contacts (backend module + page, linked to jobs, "talked today"), Insights (stage bars, rates, 8-week activity), Pricing, FAQ, Privacy, Terms (drafts, not legal advice).
+- Landing page: interactive demo board, how it works, features grid, bring-your-own-AI/Claude section, comparison table, open-source band, FAQ teaser, final CTA. Public site header with phone menu and footer.
+- Export now downloads through the API client so it works with Bearer tokens.
+
 ## In progress
 - (none — M1 final review done; 3 Important findings fixed, 12 minors deferred and listed in the PR)
 
 ## Next
+0. Host the API (Railway or similar) with `DATABASE_URL` (Neon) and `OFFERBASE_CLERK_PUBLISHABLE_KEY`; then a Clerk production instance on offerbase.tahmid.space (needs DNS records). Both need the GitHub repo.
 1. Owner: create GitHub repo (`offerbase/offerbase`) → push `main` + `m1-backend`, open PR, enable branch protection + DCO app.
 3. User interviews (`docs/product/user-research-plan.md`) → PRD v1.
 4. M2: AI gateway, embeddings/RAG, grounding validator, MCP write tools + Claude plugin, browser extension.

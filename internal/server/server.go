@@ -9,6 +9,7 @@ import (
 	"github.com/offerbase/offerbase/internal/account"
 	"github.com/offerbase/offerbase/internal/applications"
 	"github.com/offerbase/offerbase/internal/auth"
+	"github.com/offerbase/offerbase/internal/contacts"
 	"github.com/offerbase/offerbase/internal/evidence"
 	"github.com/offerbase/offerbase/internal/httpx"
 	"github.com/offerbase/offerbase/internal/jobs"
@@ -44,6 +45,7 @@ func New(cfg Config) (http.Handler, []string, error) {
 	evidenceSvc := &evidence.Service{Pool: cfg.Pool}
 	jobsSvc := &jobs.Service{Pool: cfg.Pool}
 	appsSvc := &applications.Service{Pool: cfg.Pool, Jobs: jobsSvc}
+	contactsSvc := &contacts.Service{Pool: cfg.Pool, Jobs: jobsSvc}
 
 	r := httpx.NewRouter()
 	authH.Register(r)
@@ -51,8 +53,9 @@ func New(cfg Config) (http.Handler, []string, error) {
 	(&evidence.Handler{Svc: evidenceSvc}).Register(r, authH.Require)
 	(&jobs.Handler{Svc: jobsSvc}).Register(r, authH.Require)
 	(&applications.Handler{Svc: appsSvc}).Register(r, authH.Require)
+	(&contacts.Handler{Svc: contactsSvc}).Register(r, authH.Require)
 	(&account.Handler{Auth: authH, Svc: &account.Service{Auth: authSvc, Profile: profileSvc,
-		Evidence: evidenceSvc, Jobs: jobsSvc, Applications: appsSvc}}).Register(r, authH.Require)
+		Evidence: evidenceSvc, Jobs: jobsSvc, Applications: appsSvc, Contacts: contactsSvc}}).Register(r, authH.Require)
 
 	r.Mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, req *http.Request) {
 		if err := cfg.Pool.Ping(req.Context()); err != nil {

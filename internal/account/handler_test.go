@@ -26,7 +26,7 @@ func setup(t *testing.T) (env, func(string) map[string]int) {
 	counts := func(userID string) map[string]int {
 		out := map[string]int{}
 		for table, col := range map[string]string{"users": "id", "sessions": "user_id", "profiles": "owner_id",
-			"evidence": "owner_id", "jobs": "owner_id", "applications": "owner_id", "application_events": "owner_id"} {
+			"evidence": "owner_id", "jobs": "owner_id", "applications": "owner_id", "application_events": "owner_id", "contacts": "owner_id"} {
 			var n int
 			if err := pool.QueryRow(context.Background(), "select count(*) from "+table+" where "+col+"=$1", userID).Scan(&n); err != nil {
 				t.Fatal(err)
@@ -55,6 +55,7 @@ func seed(t *testing.T, e env, c *http.Cookie) {
 	var a struct{ ID string }
 	json.Unmarshal(do("POST", "/api/applications", map[string]any{"job_id": j.ID}), &a)
 	do("PATCH", "/api/applications/"+a.ID, map[string]any{"status": "applied"})
+	do("POST", "/api/contacts", map[string]any{"name": "Grace", "job_id": j.ID})
 }
 
 func TestExportContainsEverything(t *testing.T) {
@@ -71,7 +72,7 @@ func TestExportContainsEverything(t *testing.T) {
 	var ex account.Export
 	json.Unmarshal(w.Body.Bytes(), &ex)
 	if ex.Profile.FullName != "Ada" || len(ex.Evidence) != 2 || len(ex.Jobs) != 1 ||
-		len(ex.Applications) != 1 || len(ex.Applications[0].Events) != 2 || ex.User.ID == "" {
+		len(ex.Applications) != 1 || len(ex.Contacts) != 1 || ex.Contacts[0].Name != "Grace" || len(ex.Applications[0].Events) != 2 || ex.User.ID == "" {
 		t.Fatalf("export contents: %+v", ex)
 	}
 }
@@ -91,7 +92,7 @@ func TestDeleteAccount(t *testing.T) {
 			t.Errorf("%s still has %d rows for deleted user", table, n)
 		}
 	}
-	if after := counts(b.ID); len(after) != len(before) || after["evidence"] != before["evidence"] || after["application_events"] != before["application_events"] {
+	if after := counts(b.ID); len(after) != len(before) || after["evidence"] != before["evidence"] || after["application_events"] != before["application_events"] || after["contacts"] != before["contacts"] {
 		t.Fatalf("other user's data changed: %v -> %v", before, after)
 	}
 	if w := apitest.Do(t, e.h, "GET", "/api/me", nil, ca); w.Code != 401 {

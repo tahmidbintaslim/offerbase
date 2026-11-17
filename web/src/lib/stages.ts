@@ -3,13 +3,13 @@ import type { Status } from "../api/client";
 export const statusLabel = (s: Status) => s[0].toUpperCase() + s.slice(1);
 
 /** Tailwind classes per stage: text + tinted background. Colour is never the only signal; the label is always shown. */
-export const STAGE: Record<Status, { chip: string; dot: string }> = {
-  saved: { chip: "bg-saved-soft text-saved", dot: "bg-saved" },
-  applied: { chip: "bg-applied-soft text-applied", dot: "bg-applied" },
-  interviewing: { chip: "bg-interviewing-soft text-interviewing", dot: "bg-interviewing" },
-  offer: { chip: "bg-offer-soft text-offer", dot: "bg-offer" },
-  rejected: { chip: "bg-rejected-soft text-rejected", dot: "bg-rejected" },
-  withdrawn: { chip: "bg-withdrawn-soft text-withdrawn", dot: "bg-withdrawn" },
+export const STAGE: Record<Status, { chip: string; dot: string; fill: string }> = {
+  saved: { chip: "bg-saved-soft text-saved", dot: "bg-saved", fill: "fill-saved" },
+  applied: { chip: "bg-applied-soft text-applied", dot: "bg-applied", fill: "fill-applied" },
+  interviewing: { chip: "bg-interviewing-soft text-interviewing", dot: "bg-interviewing", fill: "fill-interviewing" },
+  offer: { chip: "bg-offer-soft text-offer", dot: "bg-offer", fill: "fill-offer" },
+  rejected: { chip: "bg-rejected-soft text-rejected", dot: "bg-rejected", fill: "fill-rejected" },
+  withdrawn: { chip: "bg-withdrawn-soft text-withdrawn", dot: "bg-withdrawn", fill: "fill-withdrawn" },
 };
 
 /** Stable avatar colour from a company name. */

@@ -1,6 +1,6 @@
 // Demo mode (VITE_DEMO=1): an in-memory stand-in for the Go API so the real UI runs as a static site.
 // Sample data only; nothing leaves the browser and everything resets on reload.
-import type { Application, Evidence, Job, Profile, Status, User } from "../api/client";
+import type { Application, Contact, Evidence, Job, Profile, Status, User } from "../api/client";
 
 const day = 86_400_000;
 const ago = (d: number) => new Date(Date.now() - d * day).toISOString();
@@ -14,6 +14,7 @@ let profile: Profile = { full_name: "Ada Lovelace", headline: "Senior backend en
 let evidence: Evidence[] = [];
 let jobs: Job[] = [];
 let apps: App[] = [];
+let contacts: Contact[] = [];
 
 function seed() {
   const fact = (kind: Evidence["kind"], title: string, body: string, verified: boolean, d: number): Evidence => ({ id: id(), parent_id: null, kind, title, body, details: {}, source: "manual", verified, created_at: ago(d), updated_at: ago(d) });
@@ -47,6 +48,13 @@ function seed() {
     track(jobs[5], [["saved", 16], ["applied", 11]]),
     track(jobs[6], [["saved", 6]]),
   ];
+  const person = (name: string, company: string, role: string, job: Job | null, d: number | null, notes = ""): Contact => ({ id: id(), job_id: job?.id ?? null, name, company, role, email: "", link: "", notes, last_contacted: d === null ? null : ago(d).slice(0, 10), created_at: ago(20), updated_at: ago(2) });
+  contacts = [
+    person("Priya Raman", "Umbrella", "Recruiter", jobs[2], 4, "Sent offer details. Wants an answer by Friday."),
+    person("Marcus Bell", "Acme Payments", "Engineering manager", jobs[4], 9, "Ran round 2. Asked about on-call load."),
+    person("Lena Ortiz", "Globex", "Former colleague", jobs[5], 12, "Referred me. Follow up after a week of silence."),
+    person("Sam Okafor", "Hooli", "Recruiter", null, null),
+  ];
 }
 seed();
 
@@ -63,9 +71,24 @@ async function handle(method: string, url: URL, body: any): Promise<Response> {
   if (!signedIn) return json(401, { error: "authentication required" });
   if (p === "/api/me") return json(200, user);
   if (p === "/api/profile") return method === "PUT" ? ((profile = { ...body, updated_at: now() }), json(200, profile)) : json(200, profile);
-  if (p === "/api/account" && method === "DELETE") return (evidence = []), (jobs = []), (apps = []), (signedIn = false), json(204);
-  if (p === "/api/export") return json(200, { exported_at: now(), user, profile, evidence, jobs, applications: apps });
+  if (p === "/api/account" && method === "DELETE") return (evidence = []), (jobs = []), (apps = []), (contacts = []), (signedIn = false), json(204);
+  if (p === "/api/export") return json(200, { exported_at: now(), user, profile, evidence, jobs, applications: apps, contacts });
 
+  if (p === "/api/contacts") {
+    if (method === "POST") {
+      const c: Contact = { id: id(), job_id: null, company: "", role: "", email: "", link: "", notes: "", last_contacted: null, ...body, created_at: now(), updated_at: now() };
+      return contacts.unshift(c), json(201, c);
+    }
+    const job = url.searchParams.get("job_id");
+    return json(200, contacts.filter((c) => !job || c.job_id === job));
+  }
+  if (p.startsWith("/api/contacts/")) {
+    const i = contacts.findIndex((c) => c.id === p.split("/").pop());
+    if (i < 0) return notFound();
+    if (method === "PATCH") return (contacts[i] = { ...contacts[i], ...body, updated_at: now() }), json(200, contacts[i]);
+    if (method === "DELETE") return contacts.splice(i, 1), json(204);
+    return json(200, contacts[i]);
+  }
   if (p === "/api/evidence") {
     if (method === "POST") {
       const it: Evidence = { id: id(), parent_id: null, details: {}, source: "manual", verified: false, body: "", ...body, created_at: now(), updated_at: now() };

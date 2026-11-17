@@ -262,6 +262,46 @@ paths:
         "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/Application" } } } }
         "400": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /api/contacts:
+    get:
+      summary: List contacts, newest first
+      parameters:
+        - { name: job_id, in: query, description: Only contacts linked to this job, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Contact" } } } } }
+        "400": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Add a contact
+      security: [{ session: [], csrf: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ContactInput" } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Contact" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/contacts/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      summary: Get a contact
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Contact" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+    patch:
+      summary: Update a contact; omitted fields are unchanged, null clears job_id and last_contacted
+      security: [{ session: [], csrf: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ContactPatch" } } }
+      responses:
+        "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/Contact" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Delete a contact
+      security: [{ session: [], csrf: [] }]
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/Error" }
   /api/export:
     get:
       summary: Download all of the user's data as JSON
@@ -374,9 +414,49 @@ components:
         events: { type: array, items: { $ref: "#/components/schemas/Event" }, description: Only on single-application responses }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    Contact:
+      type: object
+      required: [id, job_id, name, company, role, email, link, notes, last_contacted, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        job_id: { type: [string, "null"], format: uuid }
+        name: { type: string }
+        company: { type: string }
+        role: { type: string }
+        email: { type: string }
+        link: { type: string }
+        notes: { type: string }
+        last_contacted: { type: [string, "null"], format: date }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    ContactInput:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        job_id: { type: [string, "null"], format: uuid, description: One of the user's own jobs }
+        name: { type: string, minLength: 1, maxLength: 200, description: Trimmed }
+        company: { type: string, maxLength: 200 }
+        role: { type: string, maxLength: 200 }
+        email: { type: string, description: "An email address, or empty" }
+        link: { type: string, description: "An http(s) URL, or empty" }
+        notes: { type: string, maxLength: 10000 }
+        last_contacted: { type: [string, "null"], format: date }
+    ContactPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        job_id: { type: [string, "null"], format: uuid, description: One of the user's own jobs }
+        name: { type: string, minLength: 1, maxLength: 200, description: Trimmed }
+        company: { type: string, maxLength: 200 }
+        role: { type: string, maxLength: 200 }
+        email: { type: string, description: "An email address, or empty" }
+        link: { type: string, description: "An http(s) URL, or empty" }
+        notes: { type: string, maxLength: 10000 }
+        last_contacted: { type: [string, "null"], format: date }
     Export:
       type: object
-      required: [exported_at, user, profile, evidence, jobs, applications]
+      required: [exported_at, user, profile, evidence, jobs, applications, contacts]
       properties:
         exported_at: { type: string, format: date-time }
         user: { $ref: "#/components/schemas/User" }
@@ -384,3 +464,4 @@ components:
         evidence: { type: array, items: { $ref: "#/components/schemas/Evidence" } }
         jobs: { type: array, items: { $ref: "#/components/schemas/Job" } }
         applications: { type: array, items: { $ref: "#/components/schemas/Application" } }
+        contacts: { type: array, items: { $ref: "#/components/schemas/Contact" } }

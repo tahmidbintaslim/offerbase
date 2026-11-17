@@ -764,6 +764,161 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List contacts, newest first */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Only contacts linked to this job */
+                    job_id?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Contact"][];
+                    };
+                };
+                400: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** Add a contact */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ContactInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Contact"];
+                    };
+                };
+                400: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contacts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Get a contact */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Contact"];
+                    };
+                };
+                404: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Delete a contact */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Update a contact; omitted fields are unchanged, null clears job_id and last_contacted */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ContactPatch"];
+                };
+            };
+            responses: {
+                /** @description Updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Contact"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+            };
+        };
+        trace?: never;
+    };
     "/api/export": {
         parameters: {
             query?: never;
@@ -926,6 +1081,60 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
         };
+        Contact: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            job_id: string | null;
+            name: string;
+            company: string;
+            role: string;
+            email: string;
+            link: string;
+            notes: string;
+            /** Format: date */
+            last_contacted: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        ContactInput: {
+            /**
+             * Format: uuid
+             * @description One of the user's own jobs
+             */
+            job_id?: string | null;
+            /** @description Trimmed */
+            name: string;
+            company?: string;
+            role?: string;
+            /** @description An email address, or empty */
+            email?: string;
+            /** @description An http(s) URL, or empty */
+            link?: string;
+            notes?: string;
+            /** Format: date */
+            last_contacted?: string | null;
+        };
+        ContactPatch: {
+            /**
+             * Format: uuid
+             * @description One of the user's own jobs
+             */
+            job_id?: string | null;
+            /** @description Trimmed */
+            name?: string;
+            company?: string;
+            role?: string;
+            /** @description An email address, or empty */
+            email?: string;
+            /** @description An http(s) URL, or empty */
+            link?: string;
+            notes?: string;
+            /** Format: date */
+            last_contacted?: string | null;
+        };
         Export: {
             /** Format: date-time */
             exported_at: string;
@@ -934,6 +1143,7 @@ export interface components {
             evidence: components["schemas"]["Evidence"][];
             jobs: components["schemas"]["Job"][];
             applications: components["schemas"]["Application"][];
+            contacts: components["schemas"]["Contact"][];
         };
     };
     responses: {

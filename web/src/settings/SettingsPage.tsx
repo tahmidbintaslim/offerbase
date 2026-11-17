@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Download, LogOut } from "lucide-react";
+import { Download, LogOut, UserRound } from "lucide-react";
+import { Link } from "react-router";
 import { api, unwrap } from "../api/client";
 import { useAuth } from "../auth/AuthProvider";
 import { Field } from "../components/Field";
@@ -17,9 +18,29 @@ export function SettingsPage() {
     onSuccess: forget, // RequireAuth then redirects to sign-in
   });
 
+  const [exporting, setExporting] = useState(false);
+  // Fetched through the API client so hosted (Bearer token) and cookie sessions both work.
+  const download = async () => {
+    setExporting(true);
+    try {
+      const data = await unwrap(api.GET("/api/export"));
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+      a.download = `offerbase-export-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <>
-      <PageHead title="Settings" sub="Your account and your data." />
+      <PageHead title="Settings" sub="Your account and your data.">
+        <Link to="/profile" className={buttonClass("secondary")}>
+          <UserRound size={17} aria-hidden="true" /> Edit profile
+        </Link>
+      </PageHead>
       <div className="flex max-w-2xl flex-col gap-5">
         <section className="card flex flex-col gap-3 p-5" aria-labelledby="look">
           <h2 id="look" className="text-lg font-extrabold">Appearance</h2>
@@ -39,10 +60,10 @@ export function SettingsPage() {
         <section className="card flex flex-col gap-3 p-5" aria-labelledby="data">
           <h2 id="data" className="text-lg font-extrabold">Your data</h2>
           <p className="text-muted">Everything Offerbase stores about you, as one JSON file.</p>
-          <a href="/api/export" download className={buttonClass("secondary") + " self-start"}>
+          <Button className="self-start" onClick={download} disabled={exporting}>
             <Download size={17} aria-hidden="true" />
             Download my data (JSON)
-          </a>
+          </Button>
         </section>
         <section className="card flex flex-col gap-3 border-rejected-soft p-5" aria-labelledby="danger">
           <h2 id="danger" className="text-lg font-extrabold">Delete account</h2>
