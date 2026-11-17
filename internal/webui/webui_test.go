@@ -11,7 +11,7 @@ func TestSPAFallback(t *testing.T) {
 	h := Handler(fstest.MapFS{
 		"index.html":  {Data: []byte("<html>app</html>")},
 		"assets/a.js": {Data: []byte("console.log(1)")},
-	})
+	}, CSP)
 	get := func(path string) (int, string, string) {
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
@@ -38,7 +38,7 @@ func TestSPAFallback(t *testing.T) {
 
 func TestNoUIBuilt(t *testing.T) {
 	w := httptest.NewRecorder()
-	Handler(fstest.MapFS{".gitkeep": {}}).ServeHTTP(w, httptest.NewRequest("GET", "/", nil))
+	Handler(fstest.MapFS{".gitkeep": {}}, CSP).ServeHTTP(w, httptest.NewRequest("GET", "/", nil))
 	if w.Code != 404 {
 		t.Fatalf("no index.html: %d", w.Code)
 	}

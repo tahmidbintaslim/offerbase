@@ -21,12 +21,25 @@ type Config struct {
 	AllowSignup   bool
 	SecureCookies bool
 	Web           fs.FS // built web UI; nil serves the API only
+	// ClerkPublishableKey enables hosted sign-in with Clerk; empty keeps local password accounts only.
+	ClerkPublishableKey    string
+	ClerkAuthorizedParties []string
 }
 
 // New returns the app handler and the list of API route patterns (for the spec test).
-func New(cfg Config) (http.Handler, []string) {
+func New(cfg Config) (http.Handler, []string, error) {
 	authSvc := &auth.Service{Pool: cfg.Pool, AllowSignup: cfg.AllowSignup}
 	authH := &auth.Handler{Svc: authSvc, SecureCookies: cfg.SecureCookies}
+	csp := webui.CSP
+	if cfg.ClerkPublishableKey != "" {
+		issuer, err := auth.IssuerFromPublishableKey(cfg.ClerkPublishableKey)
+		if err != nil {
+			return nil, nil, err
+		}
+		authH.Clerk = &auth.Clerk{Issuer: issuer, AuthorizedParties: cfg.ClerkAuthorizedParties}
+		authH.PublishableKey = cfg.ClerkPublishableKey
+		csp = webui.ClerkCSP(issuer)
+	}
 	profileSvc := &profile.Service{Pool: cfg.Pool}
 	evidenceSvc := &evidence.Service{Pool: cfg.Pool}
 	jobsSvc := &jobs.Service{Pool: cfg.Pool}
@@ -49,7 +62,7 @@ func New(cfg Config) (http.Handler, []string) {
 		w.Write([]byte("ok\n"))
 	})
 	if cfg.Web != nil {
-		r.Mux.Handle("/", webui.Handler(cfg.Web))
+		r.Mux.Handle("/", webui.Handler(cfg.Web, csp))
 	}
-	return httpx.RequireClientHeader(r.Mux), r.Patterns
+	return httpx.RequireClientHeader(r.Mux), r.Patterns, nil
 }

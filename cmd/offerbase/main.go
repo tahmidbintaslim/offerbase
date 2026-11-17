@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -49,12 +50,21 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	h, _ := server.New(server.Config{
-		Web:           ui,
-		Pool:          pool,
-		AllowSignup:   os.Getenv("OFFERBASE_ALLOW_SIGNUP") == "true",
-		SecureCookies: os.Getenv("OFFERBASE_SECURE_COOKIES") == "true",
+	var parties []string
+	if v := os.Getenv("OFFERBASE_CLERK_AUTHORIZED_PARTIES"); v != "" {
+		parties = strings.Split(v, ",")
+	}
+	h, _, err := server.New(server.Config{
+		Web:                    ui,
+		Pool:                   pool,
+		AllowSignup:            os.Getenv("OFFERBASE_ALLOW_SIGNUP") == "true",
+		SecureCookies:          os.Getenv("OFFERBASE_SECURE_COOKIES") == "true",
+		ClerkPublishableKey:    os.Getenv("OFFERBASE_CLERK_PUBLISHABLE_KEY"),
+		ClerkAuthorizedParties: parties,
 	})
+	if err != nil {
+		return err
+	}
 	srv := &http.Server{Addr: addr, Handler: h, ReadHeaderTimeout: 10 * time.Second}
 	errc := make(chan error, 1)
 	go func() { errc <- srv.ListenAndServe() }()

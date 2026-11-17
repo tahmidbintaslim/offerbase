@@ -2,7 +2,9 @@ package auth
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
+	"strings"
 
 	"github.com/offerbase/offerbase/internal/apperr"
 	"github.com/offerbase/offerbase/internal/httpx"
@@ -13,6 +15,9 @@ const cookieName = "ob_session"
 type Handler struct {
 	Svc           *Service
 	SecureCookies bool
+	// Clerk, when set, also accepts "Authorization: Bearer <Clerk session token>" (hosted mode).
+	Clerk          *Clerk
+	PublishableKey string
 }
 
 type credentials struct {
@@ -25,6 +30,7 @@ func (h *Handler) Register(r *httpx.Router) {
 	r.Handle("POST /api/auth/login", http.HandlerFunc(h.login))
 	r.Handle("POST /api/auth/logout", http.HandlerFunc(h.logout))
 	r.Handle("GET /api/me", h.Require(http.HandlerFunc(h.me)))
+	r.Handle("GET /api/config", http.HandlerFunc(h.config))
 }
 
 func (h *Handler) signup(w http.ResponseWriter, r *http.Request) {
@@ -71,6 +77,11 @@ func (h *Handler) me(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, r.Context().Value(userKey{}).(User))
 }
 
+// config tells the web app which sign-in to show; the publishable key is public by design.
+func (h *Handler) config(w http.ResponseWriter, r *http.Request) {
+	httpx.JSON(w, http.StatusOK, map[string]string{"clerk_publishable_key": h.PublishableKey})
+}
+
 func (h *Handler) setCookie(w http.ResponseWriter, value string, maxAge int) {
 	http.SetCookie(w, &http.Cookie{
 		Name: cookieName, Value: value, Path: "/", MaxAge: maxAge,
@@ -86,18 +97,29 @@ type userKey struct{}
 // Require rejects requests without a valid session and stores the user id in the context.
 func (h *Handler) Require(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		c, err := r.Cookie(cookieName)
-		if err != nil {
-			httpx.Fail(w, r, apperr.ErrUnauthorized)
-			return
-		}
-		u, err := h.Svc.UserBySession(r.Context(), c.Value)
+		u, err := h.authenticate(r)
 		if err != nil {
 			httpx.Fail(w, r, err)
 			return
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), userKey{}, u)))
 	})
+}
+
+func (h *Handler) authenticate(r *http.Request) (User, error) {
+	if bearer, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok && h.Clerk != nil {
+		cl, err := h.Clerk.Verify(r.Context(), bearer)
+		if err != nil {
+			slog.Info("clerk token rejected", "reason", err.Error())
+			return User{}, apperr.ErrUnauthorized
+		}
+		return h.Svc.UserByClerk(r.Context(), cl.Sub, cl.Email)
+	}
+	c, err := r.Cookie(cookieName)
+	if err != nil {
+		return User{}, apperr.ErrUnauthorized
+	}
+	return h.Svc.UserBySession(r.Context(), c.Value)
 }
 
 // CurrentUser returns the authenticated user; zero value outside Require.

@@ -86,7 +86,7 @@ func (s *Service) Login(ctx context.Context, email, pw string) (string, User, er
 		return "", User{}, apperr.New(apperr.KindRateLimited, "too many failed attempts; try again later")
 	}
 	var u User
-	var hash string
+	var hash *string // nil for Clerk-only accounts
 	err := s.Pool.QueryRow(ctx, "select id, email, created_at, password_hash from users where email=$1", email).
 		Scan(&u.ID, &u.Email, &u.CreatedAt, &hash)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -96,7 +96,11 @@ func (s *Service) Login(ctx context.Context, email, pw string) (string, User, er
 	if err != nil {
 		return "", User{}, fmt.Errorf("load user: %w", err)
 	}
-	ok, err := CheckPassword(hash, pw)
+	if hash == nil {
+		CheckPassword(dummyHash, pw)
+		return "", User{}, errBadLogin
+	}
+	ok, err := CheckPassword(*hash, pw)
 	if err != nil {
 		return "", User{}, err
 	}
@@ -157,4 +161,27 @@ func (s *Service) UserByEmail(ctx context.Context, email string) (User, error) {
 func (s *Service) DeleteUser(ctx context.Context, id string) error {
 	_, err := s.Pool.Exec(ctx, "delete from users where id=$1", id)
 	return err
+}
+
+// UserByClerk returns the local user for a Clerk subject, creating it on first sign-in.
+// An email already owned by a local password account is refused, never silently linked.
+func (s *Service) UserByClerk(ctx context.Context, clerkID, email string) (User, error) {
+	var u User
+	err := s.Pool.QueryRow(ctx, "select id, email, created_at from users where clerk_id=$1", clerkID).Scan(&u.ID, &u.Email, &u.CreatedAt)
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return u, err
+	}
+	email = normalizeEmail(email)
+	if !validEmail(email) {
+		return User{}, apperr.New(apperr.KindUnauthorized, "session token has no email claim")
+	}
+	err = s.Pool.QueryRow(ctx, `insert into users(email, clerk_id) values($1,$2)
+		on conflict do nothing returning id, email, created_at`, email, clerkID).Scan(&u.ID, &u.Email, &u.CreatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return User{}, apperr.New(apperr.KindConflict, "this email already has an Offerbase account")
+	}
+	if err != nil {
+		return User{}, fmt.Errorf("provision clerk user: %w", err)
+	}
+	return u, nil
 }

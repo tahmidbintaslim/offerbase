@@ -15,6 +15,7 @@ export function AppRoutes() {
     <Routes>
       <Route path="/welcome" element={<LandingPage />} />
       <Route path="/sign-in" element={<SignIn />} />
+      <Route path="/sign-up" element={<SignIn initialMode="signup" />} />
       <Route element={<RequireAuth />}>
         <Route element={<Layout />}>
           <Route index element={<HomePage />} />

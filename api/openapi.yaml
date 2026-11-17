@@ -14,6 +14,7 @@ servers:
   - url: https://offerbase.tahmid.space
 security:
   - session: []
+  - clerk: []
 paths:
   /api/auth/signup:
     post:
@@ -46,6 +47,20 @@ paths:
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } }
         "401": { $ref: "#/components/responses/Error" }
+  /api/config:
+    get:
+      summary: Public app configuration (which sign-in the web app shows)
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [clerk_publishable_key]
+                properties:
+                  clerk_publishable_key: { type: string, description: "Empty when the server uses local password accounts only" }
   /api/profile:
     get:
       summary: Get profile (empty fields if never saved)
@@ -261,6 +276,7 @@ paths:
 components:
   securitySchemes:
     session: { type: apiKey, in: cookie, name: ob_session }
+    clerk: { type: http, scheme: bearer, bearerFormat: JWT, description: "Clerk session token (hosted mode, when the server has a Clerk publishable key)" }
     csrf: { type: apiKey, in: header, name: X-Offerbase-Client, description: "Any non-empty value; required on every POST/PUT/PATCH/DELETE" }
   parameters:
     Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }

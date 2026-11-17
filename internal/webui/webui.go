@@ -10,11 +10,22 @@ import (
 	"github.com/offerbase/offerbase/internal/httpx"
 )
 
-// csp allows only same-origin resources; the Vite build has no inline scripts.
-const csp = "default-src 'self'; img-src 'self' data:; style-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+// CSP allows only same-origin resources; the Vite build has no inline scripts.
+const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+
+// ClerkCSP widens CSP for Clerk's hosted UI (https://clerk.com/docs/security/clerk-csp):
+// its script and API host, Cloudflare bot challenge, user avatars, and the inline styles its components inject.
+func ClerkCSP(fapi string) string {
+	return "default-src 'self'; " +
+		"script-src 'self' " + fapi + " https://challenges.cloudflare.com https://*.protect.clerk.com https://*.protect.clerk.com:*; " +
+		"connect-src 'self' " + fapi + " https://*.protect.clerk.com https://*.protect.clerk.com:*; " +
+		"frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; " +
+		"img-src 'self' data: https://img.clerk.com; style-src 'self' 'unsafe-inline'; " +
+		"frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+}
 
 // Handler serves files from fsys; unknown non-API paths get index.html. Unknown /api paths get a JSON 404.
-func Handler(fsys fs.FS) http.Handler {
+func Handler(fsys fs.FS, csp string) http.Handler {
 	files := http.FileServerFS(fsys)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/api/") {

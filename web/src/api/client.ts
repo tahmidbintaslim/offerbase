@@ -17,8 +17,16 @@ export const KINDS: EvidenceKind[] = ["role", "achievement", "project", "skill",
  * Auth endpoints and the startup /api/me check are excluded: a 401 there just means "not signed in". */
 export const UNAUTHORIZED_EVENT = "offerbase:unauthorized";
 
+/** Hosted mode: returns the Clerk session token for each request (null when signed out). */
+let tokenGetter: (() => Promise<string | null>) | null = null;
+export function setTokenGetter(fn: typeof tokenGetter) {
+  tokenGetter = fn;
+}
+
 const middleware: Middleware = {
-  onRequest({ request }) {
+  async onRequest({ request }) {
+    const token = await tokenGetter?.();
+    if (token) request.headers.set("Authorization", `Bearer ${token}`);
     if (request.method !== "GET" && request.method !== "HEAD") {
       request.headers.set("X-Offerbase-Client", "web"); // CSRF guard required by the API
     }

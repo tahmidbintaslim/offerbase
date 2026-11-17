@@ -22,7 +22,7 @@ type env struct {
 
 func setup(t *testing.T) (env, func(string) map[string]int) {
 	pool := dbtest.New(t)
-	h, _ := server.New(server.Config{Pool: pool, AllowSignup: true})
+	h, _, _ := server.New(server.Config{Pool: pool, AllowSignup: true})
 	counts := func(userID string) map[string]int {
 		out := map[string]int{}
 		for table, col := range map[string]string{"users": "id", "sessions": "user_id", "profiles": "owner_id",

@@ -3,7 +3,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Navigate, Outlet, useNavigate } from "react-router";
 import { api, unwrap, UNAUTHORIZED_EVENT, type User } from "../api/client";
 
-type Auth = {
+export type Auth = {
+  /** "clerk" in hosted mode (Clerk renders sign-in); "local" for self-hosted password accounts. */
+  mode: "local" | "clerk";
   /** undefined while the session check is in flight, null when signed out. */
   user: User | null | undefined;
   /** True after the server rejected our session; cleared on the next sign-in. */
@@ -15,7 +17,7 @@ type Auth = {
   forget(): void;
 };
 
-const AuthContext = createContext<Auth | null>(null);
+export const AuthContext = createContext<Auth | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null | undefined>(undefined);
@@ -56,7 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     forget();
   };
 
-  return <AuthContext.Provider value={{ user, expired, signIn, signUp, signOut, forget }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ mode: "local", user, expired, signIn, signUp, signOut, forget }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth(): Auth {

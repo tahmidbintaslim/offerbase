@@ -40,7 +40,7 @@ func specRoutes(t *testing.T) []string {
 }
 
 func TestRoutesMatchSpec(t *testing.T) {
-	_, code := New(Config{})
+	_, code, _ := New(Config{})
 	spec := specRoutes(t)
 	for _, r := range code {
 		if !slices.Contains(spec, r) {
