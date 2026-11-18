@@ -87,7 +87,9 @@ export function Layout() {
             Demo with sample data. Nothing you enter leaves this browser, and a reload resets it.
           </p>
         )}
-        <Outlet />
+        <Suspense fallback={<p className="text-muted" aria-live="polite">Loading…</p>}>
+          <Outlet />
+        </Suspense>
       </main>
 
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">

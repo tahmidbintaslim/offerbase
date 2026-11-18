@@ -1,20 +1,28 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import { RequireAuth } from "./auth/AuthProvider";
 import { SignIn } from "./auth/SignIn";
 import { Layout } from "./components/Layout";
-import { ContactsPage } from "./contacts/ContactsPage";
-import { EvidencePage } from "./evidence/EvidencePage";
-import { InsightsPage } from "./insights/InsightsPage";
 import { HomePage } from "./home/HomePage";
-import { JobDetail } from "./jobs/JobDetail";
 import { LandingPage } from "./landing/LandingPage";
-import { FaqPage, PricingPage, PrivacyPage, TermsPage } from "./site/PublicPages";
-import { ProfilePage } from "./profile/ProfilePage";
-import { SettingsPage } from "./settings/SettingsPage";
-import { TrackerPage } from "./tracker/TrackerPage";
+
+// Each page loads when first opened, so the landing page and home stay light.
+const page = <K extends string>(load: () => Promise<Record<K, React.ComponentType>>, name: K) => lazy(() => load().then((m) => ({ default: m[name] })));
+const ContactsPage = page(() => import("./contacts/ContactsPage"), "ContactsPage");
+const EvidencePage = page(() => import("./evidence/EvidencePage"), "EvidencePage");
+const InsightsPage = page(() => import("./insights/InsightsPage"), "InsightsPage");
+const JobDetail = page(() => import("./jobs/JobDetail"), "JobDetail");
+const ProfilePage = page(() => import("./profile/ProfilePage"), "ProfilePage");
+const SettingsPage = page(() => import("./settings/SettingsPage"), "SettingsPage");
+const TrackerPage = page(() => import("./tracker/TrackerPage"), "TrackerPage");
+const FaqPage = page(() => import("./site/PublicPages"), "FaqPage");
+const PricingPage = page(() => import("./site/PublicPages"), "PricingPage");
+const PrivacyPage = page(() => import("./site/PublicPages"), "PrivacyPage");
+const TermsPage = page(() => import("./site/PublicPages"), "TermsPage");
 
 export function AppRoutes() {
   return (
+    <Suspense fallback={<p className="p-6 text-muted">Loading…</p>}>
     <Routes>
       <Route path="/welcome" element={<LandingPage />} />
       <Route path="/pricing" element={<PricingPage />} />
@@ -38,5 +46,6 @@ export function AppRoutes() {
         </Route>
       </Route>
     </Routes>
+    </Suspense>
   );
 }
