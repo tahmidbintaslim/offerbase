@@ -12,6 +12,7 @@ import (
 	"github.com/offerbase/offerbase/internal/jobs"
 	"github.com/offerbase/offerbase/internal/profile"
 	"github.com/offerbase/offerbase/internal/resumes"
+	"github.com/offerbase/offerbase/internal/tailor"
 )
 
 type Export struct {
@@ -23,6 +24,7 @@ type Export struct {
 	Applications []applications.Application `json:"applications"`
 	Contacts     []contacts.Contact         `json:"contacts"`
 	Resumes      []resumes.Resume           `json:"resumes"`
+	Tailored     []tailor.Tailored          `json:"tailored_resumes"`
 }
 
 type Service struct {
@@ -33,6 +35,7 @@ type Service struct {
 	Applications *applications.Service
 	Contacts     *contacts.Service
 	Resumes      *resumes.Service
+	Tailored     *tailor.Service
 }
 
 // Export gathers every row the user owns. New tables must be added here (see security rules).
@@ -52,6 +55,9 @@ func (s *Service) Export(ctx context.Context, u auth.User) (Export, error) {
 		return Export{}, err
 	}
 	if ex.Resumes, err = s.Resumes.List(ctx, u.ID, true); err != nil {
+		return Export{}, err
+	}
+	if ex.Tailored, err = s.Tailored.List(ctx, u.ID); err != nil {
 		return Export{}, err
 	}
 	list, err := s.Applications.List(ctx, u.ID, "")
