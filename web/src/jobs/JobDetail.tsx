@@ -11,6 +11,7 @@ import { statusLabel } from "../lib/stages";
 import { Button } from "../ui/Button";
 import { CompanyAvatar } from "../ui/CompanyAvatar";
 import { StageChip } from "../ui/StageChip";
+import { MatchCard } from "./MatchCard";
 import { Notes } from "./Notes";
 
 const PREVIEW = 600;
@@ -128,6 +129,7 @@ function JobView({ job }: { job: Job }) {
         </div>
 
         <div className="flex min-w-0 flex-col gap-5">
+          <MatchCard job={job} />
           <Details job={job} saving={patch.isPending} error={patch.error?.message} onSave={(b) => patch.mutate(b)} />
           <section aria-labelledby="hist-h" className="card p-5">
             <h2 id="hist-h" className="mb-3 text-lg font-extrabold">History</h2>

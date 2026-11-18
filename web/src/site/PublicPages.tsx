@@ -13,7 +13,7 @@ const PLANS = [
     price: "$0",
     note: "forever",
     blurb: "Everything you need to run your search, hosted by us.",
-    items: ["Unlimited jobs and applications", "Board, table and stage history", "Notes on every job", "Evidence library", "Bring your own AI key or Claude", "Export and delete any time"],
+    items: ["Unlimited jobs and applications", "Board, table and stage history", "Notes on every job", "Evidence library", "Free AI match checks (daily limit)", "Or bring your own AI key, no paywall", "Export and delete any time"],
     cta: ["/sign-up", "Start free"],
     featured: true,
   },
@@ -29,8 +29,8 @@ const PLANS = [
     name: "Pro",
     price: "Later",
     note: "pricing not final",
-    blurb: "For people who'd rather not manage an AI key.",
-    items: ["Everything in Free", "Managed AI credits", "File storage for resumes", "Priority support"],
+    blurb: "For heavy AI users who'd rather not manage a key.",
+    items: ["Everything in Free", "Higher daily AI limits on stronger models", "File storage for resumes", "Priority support"],
     cta: null,
   },
 ] as const;
@@ -122,6 +122,8 @@ export function PrivacyPage() {
       <ul>
         <li>Clerk, for sign-in and account security.</li>
         <li>Neon, which hosts our PostgreSQL database.</li>
+        <li>Cloudflare Workers AI, only when you run an action with Offerbase free AI. It receives that job description and your verified evidence.</li>
+        <li>The AI provider you choose (Anthropic, OpenAI, OpenRouter, Groq, Together or Mistral), only when you use your own key. Your key stays in your browser; we pass it on per request and never store it.</li>
         <li>Our hosting provider, which serves the app.</li>
       </ul>
       <h2>Your controls</h2>

@@ -7,6 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/offerbase/offerbase/internal/account"
+	"github.com/offerbase/offerbase/internal/ai"
 	"github.com/offerbase/offerbase/internal/applications"
 	"github.com/offerbase/offerbase/internal/auth"
 	"github.com/offerbase/offerbase/internal/contacts"
@@ -25,6 +26,7 @@ type Config struct {
 	// ClerkPublishableKey enables hosted sign-in with Clerk; empty keeps local password accounts only.
 	ClerkPublishableKey    string
 	ClerkAuthorizedParties []string
+	AI                     ai.Config
 }
 
 // New returns the app handler and the list of API route patterns (for the spec test).
@@ -54,6 +56,7 @@ func New(cfg Config) (http.Handler, []string, error) {
 	(&jobs.Handler{Svc: jobsSvc}).Register(r, authH.Require)
 	(&applications.Handler{Svc: appsSvc}).Register(r, authH.Require)
 	(&contacts.Handler{Svc: contactsSvc}).Register(r, authH.Require)
+	(&ai.Handler{Svc: &ai.Service{Pool: cfg.Pool, Jobs: jobsSvc, Evidence: evidenceSvc, Cfg: cfg.AI}}).Register(r, authH.Require)
 	(&account.Handler{Auth: authH, Svc: &account.Service{Auth: authSvc, Profile: profileSvc,
 		Evidence: evidenceSvc, Jobs: jobsSvc, Applications: appsSvc, Contacts: contactsSvc}}).Register(r, authH.Require)
 

@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { api, unwrap } from "../api/client";
 import { useAuth } from "../auth/AuthProvider";
 import { Field } from "../components/Field";
+import { AiSettings } from "./AiSettings";
 import { PageHead } from "../components/Layout";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { Button, buttonClass } from "../ui/Button";
@@ -51,6 +52,7 @@ export function SettingsPage() {
             <ThemeToggle />
           </div>
         </section>
+        <AiSettings />
         {mode === "clerk" && (
           <section className="flex flex-col gap-3" aria-labelledby="security">
             <h2 id="security" className="text-lg font-extrabold">Sign-in and security</h2>

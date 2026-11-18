@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Application, Contact, Evidence, Job } from "../api/client";
 import { computeInsights } from "../insights/InsightsPage";
 import { lastTalked } from "../contacts/ContactsPage";
+import { saveAiSettings } from "../lib/ai";
 import { ME, mockApi, renderApp, type Call } from "./render";
 
 const T = new Date(Date.now() - 10 * 86_400_000).toISOString();
@@ -20,6 +21,12 @@ function fake(state: { jobs?: Job[]; apps?: Application[]; evidence?: Evidence[]
     if (path === "/api/me") return signedIn ? [200, ME] : [401, { error: "authentication required" }];
     if (path === "/api/profile") return [200, { full_name: "Ada Lovelace", headline: "", location: "", summary: "", links: [], updated_at: T }];
     if (path === "/api/evidence") return [200, evidence];
+    if (path === "/api/ai/status") return [200, { builtin_available: true, builtin_model: "m", daily_limit: 20, used_today: 3, custom_base_url_allowed: false }];
+    if (path.endsWith("/match") && method === "POST")
+      return [200, { score: 50, summary: "Good fit.", provider: "builtin", model: "llama", requirements: [
+        { text: "Production Go", must_have: true, evidence_ids: [evidence[0]?.id] },
+        { text: "Kubernetes", must_have: false, evidence_ids: [] },
+      ] }];
     if (path === "/api/export") return [200, { jobs, applications: apps, contacts }];
     if (path === "/api/contacts" && method === "GET") return [200, contacts];
     if (path === "/api/contacts" && method === "POST") {
@@ -291,5 +298,48 @@ describe("public site", () => {
     fake({ signedIn: false });
     renderApp(path);
     expect(await screen.findByRole("heading", { level: 1, name: heading })).toBeTruthy();
+  });
+});
+
+describe("AI match", () => {
+  const ev = (id: string, title: string, verified: boolean): Evidence => ({ id, parent_id: null, kind: "achievement", title, body: "", details: {}, source: "manual", verified, created_at: T, updated_at: T });
+
+  it("discloses the provider, then shows score, backing evidence and gaps", async () => {
+    saveAiSettings({ provider: "builtin", key: "", baseUrl: "https://api.openai.com/v1", model: "" });
+    const calls = fake({ jobs: [job("1", { description: "We need Go." })], evidence: [ev("e1", "Led Go migration", true)] });
+    renderApp("/jobs/1");
+    expect(await screen.findByText(/to Offerbase free AI/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Check my match" }));
+    expect(await screen.findByText("50%")).toBeTruthy();
+    expect(screen.getByText("From: Led Go migration")).toBeTruthy();
+    expect(screen.getByText(/No verified evidence yet/)).toBeTruthy();
+    const post = calls.find((c) => c.path === "/api/jobs/1/match")!;
+    expect(post.method).toBe("POST");
+  });
+
+  it("asks for verified evidence or a key before calling the AI", async () => {
+    saveAiSettings({ provider: "builtin", key: "", baseUrl: "https://api.openai.com/v1", model: "" });
+    fake({ jobs: [job("1", { description: "We need Go." })], evidence: [ev("e1", "Unconfirmed", false)] });
+    const view = renderApp("/jobs/1");
+    expect(await screen.findByRole("link", { name: "Verify some evidence" })).toBeTruthy();
+    view.unmount();
+
+    saveAiSettings({ provider: "anthropic", key: "", baseUrl: "https://api.openai.com/v1", model: "" });
+    fake({ jobs: [job("1", { description: "We need Go." })], evidence: [ev("e1", "Led Go migration", true)] });
+    renderApp("/jobs/1");
+    expect(await screen.findByText(/Add your API key in/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Check my match" })).toBeNull();
+  });
+
+  it("lets anyone switch to their own key, kept in this browser", async () => {
+    saveAiSettings({ provider: "builtin", key: "", baseUrl: "https://api.openai.com/v1", model: "" });
+    fake({});
+    renderApp("/settings");
+    expect(await screen.findByText(/Used 3 of 20 today/)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText(/Your OpenAI-compatible key/));
+    fireEvent.change(screen.getByLabelText("Service"), { target: { value: "https://openrouter.ai/api/v1" } });
+    fireEvent.change(screen.getByLabelText("API key"), { target: { value: " sk-test " } });
+    expect(JSON.parse(localStorage.getItem("offerbase-ai")!)).toMatchObject({ provider: "openai", key: "sk-test", baseUrl: "https://openrouter.ai/api/v1" });
+    saveAiSettings({ provider: "builtin", key: "", baseUrl: "https://api.openai.com/v1", model: "" });
   });
 });

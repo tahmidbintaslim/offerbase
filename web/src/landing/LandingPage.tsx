@@ -25,8 +25,8 @@ const COMPARE: [string, string, string, string][] = [
   ["Unlimited jobs on the free plan", "Yes", "Yes", "Often capped"],
   ["Board, table and stage history", "Yes", "Build it yourself", "Yes"],
   ["Notes on each job", "Rich editor", "A cell", "Usually"],
-  ["AI that only uses your verified facts", "Yes (coming)", "No", "Rarely says"],
-  ["Bring your own AI key or Claude", "Yes", "No", "No"],
+  ["AI that only uses your verified facts", "Yes", "No", "Rarely says"],
+  ["Free AI, or bring your own key", "Yes", "No", "Paid add-on"],
   ["Export everything, self-host", "Yes", "Yes", "No"],
 ];
 
@@ -99,15 +99,16 @@ export function LandingPage() {
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 md:grid-cols-2">
           <div>
             <p className="mb-3 inline-flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider text-interviewing">
-              <Bot size={16} aria-hidden="true" /> Bring your own AI
+              <Bot size={16} aria-hidden="true" /> Free AI, or bring your own
             </p>
             <h2 className="text-3xl font-extrabold md:text-4xl">AI that works from your real experience</h2>
             <p className="mt-4 text-lg text-muted">
-              Connect Claude or your own API key. Offerbase gives it your verified facts and the job description, and every suggestion links back to its source. No invented bullet points, and no AI subscription from us.
+              Use our free built-in AI, or your own Claude or OpenAI-compatible key. Offerbase gives it the job description and only the facts you've verified, then shows which requirements you can back up and where the gaps are. No invented bullet points.
             </p>
             <ul className="mt-5 flex flex-col gap-2 font-semibold">
+              <li>• Works today: match check on every job, with a score you can explain</li>
               <li>• Works today: ask Claude about your pipeline through the Offerbase MCP server</li>
-              <li>• Coming next: job-description mapping, an honest match score, tailored resumes</li>
+              <li>• Coming next: tailored resumes and cover letters from your evidence</li>
             </ul>
           </div>
           <figure className="card p-5 text-sm">

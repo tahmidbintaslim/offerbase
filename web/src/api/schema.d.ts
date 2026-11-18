@@ -513,6 +513,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/{id}/match": {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-AI-Provider"?: "builtin" | "anthropic" | "openai";
+                /** @description Your provider key (anthropic/openai). Forwarded, never stored or logged. */
+                "X-AI-Key"?: string;
+                /** @description OpenAI-compatible base URL. Hosted servers accept only known providers. */
+                "X-AI-Base-URL"?: string;
+                "X-AI-Model"?: string;
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Map the job's requirements to your verified evidence and score the match
+         * @description Sends the job description and your verified evidence to the chosen AI provider. The score is computed by the server from validated mappings.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "X-AI-Provider"?: "builtin" | "anthropic" | "openai";
+                    /** @description Your provider key (anthropic/openai). Forwarded, never stored or logged. */
+                    "X-AI-Key"?: string;
+                    /** @description OpenAI-compatible base URL. Hosted servers accept only known providers. */
+                    "X-AI-Base-URL"?: string;
+                    "X-AI-Model"?: string;
+                };
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Match */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Match"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                429: components["responses"]["Error"];
+                502: components["responses"]["Error"];
+                503: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Built-in AI availability and today's usage */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            builtin_available: boolean;
+                            builtin_model: string;
+                            daily_limit: number;
+                            used_today: number;
+                            custom_base_url_allowed: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jobs/{id}": {
         parameters: {
             query?: never;
@@ -1032,6 +1136,20 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+        };
+        Match: {
+            /** @description Percent of requirements backed by at least one verified evidence item */
+            score: number;
+            summary: string;
+            /** @enum {string} */
+            provider: "builtin" | "anthropic" | "openai";
+            model: string;
+            requirements: {
+                text: string;
+                must_have: boolean;
+                /** @description Only the owner's verified evidence; empty = gap */
+                evidence_ids: string[];
+            }[];
         };
         Job: {
             /** Format: uuid */

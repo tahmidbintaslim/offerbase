@@ -14,7 +14,7 @@ const nav = (page: Page, name: string) => page.getByRole("navigation", { name: "
 
 test("core journey: landing → sign up → evidence → job → notes → move → export → delete", async ({ page }) => {
   const problems: string[] = [];
-  page.on("console", (m) => m.type() === "error" && !m.text().includes("401") && problems.push(m.text().slice(0, 200)));
+  page.on("console", (m) => m.type() === "error" && !/status of (401|503)/.test(m.text()) && !m.text().includes("401") && problems.push(m.text().slice(0, 200)));
   page.on("pageerror", (e) => problems.push(e.message));
   const email = `e2e-${Date.now()}@example.com`;
 
@@ -82,6 +82,10 @@ test("core journey: landing → sign up → evidence → job → notes → move 
   await page.goto(jobUrl); // deep-link reload is served by the SPA fallback
   await expect(page.getByText("Ask about on-call rotation")).toBeVisible();
   await expect(page.getByLabel("Stage", { exact: true })).toHaveValue("applied");
+  // AI match: the disclosure names the provider; this server has no Cloudflare token, so the API explains.
+  await expect(page.getByText(/to Offerbase free AI/)).toBeVisible();
+  await page.getByRole("button", { name: "Check my match" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: /isn't set up on this server/ })).toBeVisible();
 
   await nav(page, "Tracker");
   await page.getByRole("tab", { name: "Table" }).click();

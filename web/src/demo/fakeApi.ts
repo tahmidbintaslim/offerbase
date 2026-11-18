@@ -74,6 +74,22 @@ async function handle(method: string, url: URL, body: any): Promise<Response> {
   if (p === "/api/account" && method === "DELETE") return (evidence = []), (jobs = []), (apps = []), (contacts = []), (signedIn = false), json(204);
   if (p === "/api/export") return json(200, { exported_at: now(), user, profile, evidence, jobs, applications: apps, contacts });
 
+  if (p === "/api/ai/status") return json(200, { builtin_available: true, builtin_model: "demo", daily_limit: 20, used_today: 0, custom_base_url_allowed: false });
+  if (/^\/api\/jobs\/[^/]+\/match$/.test(p)) {
+    // Demo only: a fixed reading of the sample description, matched to verified sample evidence by keyword.
+    const ver = evidence.filter((e) => e.verified);
+    const find = (re: RegExp) => ver.filter((e) => re.test(`${e.title} ${e.body}`)).map((e) => e.id);
+    const reqs = [
+      ["Production Go experience", true, find(/\bGo\b/)],
+      ["Run PostgreSQL at scale", true, find(/postgres|cache|latency/i)],
+      ["Design and own APIs", true, find(/API/)],
+      ["Care about reliability", false, find(/latency|downtime|reliab/i)],
+      ["Mentor engineers", false, find(/mentor/i)],
+    ] as const;
+    const requirements = reqs.map(([text, must_have, evidence_ids]) => ({ text, must_have, evidence_ids: [...evidence_ids] }));
+    const score = Math.round((100 * requirements.filter((r) => r.evidence_ids.length).length) / requirements.length);
+    return json(200, { score, requirements, provider: "builtin", model: "demo (no AI is called in the demo)", summary: "Strong backend and Go fit; mentoring isn't backed by verified evidence yet." });
+  }
   if (p === "/api/contacts") {
     if (method === "POST") {
       const c: Contact = { id: id(), job_id: null, company: "", role: "", email: "", link: "", notes: "", last_contacted: null, ...body, created_at: now(), updated_at: now() };

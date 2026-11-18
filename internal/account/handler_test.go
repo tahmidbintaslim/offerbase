@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/offerbase/offerbase/internal/account"
 	"github.com/offerbase/offerbase/internal/apitest"
 	"github.com/offerbase/offerbase/internal/auth"
@@ -18,6 +19,7 @@ import (
 type env struct {
 	h     http.Handler
 	users *auth.Service
+	pool  *pgxpool.Pool
 }
 
 func setup(t *testing.T) (env, func(string) map[string]int) {
@@ -26,7 +28,7 @@ func setup(t *testing.T) (env, func(string) map[string]int) {
 	counts := func(userID string) map[string]int {
 		out := map[string]int{}
 		for table, col := range map[string]string{"users": "id", "sessions": "user_id", "profiles": "owner_id",
-			"evidence": "owner_id", "jobs": "owner_id", "applications": "owner_id", "application_events": "owner_id", "contacts": "owner_id"} {
+			"evidence": "owner_id", "jobs": "owner_id", "applications": "owner_id", "application_events": "owner_id", "contacts": "owner_id", "ai_usage": "owner_id"} {
 			var n int
 			if err := pool.QueryRow(context.Background(), "select count(*) from "+table+" where "+col+"=$1", userID).Scan(&n); err != nil {
 				t.Fatal(err)
@@ -35,7 +37,7 @@ func setup(t *testing.T) (env, func(string) map[string]int) {
 		}
 		return out
 	}
-	return env{h, &auth.Service{Pool: pool, AllowSignup: true}}, counts
+	return env{h, &auth.Service{Pool: pool, AllowSignup: true}, pool}, counts
 }
 
 func seed(t *testing.T, e env, c *http.Cookie) {
@@ -83,6 +85,11 @@ func TestDeleteAccount(t *testing.T) {
 	b, cb := apitest.NewUser(t, e.users)
 	seed(t, e, ca)
 	seed(t, e, cb)
+	for _, id := range []string{a.ID, b.ID} { // usage rows only come from the free AI, which this test doesn't configure
+		if _, err := e.pool.Exec(context.Background(), "insert into ai_usage(owner_id, day, calls) values($1, current_date, 3)", id); err != nil {
+			t.Fatal(err)
+		}
+	}
 	before := counts(b.ID)
 	if w := apitest.Do(t, e.h, "DELETE", "/api/account", nil, ca); w.Code != 204 {
 		t.Fatalf("delete: %d %s", w.Code, w.Body)
@@ -92,7 +99,7 @@ func TestDeleteAccount(t *testing.T) {
 			t.Errorf("%s still has %d rows for deleted user", table, n)
 		}
 	}
-	if after := counts(b.ID); len(after) != len(before) || after["evidence"] != before["evidence"] || after["application_events"] != before["application_events"] || after["contacts"] != before["contacts"] {
+	if after := counts(b.ID); len(after) != len(before) || after["evidence"] != before["evidence"] || after["application_events"] != before["application_events"] || after["contacts"] != before["contacts"] || after["ai_usage"] != 1 {
 		t.Fatalf("other user's data changed: %v -> %v", before, after)
 	}
 	if w := apitest.Do(t, e.h, "GET", "/api/me", nil, ca); w.Code != 401 {

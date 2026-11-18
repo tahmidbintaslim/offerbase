@@ -170,6 +170,41 @@ paths:
         "200": { description: Already captured, content: { application/json: { schema: { $ref: "#/components/schemas/Job" } } } }
         "201": { description: Captured, content: { application/json: { schema: { $ref: "#/components/schemas/Job" } } } }
         "400": { $ref: "#/components/responses/Error" }
+  /api/jobs/{id}/match:
+    parameters:
+      - { $ref: "#/components/parameters/Id" }
+      - { name: X-AI-Provider, in: header, required: false, schema: { type: string, enum: [builtin, anthropic, openai], default: builtin } }
+      - { name: X-AI-Key, in: header, required: false, description: "Your provider key (anthropic/openai). Forwarded, never stored or logged.", schema: { type: string } }
+      - { name: X-AI-Base-URL, in: header, required: false, description: "OpenAI-compatible base URL. Hosted servers accept only known providers.", schema: { type: string } }
+      - { name: X-AI-Model, in: header, required: false, schema: { type: string } }
+    post:
+      summary: Map the job's requirements to your verified evidence and score the match
+      description: Sends the job description and your verified evidence to the chosen AI provider. The score is computed by the server from validated mappings.
+      security: [{ session: [], csrf: [] }]
+      responses:
+        "200": { description: Match, content: { application/json: { schema: { $ref: "#/components/schemas/Match" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /api/ai/status:
+    get:
+      summary: Built-in AI availability and today's usage
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [builtin_available, builtin_model, daily_limit, used_today, custom_base_url_allowed]
+                properties:
+                  builtin_available: { type: boolean }
+                  builtin_model: { type: string }
+                  daily_limit: { type: integer }
+                  used_today: { type: integer }
+                  custom_base_url_allowed: { type: boolean }
   /api/jobs/{id}:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     get:
@@ -375,6 +410,23 @@ components:
         verified: { type: boolean, description: Only verified items may be used in AI-generated output }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    Match:
+      type: object
+      required: [score, requirements, summary, provider, model]
+      properties:
+        score: { type: integer, minimum: 0, maximum: 100, description: "Percent of requirements backed by at least one verified evidence item" }
+        summary: { type: string }
+        provider: { type: string, enum: [builtin, anthropic, openai] }
+        model: { type: string }
+        requirements:
+          type: array
+          items:
+            type: object
+            required: [text, must_have, evidence_ids]
+            properties:
+              text: { type: string }
+              must_have: { type: boolean }
+              evidence_ids: { type: array, items: { type: string, format: uuid }, description: "Only the owner's verified evidence; empty = gap" }
     Job:
       type: object
       required: [id, url, company, title, location, description, source, salary_min, salary_max, salary_currency, deadline, excitement, notes, created_at, updated_at]

@@ -1,7 +1,7 @@
 # Progress
 
 **Current milestone:** Plan v2 approved. Phase 0 (design) and the Phase 1 web UI are built on branch `redesign-v2`; Phase 1 hosting/sign-in next.
-**Last updated:** 2026-11-17
+**Last updated:** 2026-11-18
 
 ## Done
 - Claude Code setup package: CLAUDE.md, scoped rules, 10 skills, 10 subagents, hooks, permissions, `.mcp.json`, prompts.
@@ -36,10 +36,14 @@
 - Landing page: interactive demo board, how it works, features grid, bring-your-own-AI/Claude section, comparison table, open-source band, FAQ teaser, final CTA. Public site header with phone menu and footer.
 - Export now downloads through the API client so it works with Bearer tokens.
 
+- Auth hardening (2026-11-18): two-step verification (authenticator app + backup codes) on in Clerk; Settings → Sign-in and security panel; sidebar user menu; Clerk Billing turned off. Real Clerk sign-in tested end to end (`npm run e2e:clerk`, test user `e2e+clerk_test@example.com`). Fixed a sign-in redirect race and a blank page on sign-out.
+- AI (ADR-0008): free built-in AI on Cloudflare Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`, 20 calls/user/day) and bring-your-own key for everyone (Anthropic or OpenAI-compatible; key kept in the browser). First feature: match check on the job page; the model maps requirements to verified evidence, the server drops anything else and computes the score. Live Workers AI call verified on the owner's Cloudflare account.
+
 ## In progress
 - (none — M1 final review done; 3 Important findings fixed, 12 minors deferred and listed in the PR)
 
 ## Next
+0. Create a Workers AI API token (Cloudflare dashboard → API tokens, "Workers AI" read/edit) and set `OFFERBASE_CF_ACCOUNT_ID` + `OFFERBASE_CF_AI_TOKEN` on the host. Until then the free AI shows "not set up" and BYO keys still work.
 0. Host the API (Railway or similar) with `DATABASE_URL` (Neon) and `OFFERBASE_CLERK_PUBLISHABLE_KEY`; then a Clerk production instance on offerbase.tahmid.space (needs DNS records). Both need the GitHub repo.
 1. Owner: create GitHub repo (`offerbase/offerbase`) → push `main` + `m1-backend`, open PR, enable branch protection + DCO app.
 3. User interviews (`docs/product/user-research-plan.md`) → PRD v1.

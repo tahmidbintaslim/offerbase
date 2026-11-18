@@ -54,6 +54,8 @@ var statusByKind = map[apperr.Kind]int{
 	apperr.KindForbidden:    http.StatusForbidden,
 	apperr.KindUnauthorized: http.StatusUnauthorized,
 	apperr.KindRateLimited:  http.StatusTooManyRequests,
+	apperr.KindUpstream:     http.StatusBadGateway,
+	apperr.KindUnavailable:  http.StatusServiceUnavailable,
 }
 
 // Fail maps err to a status and writes {"error": msg}. Unknown errors are logged

@@ -9,10 +9,12 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
 
+	"github.com/offerbase/offerbase/internal/ai"
 	"github.com/offerbase/offerbase/internal/db"
 	"github.com/offerbase/offerbase/internal/server"
 	"github.com/offerbase/offerbase/web"
@@ -54,6 +56,12 @@ func run() error {
 	if v := os.Getenv("OFFERBASE_CLERK_AUTHORIZED_PARTIES"); v != "" {
 		parties = strings.Split(v, ",")
 	}
+	limit := 20
+	if v := os.Getenv("OFFERBASE_AI_DAILY_LIMIT"); v != "" {
+		if limit, err = strconv.Atoi(v); err != nil || limit < 0 {
+			return errors.New("OFFERBASE_AI_DAILY_LIMIT must be a non-negative integer")
+		}
+	}
 	h, _, err := server.New(server.Config{
 		Web:                    ui,
 		Pool:                   pool,
@@ -61,6 +69,13 @@ func run() error {
 		SecureCookies:          os.Getenv("OFFERBASE_SECURE_COOKIES") == "true",
 		ClerkPublishableKey:    os.Getenv("OFFERBASE_CLERK_PUBLISHABLE_KEY"),
 		ClerkAuthorizedParties: parties,
+		AI: ai.Config{
+			CFAccountID:        os.Getenv("OFFERBASE_CF_ACCOUNT_ID"),
+			CFToken:            os.Getenv("OFFERBASE_CF_AI_TOKEN"),
+			BuiltinModel:       os.Getenv("OFFERBASE_AI_BUILTIN_MODEL"),
+			DailyLimit:         limit,
+			AllowCustomBaseURL: os.Getenv("OFFERBASE_AI_ALLOW_CUSTOM_BASE_URL") == "true",
+		},
 	})
 	if err != nil {
 		return err
