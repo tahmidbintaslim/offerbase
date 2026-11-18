@@ -11,6 +11,7 @@ import { aiHeaders, providerName, useAiSettings } from "../lib/ai";
 import { cn } from "../lib/cn";
 import { ago } from "../lib/stages";
 import { Button } from "../ui/Button";
+import { WritingCheck } from "./WritingCheck";
 
 const SOURCE: Record<ResumeSummary["source"], string> = { pdf: "PDF", docx: "Word", linkedin_pdf: "LinkedIn PDF", text: "Pasted text" };
 const MAX = 5 * 1024 * 1024;
@@ -183,6 +184,7 @@ function ResumeCard({ resume }: { resume: ResumeSummary }) {
           </p>
         )}
       </div>
+      <WritingCheck resumeId={resume.id} />
     </article>
   );
 }

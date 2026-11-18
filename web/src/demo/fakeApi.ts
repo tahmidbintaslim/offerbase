@@ -108,6 +108,23 @@ async function handle(method: string, url: URL, body: any): Promise<Response> {
     }
     return json(200, resumes.map(({ text: _t, ...r }) => r));
   }
+  if (/^\/api\/resumes\/[^/]+\/check$/.test(p)) {
+    return json(200, { checked_lines: 5, suggestions: [
+      { kind: "verb", original: "Mentored four engineers on the payments team.", suggestion: "Coached four engineers on the payments team through their first on-call rotations.", reason: "A more specific verb shows what you actually did." },
+      { kind: "quantify", original: "Skills: Go, PostgreSQL, Kubernetes", suggestion: "Add how long you've used each, if it helps.", reason: "Years of use help recruiters compare quickly." },
+    ] });
+  }
+  if (/^\/api\/jobs\/[^/]+\/ats$/.test(p)) {
+    // Demo: a fixed sample result (the real score is computed by rules on the server).
+    return json(200, { score: 72, keywords: { matched: ["go", "postgresql", "apis"], missing: ["kubernetes", "mentoring"] }, checks: [
+      { id: "keywords", label: "Keywords from the posting", passed: false, points: 27, max_points: 45, detail: "3 of 5 key terms found.", fix: "Where it's true for you, use the posting's wording for: kubernetes, mentoring." },
+      { id: "sections", label: "Standard sections", passed: true, points: 15, max_points: 15, detail: "Experience, education and skills found.", fix: "" },
+      { id: "contact", label: "Contact details", passed: true, points: 10, max_points: 10, detail: "Email and a profile link found.", fix: "" },
+      { id: "dates", label: "Readable dates", passed: true, points: 10, max_points: 10, detail: "2 date ranges found.", fix: "" },
+      { id: "length", label: "Length", passed: false, points: 5, max_points: 10, detail: "180 words.", fix: "Aim for 350–1100 words." },
+      { id: "bullets", label: "Strong bullets", passed: false, points: 5, max_points: 10, detail: "1 of 2 lines start with an action verb and include a number.", fix: "Start bullets with what you did and add a result." },
+    ] });
+  }
   if (/^\/api\/resumes\/[^/]+\/extract$/.test(p)) {
     const made = [
       { kind: "skill" as const, title: "Kubernetes", body: "" },

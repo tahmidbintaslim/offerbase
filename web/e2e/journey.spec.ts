@@ -109,6 +109,13 @@ test("core journey: landing → sign up → evidence → job → notes → move 
   await expect(page.getByRole("alert")).toContainText("English only");
   await noOverflow(page, "resume");
 
+  // ATS score is rule-based, so the real server computes it here with no AI.
+  await page.goto(jobUrl);
+  await page.getByRole("button", { name: "Score my resume" }).click();
+  await expect(page.getByText("out of 100")).toBeVisible();
+  await expect(page.getByText("Keywords from the posting").first()).toBeVisible();
+  await noOverflow(page, "job page with ATS");
+
   await nav(page, "Contacts");
   await page.getByRole("button", { name: "Add contact" }).click();
   await page.getByLabel("Name").fill("Lena Ortiz");

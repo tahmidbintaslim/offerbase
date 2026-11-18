@@ -641,6 +641,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/{id}/ats": {
+        parameters: {
+            query: {
+                resume_id: string;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Deterministic ATS score of one of your resumes against this job (no AI)
+         * @description Keyword coverage of the posting's skill terms (45), standard sections (15), contact details (10), readable date
+         *     ranges (10), length (10) and action-verb bullets with numbers (10). Every failed check has a fix.
+         *     Resume and job must both be English (422 otherwise).
+         */
+        get: {
+            parameters: {
+                query: {
+                    resume_id: string;
+                };
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Score */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ATSScore"];
+                    };
+                };
+                404: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ai/status": {
         parameters: {
             query?: never;
@@ -1297,6 +1348,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/resumes/{id}/check": {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-AI-Provider"?: "builtin" | "anthropic" | "openai";
+                /** @description Your provider key (anthropic/openai). Forwarded, never stored or logged. */
+                "X-AI-Key"?: string;
+                /** @description OpenAI-compatible base URL. Hosted servers accept only known providers. */
+                "X-AI-Base-URL"?: string;
+                "X-AI-Model"?: string;
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * AI writing check of the resume (grammar, clarity, weak verbs, tense, missing numbers, pronouns)
+         * @description Sends the resume text to the chosen AI provider (built-in calls count against the daily cap). Nothing is stored.
+         *     The server keeps only suggestions with a known kind whose original appears verbatim in the resume
+         *     (whitespace-normalized) and whose suggestion contains no number that is not in the original; duplicates are
+         *     dropped and at most 50 are returned.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "X-AI-Provider"?: "builtin" | "anthropic" | "openai";
+                    /** @description Your provider key (anthropic/openai). Forwarded, never stored or logged. */
+                    "X-AI-Key"?: string;
+                    /** @description OpenAI-compatible base URL. Hosted servers accept only known providers. */
+                    "X-AI-Base-URL"?: string;
+                    "X-AI-Model"?: string;
+                };
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Suggestions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ResumeCheck"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                429: components["responses"]["Error"];
+                502: components["responses"]["Error"];
+                503: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/export": {
         parameters: {
             query?: never;
@@ -1552,6 +1668,36 @@ export interface components {
             created: components["schemas"]["Evidence"][];
             /** @description Items the AI returned that failed validation or grounding */
             skipped: number;
+        };
+        ResumeCheck: {
+            suggestions: {
+                /** @enum {string} */
+                kind: "grammar" | "spelling" | "clarity" | "verb" | "tense" | "quantify" | "length" | "pronoun";
+                /** @description Verbatim text from the resume (whitespace-normalized) */
+                original: string;
+                suggestion: string;
+                reason: string;
+            }[];
+            /** @description Non-empty resume lines sent to the AI */
+            checked_lines: number;
+        };
+        ATSScore: {
+            score: number;
+            checks: {
+                /** @enum {string} */
+                id: "keywords" | "sections" | "contact" | "dates" | "length" | "bullets";
+                label: string;
+                passed: boolean;
+                points: number;
+                max_points: number;
+                detail: string;
+                /** @description What to change; empty when passed */
+                fix: string;
+            }[];
+            keywords: {
+                matched: string[];
+                missing: string[];
+            };
         };
         Export: {
             /** Format: date-time */
