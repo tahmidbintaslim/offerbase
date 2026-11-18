@@ -48,14 +48,15 @@ func JSON(w http.ResponseWriter, status int, v any) {
 }
 
 var statusByKind = map[apperr.Kind]int{
-	apperr.KindInvalid:      http.StatusBadRequest,
-	apperr.KindNotFound:     http.StatusNotFound,
-	apperr.KindConflict:     http.StatusConflict,
-	apperr.KindForbidden:    http.StatusForbidden,
-	apperr.KindUnauthorized: http.StatusUnauthorized,
-	apperr.KindRateLimited:  http.StatusTooManyRequests,
-	apperr.KindUpstream:     http.StatusBadGateway,
-	apperr.KindUnavailable:  http.StatusServiceUnavailable,
+	apperr.KindInvalid:       http.StatusBadRequest,
+	apperr.KindNotFound:      http.StatusNotFound,
+	apperr.KindConflict:      http.StatusConflict,
+	apperr.KindForbidden:     http.StatusForbidden,
+	apperr.KindUnauthorized:  http.StatusUnauthorized,
+	apperr.KindRateLimited:   http.StatusTooManyRequests,
+	apperr.KindUpstream:      http.StatusBadGateway,
+	apperr.KindUnavailable:   http.StatusServiceUnavailable,
+	apperr.KindUnprocessable: http.StatusUnprocessableEntity,
 }
 
 // Fail maps err to a status and writes {"error": msg}. Unknown errors are logged

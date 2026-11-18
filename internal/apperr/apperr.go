@@ -12,8 +12,9 @@ const (
 	KindForbidden
 	KindUnauthorized
 	KindRateLimited
-	KindUpstream    // a third-party service failed (HTTP 502)
-	KindUnavailable // a feature is not configured on this server (HTTP 503)
+	KindUpstream      // a third-party service failed (HTTP 502)
+	KindUnavailable   // a feature is not configured on this server (HTTP 503)
+	KindUnprocessable // well-formed input the server can't act on (HTTP 422)
 )
 
 // Error is a client-facing error: Msg is safe to show to the caller.
