@@ -215,6 +215,20 @@ paths:
         "429": { $ref: "#/components/responses/Error" }
         "502": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
+  /api/jobs/{id}/ats:
+    parameters:
+      - { $ref: "#/components/parameters/Id" }
+      - { name: resume_id, in: query, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Deterministic ATS score of one of your resumes against this job (no AI)
+      description: |
+        Keyword coverage of the posting's skill terms (45), standard sections (15), contact details (10), readable date
+        ranges (10), length (10) and action-verb bullets with numbers (10). Every failed check has a fix.
+        Resume and job must both be English (422 otherwise).
+      responses:
+        "200": { description: Score, content: { application/json: { schema: { $ref: "#/components/schemas/ATSScore" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
   /api/ai/status:
     get:
       summary: Built-in AI availability and today's usage
@@ -435,6 +449,28 @@ paths:
         "429": { $ref: "#/components/responses/Error" }
         "502": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
+  /api/resumes/{id}/check:
+    parameters:
+      - { $ref: "#/components/parameters/Id" }
+      - { name: X-AI-Provider, in: header, required: false, schema: { type: string, enum: [builtin, anthropic, openai], default: builtin } }
+      - { name: X-AI-Key, in: header, required: false, description: "Your provider key (anthropic/openai). Forwarded, never stored or logged.", schema: { type: string } }
+      - { name: X-AI-Base-URL, in: header, required: false, description: "OpenAI-compatible base URL. Hosted servers accept only known providers.", schema: { type: string } }
+      - { name: X-AI-Model, in: header, required: false, schema: { type: string } }
+    post:
+      summary: AI writing check of the resume (grammar, clarity, weak verbs, tense, missing numbers, pronouns)
+      description: |
+        Sends the resume text to the chosen AI provider (built-in calls count against the daily cap). Nothing is stored.
+        The server keeps only suggestions with a known kind whose original appears verbatim in the resume
+        (whitespace-normalized) and whose suggestion contains no number that is not in the original; duplicates are
+        dropped and at most 50 are returned.
+      security: [{ session: [], csrf: [] }]
+      responses:
+        "200": { description: Suggestions, content: { application/json: { schema: { $ref: "#/components/schemas/ResumeCheck" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
   /api/export:
     get:
       summary: Download all of the user's data as JSON
@@ -628,6 +664,46 @@ components:
       properties:
         created: { type: array, items: { $ref: "#/components/schemas/Evidence" }, description: "New unverified items; details.resume_id names the resume" }
         skipped: { type: integer, description: Items the AI returned that failed validation or grounding }
+    ResumeCheck:
+      type: object
+      required: [suggestions, checked_lines]
+      properties:
+        suggestions:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            required: [kind, original, suggestion, reason]
+            properties:
+              kind: { type: string, enum: [grammar, spelling, clarity, verb, tense, quantify, length, pronoun] }
+              original: { type: string, maxLength: 500, description: Verbatim text from the resume (whitespace-normalized) }
+              suggestion: { type: string, maxLength: 600 }
+              reason: { type: string }
+        checked_lines: { type: integer, description: Non-empty resume lines sent to the AI }
+    ATSScore:
+      type: object
+      required: [score, checks, keywords]
+      properties:
+        score: { type: integer, minimum: 0, maximum: 100 }
+        checks:
+          type: array
+          items:
+            type: object
+            required: [id, label, passed, points, max_points, detail, fix]
+            properties:
+              id: { type: string, enum: [keywords, sections, contact, dates, length, bullets] }
+              label: { type: string }
+              passed: { type: boolean }
+              points: { type: number }
+              max_points: { type: number }
+              detail: { type: string }
+              fix: { type: string, description: What to change; empty when passed }
+        keywords:
+          type: object
+          required: [matched, missing]
+          properties:
+            matched: { type: array, items: { type: string } }
+            missing: { type: array, items: { type: string } }
     Export:
       type: object
       required: [exported_at, user, profile, evidence, jobs, applications, contacts, resumes]
