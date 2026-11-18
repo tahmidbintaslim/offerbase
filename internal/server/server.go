@@ -17,6 +17,7 @@ import (
 	"github.com/offerbase/offerbase/internal/jobs"
 	"github.com/offerbase/offerbase/internal/profile"
 	"github.com/offerbase/offerbase/internal/resumes"
+	"github.com/offerbase/offerbase/internal/tailor"
 	"github.com/offerbase/offerbase/internal/webui"
 )
 
@@ -63,8 +64,10 @@ func New(cfg Config) (http.Handler, []string, error) {
 	resumesSvc := &resumes.Service{Pool: cfg.Pool, Evidence: evidenceSvc, AI: aiSvc}
 	(&ai.Handler{Svc: aiSvc}).Register(r, authH.Require)
 	(&resumes.Handler{Svc: resumesSvc}).Register(r, authH.Require)
+	tailorSvc := &tailor.Service{Pool: cfg.Pool, AI: aiSvc, Jobs: jobsSvc, Evidence: evidenceSvc, Profile: profileSvc}
+	(&tailor.Handler{Svc: tailorSvc}).Register(r, authH.Require)
 	(&account.Handler{Auth: authH, Svc: &account.Service{Auth: authSvc, Profile: profileSvc, Evidence: evidenceSvc,
-		Jobs: jobsSvc, Applications: appsSvc, Contacts: contactsSvc, Resumes: resumesSvc}}).Register(r, authH.Require)
+		Jobs: jobsSvc, Applications: appsSvc, Contacts: contactsSvc, Resumes: resumesSvc, Tailored: tailorSvc}}).Register(r, authH.Require)
 
 	r.Mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, req *http.Request) {
 		if err := cfg.Pool.Ping(req.Context()); err != nil {
