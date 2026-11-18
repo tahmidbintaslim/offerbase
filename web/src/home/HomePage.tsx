@@ -85,6 +85,9 @@ export function HomePage() {
             );
           })}
         </ul>
+        <Link to="/insights" className="link mt-2 inline-block text-sm font-semibold">
+          See insights
+        </Link>
       </section>
 
       <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">

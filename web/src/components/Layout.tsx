@@ -1,4 +1,4 @@
-import { BadgeCheck, ChartColumnBig, Home, KanbanSquare, LogOut, Settings, UserRound, UsersRound } from "lucide-react";
+import { BadgeCheck, ChartColumnBig, FileText, Home, KanbanSquare, LogOut, Settings, UserRound, UsersRound } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { Link, NavLink, Outlet } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
@@ -10,6 +10,7 @@ import { ThemeToggle } from "./ThemeToggle";
 const NAV = [
   ["/", "Home", Home],
   ["/tracker", "Tracker", KanbanSquare],
+  ["/resume", "Resume", FileText],
   ["/evidence", "Evidence", BadgeCheck],
   ["/contacts", "Contacts", UsersRound],
   ["/insights", "Insights", ChartColumnBig],
@@ -19,7 +20,7 @@ const NAV = [
 
 const ClerkUserButton = lazy(() => import("../auth/ClerkAuthProvider").then((m) => ({ default: m.ClerkUserButton })));
 
-// Phones get the five daily destinations; Profile and Settings sit behind the top-bar settings icon.
+// Phones get the five daily destinations (Insights is linked from Home); Profile and Settings sit behind the top-bar settings icon.
 const PHONE_NAV = NAV.slice(0, 5);
 
 /** Desktop: sidebar. Phones: top bar plus a bottom tab bar within thumb reach. */

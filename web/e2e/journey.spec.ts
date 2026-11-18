@@ -14,7 +14,7 @@ const nav = (page: Page, name: string) => page.getByRole("navigation", { name: "
 
 test("core journey: landing → sign up → evidence → job → notes → move → export → delete", async ({ page }) => {
   const problems: string[] = [];
-  page.on("console", (m) => m.type() === "error" && !/status of (401|503)/.test(m.text()) && !m.text().includes("401") && problems.push(m.text().slice(0, 200)));
+  page.on("console", (m) => m.type() === "error" && !/status of (401|422|503)/.test(m.text()) && !m.text().includes("401") && problems.push(m.text().slice(0, 200)));
   page.on("pageerror", (e) => problems.push(e.message));
   const email = `e2e-${Date.now()}@example.com`;
 
@@ -91,6 +91,20 @@ test("core journey: landing → sign up → evidence → job → notes → move 
   await page.getByRole("tab", { name: "Table" }).click();
   await expect(page.getByRole("cell", { name: "USD 150k+" })).toBeVisible();
   await noOverflow(page, "tracker table");
+
+  // Resume: a real Word upload through multipart, then the English-only rule on pasted text.
+  await nav(page, "Resume");
+  await page.getByLabel("Choose resume file").setInputFiles(new URL("./fixtures/resume.docx", import.meta.url).pathname);
+  await expect(page.getByRole("heading", { name: "resume", exact: true })).toBeVisible();
+  await expect(page.getByText(/Word · added/)).toBeVisible();
+  await page.getByText("Show the text we read").click();
+  await expect(page.getByText(/Cut the p95 latency of the payments API by 40%/)).toBeVisible();
+  await page.getByRole("button", { name: "Add another" }).click();
+  await page.getByRole("tab", { name: "Paste text" }).click();
+  await page.getByLabel("Resume text").fill("Ich bin ein erfahrener Backend-Entwickler mit fünf Jahren Erfahrung in Go und Postgres. Ich habe zwölf Dienste migriert und vier Entwickler betreut, und ich übernehme gerne Verantwortung für zuverlässige Systeme im Zahlungsverkehr.");
+  await page.getByRole("button", { name: "Save resume" }).click();
+  await expect(page.getByRole("alert")).toContainText("English only");
+  await noOverflow(page, "resume");
 
   await nav(page, "Contacts");
   await page.getByRole("button", { name: "Add contact" }).click();

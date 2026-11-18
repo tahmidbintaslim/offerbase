@@ -12,6 +12,7 @@ const app = (id: string, job_id: string, status: Application["status"]): Applica
 
 /** In-memory API covering what the screens call. */
 function fake(state: { jobs?: Job[]; apps?: Application[]; evidence?: Evidence[]; contacts?: Contact[]; signedIn?: boolean }) {
+  const resumes: { id: string; name: string; source: string; created_at: string }[] = [];
   const jobs = state.jobs ?? [], apps = state.apps ?? [], evidence = state.evidence ?? [], contacts = state.contacts ?? [];
   let signedIn = state.signedIn ?? true;
   return mockApi(({ method, path, body }: Call) => {
@@ -27,6 +28,12 @@ function fake(state: { jobs?: Job[]; apps?: Application[]; evidence?: Evidence[]
         { text: "Production Go", must_have: true, evidence_ids: [evidence[0]?.id] },
         { text: "Kubernetes", must_have: false, evidence_ids: [] },
       ] }];
+    if (path === "/api/resumes" && method === "GET") return [200, resumes];
+    if (path === "/api/resumes" && method === "POST") {
+      const r = { id: "r" + (resumes.length + 1), name: b.name, source: "text", created_at: T };
+      return resumes.unshift(r), [201, { ...r, text: b.text }];
+    }
+    if (path.endsWith("/extract")) return [200, { created: [{ id: "e9", parent_id: null, kind: "skill", title: "Go", body: "", details: {}, source: "resume_import", verified: false, created_at: T, updated_at: T }], skipped: 2 }];
     if (path === "/api/export") return [200, { jobs, applications: apps, contacts }];
     if (path === "/api/contacts" && method === "GET") return [200, contacts];
     if (path === "/api/contacts" && method === "POST") {
@@ -341,5 +348,23 @@ describe("AI match", () => {
     fireEvent.change(screen.getByLabelText("API key"), { target: { value: " sk-test " } });
     expect(JSON.parse(localStorage.getItem("offerbase-ai")!)).toMatchObject({ provider: "openai", key: "sk-test", baseUrl: "https://openrouter.ai/api/v1" });
     saveAiSettings({ provider: "builtin", key: "", baseUrl: "https://api.openai.com/v1", model: "" });
+  });
+});
+
+describe("resume", () => {
+  it("saves pasted text, then turns it into unconfirmed evidence with a disclosure", async () => {
+    saveAiSettings({ provider: "builtin", key: "", baseUrl: "https://api.openai.com/v1", model: "" });
+    const calls = fake({});
+    renderApp("/resume");
+    fireEvent.click(await screen.findByRole("tab", { name: "Paste text" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Backend resume" } });
+    fireEvent.change(screen.getByLabelText("Resume text"), { target: { value: "Senior engineer. Go, PostgreSQL." } });
+    fireEvent.click(screen.getByRole("button", { name: "Save resume" }));
+    expect(await screen.findByRole("heading", { name: "Backend resume" })).toBeTruthy();
+    expect(calls.find((c) => c.method === "POST" && c.path === "/api/resumes")!.body).toEqual({ name: "Backend resume", text: "Senior engineer. Go, PostgreSQL." });
+    expect(screen.getByText(/Sends this resume's text to Offerbase free AI/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Turn into evidence" }));
+    expect(await screen.findByText(/Added 1 item to your evidence as unconfirmed, and left out 2/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Review and confirm them" }).getAttribute("href")).toBe("/evidence");
   });
 });

@@ -1023,6 +1023,214 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/resumes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List resumes, newest first (without text; get one resume for its text) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ResumeSummary"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Import a resume from a PDF, Word (.docx) or LinkedIn "Save to PDF" file, or from pasted text
+         * @description Only the extracted plain text is stored; the uploaded file is never kept. The file type is detected from
+         *     its bytes, not the client's content type. Text must be English. A PDF that yields under 200 characters
+         *     (e.g. a scan) is rejected with 422. A PDF with a linkedin.com/in/ URL and "Experience" and "Top Skills"
+         *     headings is stored with source linkedin_pdf.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /**
+                         * Format: binary
+                         * @description PDF or .docx, at most 5 MB
+                         */
+                        file: string;
+                        /** @description Defaults to the file name without its extension */
+                        name?: string;
+                    };
+                    "application/json": {
+                        name: string;
+                        text: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Imported */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Resume"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                413: components["responses"]["Error"];
+                415: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/resumes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Get a resume with its text */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Resume"];
+                    };
+                };
+                404: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Delete a resume (evidence already extracted from it is kept) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/resumes/{id}/extract": {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-AI-Provider"?: "builtin" | "anthropic" | "openai";
+                /** @description Your provider key (anthropic/openai). Forwarded, never stored or logged. */
+                "X-AI-Key"?: string;
+                /** @description OpenAI-compatible base URL. Hosted servers accept only known providers. */
+                "X-AI-Base-URL"?: string;
+                "X-AI-Model"?: string;
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn the resume into unverified evidence items with AI
+         * @description Sends the resume text to the chosen AI provider (built-in calls count against the daily cap). The server keeps
+         *     only items with a valid kind and size whose title shares enough words with the resume and whose numbers all
+         *     appear in it (at most 60), and creates them with source resume_import and verified=false for the user to confirm.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "X-AI-Provider"?: "builtin" | "anthropic" | "openai";
+                    /** @description Your provider key (anthropic/openai). Forwarded, never stored or logged. */
+                    "X-AI-Key"?: string;
+                    /** @description OpenAI-compatible base URL. Hosted servers accept only known providers. */
+                    "X-AI-Base-URL"?: string;
+                    "X-AI-Model"?: string;
+                };
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Extracted */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ResumeExtract"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                429: components["responses"]["Error"];
+                502: components["responses"]["Error"];
+                503: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/export": {
         parameters: {
             query?: never;
@@ -1253,6 +1461,32 @@ export interface components {
             /** Format: date */
             last_contacted?: string | null;
         };
+        /** @enum {string} */
+        ResumeSource: "pdf" | "docx" | "linkedin_pdf" | "text";
+        ResumeSummary: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            source: components["schemas"]["ResumeSource"];
+            /** Format: date-time */
+            created_at: string;
+        };
+        Resume: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            source: components["schemas"]["ResumeSource"];
+            /** @description Extracted plain text with line breaks; the original file is never stored */
+            text: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ResumeExtract: {
+            /** @description New unverified items; details.resume_id names the resume */
+            created: components["schemas"]["Evidence"][];
+            /** @description Items the AI returned that failed validation or grounding */
+            skipped: number;
+        };
         Export: {
             /** Format: date-time */
             exported_at: string;
@@ -1262,6 +1496,7 @@ export interface components {
             jobs: components["schemas"]["Job"][];
             applications: components["schemas"]["Application"][];
             contacts: components["schemas"]["Contact"][];
+            resumes: components["schemas"]["Resume"][];
         };
     };
     responses: {

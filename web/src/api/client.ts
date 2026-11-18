@@ -10,6 +10,7 @@ export type Job = components["schemas"]["Job"];
 export type Application = components["schemas"]["Application"];
 export type Status = components["schemas"]["Status"];
 export type Contact = components["schemas"]["Contact"];
+export type ResumeSummary = components["schemas"]["ResumeSummary"];
 
 export const STATUSES: Status[] = ["saved", "applied", "interviewing", "offer", "rejected", "withdrawn"];
 export const KINDS: EvidenceKind[] = ["role", "achievement", "project", "skill", "education", "story"];

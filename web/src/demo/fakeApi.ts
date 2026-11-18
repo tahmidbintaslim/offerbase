@@ -15,6 +15,7 @@ let evidence: Evidence[] = [];
 let jobs: Job[] = [];
 let apps: App[] = [];
 let contacts: Contact[] = [];
+let resumes: { id: string; name: string; source: "pdf" | "text"; text: string; created_at: string }[] = [];
 
 function seed() {
   const fact = (kind: Evidence["kind"], title: string, body: string, verified: boolean, d: number): Evidence => ({ id: id(), parent_id: null, kind, title, body, details: {}, source: "manual", verified, created_at: ago(d), updated_at: ago(d) });
@@ -89,6 +90,29 @@ async function handle(method: string, url: URL, body: any): Promise<Response> {
     const requirements = reqs.map(([text, must_have, evidence_ids]) => ({ text, must_have, evidence_ids: [...evidence_ids] }));
     const score = Math.round((100 * requirements.filter((r) => r.evidence_ids.length).length) / requirements.length);
     return json(200, { score, requirements, provider: "builtin", model: "demo (no AI is called in the demo)", summary: "Strong backend and Go fit; mentoring isn't backed by verified evidence yet." });
+  }
+  if (p === "/api/resumes") {
+    if (method === "POST") {
+      // Demo: no file is read; a sample text stands in for whatever was uploaded.
+      const r = { id: id(), name: body.name || "Resume", source: body.upload ? ("pdf" as const) : ("text" as const), created_at: now(),
+        text: body.text || "Ada Lovelace\nSenior Backend Engineer, Northwind (2021 to 2026)\nLed the migration of 12 services from Python to Go with zero downtime.\nMentored four engineers on the payments team.\nSkills: Go, PostgreSQL, Kubernetes" };
+      return resumes.unshift(r), json(201, r);
+    }
+    return json(200, resumes.map(({ text: _t, ...r }) => r));
+  }
+  if (/^\/api\/resumes\/[^/]+\/extract$/.test(p)) {
+    const made = [
+      { kind: "skill" as const, title: "Kubernetes", body: "" },
+      { kind: "achievement" as const, title: "Mentored four engineers on the payments team", body: "" },
+    ].map((e) => ({ id: id(), parent_id: null, details: {}, source: "resume_import" as const, verified: false, created_at: now(), updated_at: now(), ...e }));
+    evidence.unshift(...made);
+    return json(200, { created: made, skipped: 1 });
+  }
+  if (p.startsWith("/api/resumes/")) {
+    const i = resumes.findIndex((r) => r.id === p.split("/").pop());
+    if (i < 0) return notFound();
+    if (method === "DELETE") return resumes.splice(i, 1), json(204);
+    return json(200, resumes[i]);
   }
   if (p === "/api/contacts") {
     if (method === "POST") {
@@ -171,6 +195,10 @@ globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   const req = new Request(input, init);
   const url = new URL(req.url);
   if (!url.pathname.startsWith("/api/")) return realFetch(input, init);
+  if (req.headers.get("Content-Type")?.startsWith("multipart/form-data")) {
+    const file = (await req.formData()).get("file") as File | null;
+    return handle(req.method, url, { name: file?.name.replace(/\.[^.]+$/, "") ?? "Resume", upload: true });
+  }
   const text = await req.text();
   return handle(req.method, url, text ? JSON.parse(text) : undefined);
 };
