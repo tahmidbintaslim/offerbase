@@ -8,6 +8,8 @@ export type Auth = {
   mode: "local" | "clerk";
   /** undefined while the session check is in flight, null when signed out. */
   user: User | null | undefined;
+  /** Why the last hosted sign-in couldn't open an account (shown on the sign-in page). */
+  error?: string;
   /** True after the server rejected our session; cleared on the next sign-in. */
   expired: boolean;
   signIn(email: string, password: string): Promise<void>;
@@ -69,8 +71,8 @@ export function useAuth(): Auth {
 
 /** Route guard: renders child routes only for a signed-in user. */
 export function RequireAuth() {
-  const { user, expired } = useAuth();
+  const { user, expired, error } = useAuth();
   if (user === undefined) return <p className="p-6 text-muted">Loading…</p>;
-  if (user === null) return <Navigate to={expired ? "/sign-in" : "/welcome"} replace />;
+  if (user === null) return <Navigate to={expired || error ? "/sign-in" : "/welcome"} replace />;
   return <Outlet />;
 }

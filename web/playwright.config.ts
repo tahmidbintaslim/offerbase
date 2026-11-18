@@ -5,6 +5,7 @@ const port = 18090;
 // Runs the real Go server (with the freshly built, embedded UI) against E2E_DATABASE_URL.
 export default defineConfig({
   testDir: "e2e",
+  testIgnore: "clerk.spec.ts",
   use: { baseURL: `http://localhost:${port}`, trace: "off" },
   webServer: {
     command: "npm run build && cd .. && go run ./cmd/offerbase",

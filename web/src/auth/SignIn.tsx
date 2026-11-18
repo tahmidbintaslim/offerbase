@@ -9,7 +9,7 @@ import { useAuth } from "./AuthProvider";
 const ClerkSignIn = lazy(() => import("./ClerkAuthProvider").then((m) => ({ default: m.ClerkSignIn })));
 
 export function SignIn({ initialMode = "signin" }: { initialMode?: "signin" | "signup" }) {
-  const { mode: authMode, user, expired, signIn, signUp } = useAuth();
+  const { mode: authMode, user, expired, error: authError, signIn, signUp } = useAuth();
   const navigate = useNavigate();
   const [mode, setMode] = useState(initialMode);
   const [email, setEmail] = useState("");
@@ -23,6 +23,11 @@ export function SignIn({ initialMode = "signin" }: { initialMode?: "signin" | "s
     return (
       <Shell>
         {expired && <p className="mb-4 rounded-xl border border-line bg-sunk px-4 py-2">Your session expired. Please sign in again.</p>}
+        {authError && (
+          <p role="alert" className="mb-4 rounded-xl border border-line bg-sunk px-4 py-2 text-danger">
+            {authError}
+          </p>
+        )}
         <Suspense fallback={<p className="text-muted">Loading sign-in…</p>}>
           <ClerkSignIn signUp={isSignUp} />
         </Suspense>

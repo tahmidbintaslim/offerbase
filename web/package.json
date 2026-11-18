@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "gen:api": "openapi-typescript ../api/openapi.yaml -o src/api/schema.d.ts",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "e2e:clerk": "playwright test -c playwright.clerk.config.ts"
   },
   "dependencies": {
     "@clerk/react": "^6.18.9",

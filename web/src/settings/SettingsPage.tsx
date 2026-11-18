@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Download, LogOut, UserRound } from "lucide-react";
 import { Link } from "react-router";
@@ -9,8 +9,10 @@ import { PageHead } from "../components/Layout";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { Button, buttonClass } from "../ui/Button";
 
+const ClerkUserProfile = lazy(() => import("../auth/ClerkAuthProvider").then((m) => ({ default: m.ClerkUserProfile })));
+
 export function SettingsPage() {
-  const { user, forget, signOut } = useAuth();
+  const { mode, user, forget, signOut } = useAuth();
   const [typed, setTyped] = useState("");
   const email = user?.email ?? "";
   const remove = useMutation({
@@ -49,6 +51,17 @@ export function SettingsPage() {
             <ThemeToggle />
           </div>
         </section>
+        {mode === "clerk" && (
+          <section className="flex flex-col gap-3" aria-labelledby="security">
+            <h2 id="security" className="text-lg font-extrabold">Sign-in and security</h2>
+            <p className="text-muted">Password, two-step verification (authenticator app and backup codes), linked Google account and active devices.</p>
+            <div className="min-w-0">
+              <Suspense fallback={<p className="text-muted">Loading…</p>}>
+                <ClerkUserProfile />
+              </Suspense>
+            </div>
+          </section>
+        )}
         <section className="card flex flex-col gap-3 p-5" aria-labelledby="account">
           <h2 id="account" className="text-lg font-extrabold">Account</h2>
           <p className="break-all text-muted">Signed in as {email}</p>

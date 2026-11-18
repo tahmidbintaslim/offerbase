@@ -112,6 +112,11 @@
 .notes .ProseMirror ul[data-type="taskList"] li[data-checked="true"] > div { @apply text-muted line-through; }
 .notes .ProseMirror p.is-editor-empty:first-child::before { content: attr(data-placeholder); @apply pointer-events-none float-left h-0 text-muted; }
 
+/* Clerk's account panel in Settings: fill our column, and hide Clerk's own "Delete account"
+   (ours also deletes the Offerbase data; Clerk's alone would orphan it). Its elements ignore utility classes. */
+.ob-clerk-profile .cl-rootBox, .ob-clerk-profile .cl-cardBox { width: 100% !important; max-width: none !important; }
+.ob-clerk-profile .cl-profileSection__danger { display: none !important; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

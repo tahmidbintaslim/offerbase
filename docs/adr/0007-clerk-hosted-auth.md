@@ -18,6 +18,14 @@
 - In Clerk mode the CSP is widened for Clerk's hosts, Cloudflare challenges and `style-src 'unsafe-inline'`
   (Clerk's components inject styles). Self-hosted mode keeps the strict CSP.
 
+- Clerk instance settings (2026-11-18): Google and email-code sign-in; two-step verification with an
+  authenticator app and backup codes (optional per user, managed in Settings → Sign-in and security);
+  Clerk Billing off (the template had enabled sample plans). Clerk's own "Delete account" is hidden in the
+  UI because ours deletes Offerbase data too.
+- Live test: `npm run e2e:clerk` signs in a Clerk test user (`e2e+clerk_test@example.com`, code 424242)
+  against the real development instance, saves a job through Bearer-token API calls, opens the security
+  panel and signs out. It needs internet and is not part of the default suite.
+
 ## Consequences
 - No new Go dependency; ~150 lines with tests (`internal/auth/clerk.go`).
 - Account deletion deletes our data; the Clerk identity remains until the user deletes it in Clerk

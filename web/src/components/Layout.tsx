@@ -1,4 +1,5 @@
 import { BadgeCheck, ChartColumnBig, Home, KanbanSquare, LogOut, Settings, UserRound, UsersRound } from "lucide-react";
+import { lazy, Suspense } from "react";
 import { Link, NavLink, Outlet } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
 import { cn } from "../lib/cn";
@@ -16,12 +17,14 @@ const NAV = [
   ["/settings", "Settings", Settings],
 ] as const;
 
+const ClerkUserButton = lazy(() => import("../auth/ClerkAuthProvider").then((m) => ({ default: m.ClerkUserButton })));
+
 // Phones get the five daily destinations; Profile and Settings sit behind the top-bar settings icon.
 const PHONE_NAV = NAV.slice(0, 5);
 
 /** Desktop: sidebar. Phones: top bar plus a bottom tab bar within thumb reach. */
 export function Layout() {
-  const { user, signOut } = useAuth();
+  const { mode, user, signOut } = useAuth();
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
       <a href="#main" className="sr-only-focus">
@@ -49,9 +52,16 @@ export function Layout() {
         </nav>
         <div className="mt-auto flex flex-col gap-3 border-t border-line pt-4">
           <ThemeToggle className="self-start" />
-          <span className="truncate px-1 text-xs text-muted" title={user?.email}>
-            {user?.email}
-          </span>
+          <div className="flex min-w-0 items-center gap-2 px-1">
+            {mode === "clerk" && (
+              <Suspense fallback={null}>
+                <ClerkUserButton />
+              </Suspense>
+            )}
+            <span className="truncate text-xs text-muted" title={user?.email}>
+              {user?.email}
+            </span>
+          </div>
           <Button variant="ghost" className="justify-start" onClick={() => signOut()}>
             <LogOut size={17} aria-hidden="true" />
             Sign out
