@@ -91,6 +91,14 @@ async function handle(method: string, url: URL, body: any): Promise<Response> {
     const score = Math.round((100 * requirements.filter((r) => r.evidence_ids.length).length) / requirements.length);
     return json(200, { score, requirements, provider: "builtin", model: "demo (no AI is called in the demo)", summary: "Strong backend and Go fit; mentoring isn't backed by verified evidence yet." });
   }
+  if (p === "/api/jobs/import") {
+    if (/linkedin|indeed|glassdoor/.test(body.url)) return json(422, { error: "This site doesn't allow automated reading. Open the posting, copy the description and paste it instead." });
+    // Demo: no page is fetched; a sample posting stands in for the link.
+    const host = new URL(body.url).hostname.replace(/^www\./, "").split(".")[0];
+    const j: Job = { id: id(), url: body.url, company: host[0].toUpperCase() + host.slice(1), title: "Senior Platform Engineer", location: "Remote", source: "ats",
+      description: "We're hiring a platform engineer to run our Go services and PostgreSQL at scale.\n\n• Production Go experience\n• Design and own APIs\n• Mentor engineers", salary_min: 160000, salary_max: 190000, salary_currency: "USD", deadline: null, excitement: null, notes: {}, created_at: now(), updated_at: now() };
+    return jobs.unshift(j), json(201, j);
+  }
   if (p === "/api/resumes") {
     if (method === "POST") {
       // Demo: no file is read; a sample text stands in for whatever was uploaded.

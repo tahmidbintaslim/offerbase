@@ -45,6 +45,11 @@ function fake(state: { jobs?: Job[]; apps?: Application[]; evidence?: Evidence[]
       return Object.assign(c, b), [200, c];
     }
     if (path === "/api/account" && method === "DELETE") return (signedIn = false), [204];
+    if (path === "/api/jobs/import") {
+      if (/linkedin/.test(b.url)) return [422, { error: "This site doesn't allow automated reading. Open the posting, copy the description and paste it instead." }];
+      const j = job(String(jobs.length + 1), { title: "Imported Engineer", company: "Globex", url: b.url, description: "From the posting." });
+      return jobs.unshift(j), [201, j];
+    }
     if (path === "/api/jobs" && method === "GET") return [200, jobs];
     if (path === "/api/jobs" && method === "POST") {
       const dup = b.url && jobs.find((j) => j.url === b.url);
@@ -366,5 +371,20 @@ describe("resume", () => {
     fireEvent.click(screen.getByRole("button", { name: "Turn into evidence" }));
     expect(await screen.findByText(/Added 1 item to your evidence as unconfirmed, and left out 2/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Review and confirm them" }).getAttribute("href")).toBe("/evidence");
+  });
+});
+
+describe("job link import", () => {
+  it("imports a pasted link and opens the job; explains refused sites", async () => {
+    const calls = fake({});
+    renderApp("/tracker");
+    fireEvent.click(await screen.findByRole("button", { name: "Add job" }));
+    fireEvent.change(screen.getByLabelText("Paste a job link"), { target: { value: "https://www.linkedin.com/jobs/view/1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Get job details" }));
+    expect(await screen.findByText(/doesn't allow automated reading/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Paste a job link"), { target: { value: "https://boards.greenhouse.io/globex/jobs/1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Get job details" }));
+    expect(await screen.findByRole("heading", { name: "Imported Engineer" })).toBeTruthy();
+    expect(calls.filter((c) => c.path === "/api/jobs/import").map((c) => (c.body as { url: string }).url)).toEqual(["https://www.linkedin.com/jobs/view/1", "https://boards.greenhouse.io/globex/jobs/1"]);
   });
 });

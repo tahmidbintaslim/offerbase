@@ -52,6 +52,9 @@ test("core journey: landing → sign up → evidence → job → notes → move 
 
   await nav(page, "Tracker");
   await page.getByRole("button", { name: "Add job" }).click();
+  await page.getByLabel("Paste a job link").fill("https://www.linkedin.com/jobs/view/123");
+  await page.getByRole("button", { name: "Get job details" }).click();
+  await expect(page.getByRole("alert")).toContainText("doesn't allow automated reading");
   await page.getByLabel("Job title").fill("Backend Engineer " + "x".repeat(150));
   await page.getByLabel("Company").fill("Acme" + "C".repeat(190)); // unbroken strings must not overflow
   await page.getByLabel("Posting link").fill("https://boards.greenhouse.io/acme/jobs/1");

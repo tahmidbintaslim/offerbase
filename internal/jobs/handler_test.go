@@ -203,3 +203,12 @@ func TestJobPatch(t *testing.T) {
 		t.Fatalf("job changed by rejected patches: %+v", fetched)
 	}
 }
+
+func TestCaptureRejectsNonEnglish(t *testing.T) {
+	e := setup(t)
+	w := apitest.Do(t, e.H, "POST", "/api/jobs", map[string]any{"title": "Backend-Entwickler", "company": "Acme",
+		"description": "Wir suchen einen erfahrenen Backend-Entwickler für unser Zahlungsteam. Du entwirfst APIs, betreibst Postgres im großen Maßstab und betreust zwei Entwickler. Du hast fünf Jahre Erfahrung mit Go."}, e.CookA)
+	if w.Code != 422 || !strings.Contains(w.Body.String(), "English only") {
+		t.Fatalf("german job: %d %s", w.Code, w.Body)
+	}
+}
