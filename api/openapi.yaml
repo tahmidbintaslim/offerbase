@@ -337,6 +337,77 @@ paths:
       responses:
         "204": { description: Deleted }
         "404": { $ref: "#/components/responses/Error" }
+  /api/resumes:
+    get:
+      summary: List resumes, newest first (without text; get one resume for its text)
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/ResumeSummary" } } } } }
+    post:
+      summary: Import a resume from a PDF, Word (.docx) or LinkedIn "Save to PDF" file, or from pasted text
+      description: |
+        Only the extracted plain text is stored; the uploaded file is never kept. The file type is detected from
+        its bytes, not the client's content type. Text must be English. A PDF that yields under 200 characters
+        (e.g. a scan) is rejected with 422. A PDF with a linkedin.com/in/ URL and "Experience" and "Top Skills"
+        headings is stored with source linkedin_pdf.
+      security: [{ session: [], csrf: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: "PDF or .docx, at most 5 MB" }
+                name: { type: string, maxLength: 200, description: Defaults to the file name without its extension }
+          application/json:
+            schema:
+              type: object
+              required: [name, text]
+              additionalProperties: false
+              properties:
+                name: { type: string, minLength: 1, maxLength: 200 }
+                text: { type: string, minLength: 1, maxLength: 100000 }
+      responses:
+        "201": { description: Imported, content: { application/json: { schema: { $ref: "#/components/schemas/Resume" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "415": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/resumes/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      summary: Get a resume with its text
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Resume" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Delete a resume (evidence already extracted from it is kept)
+      security: [{ session: [], csrf: [] }]
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/resumes/{id}/extract:
+    parameters:
+      - { $ref: "#/components/parameters/Id" }
+      - { name: X-AI-Provider, in: header, required: false, schema: { type: string, enum: [builtin, anthropic, openai], default: builtin } }
+      - { name: X-AI-Key, in: header, required: false, description: "Your provider key (anthropic/openai). Forwarded, never stored or logged.", schema: { type: string } }
+      - { name: X-AI-Base-URL, in: header, required: false, description: "OpenAI-compatible base URL. Hosted servers accept only known providers.", schema: { type: string } }
+      - { name: X-AI-Model, in: header, required: false, schema: { type: string } }
+    post:
+      summary: Turn the resume into unverified evidence items with AI
+      description: |
+        Sends the resume text to the chosen AI provider (built-in calls count against the daily cap). The server keeps
+        only items with a valid kind and size whose title shares enough words with the resume and whose numbers all
+        appear in it (at most 60), and creates them with source resume_import and verified=false for the user to confirm.
+      security: [{ session: [], csrf: [] }]
+      responses:
+        "200": { description: Extracted, content: { application/json: { schema: { $ref: "#/components/schemas/ResumeExtract" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
   /api/export:
     get:
       summary: Download all of the user's data as JSON
@@ -506,9 +577,33 @@ components:
         link: { type: string, description: "An http(s) URL, or empty" }
         notes: { type: string, maxLength: 10000 }
         last_contacted: { type: [string, "null"], format: date }
+    ResumeSource: { type: string, enum: [pdf, docx, linkedin_pdf, text] }
+    ResumeSummary:
+      type: object
+      required: [id, name, source, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        source: { $ref: "#/components/schemas/ResumeSource" }
+        created_at: { type: string, format: date-time }
+    Resume:
+      type: object
+      required: [id, name, source, text, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        source: { $ref: "#/components/schemas/ResumeSource" }
+        text: { type: string, description: "Extracted plain text with line breaks; the original file is never stored" }
+        created_at: { type: string, format: date-time }
+    ResumeExtract:
+      type: object
+      required: [created, skipped]
+      properties:
+        created: { type: array, items: { $ref: "#/components/schemas/Evidence" }, description: "New unverified items; details.resume_id names the resume" }
+        skipped: { type: integer, description: Items the AI returned that failed validation or grounding }
     Export:
       type: object
-      required: [exported_at, user, profile, evidence, jobs, applications, contacts]
+      required: [exported_at, user, profile, evidence, jobs, applications, contacts, resumes]
       properties:
         exported_at: { type: string, format: date-time }
         user: { $ref: "#/components/schemas/User" }
@@ -517,3 +612,4 @@ components:
         jobs: { type: array, items: { $ref: "#/components/schemas/Job" } }
         applications: { type: array, items: { $ref: "#/components/schemas/Application" } }
         contacts: { type: array, items: { $ref: "#/components/schemas/Contact" } }
+        resumes: { type: array, items: { $ref: "#/components/schemas/Resume" } }

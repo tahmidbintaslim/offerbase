@@ -14,6 +14,9 @@ const (
 	KindRateLimited
 	KindUpstream    // a third-party service failed (HTTP 502)
 	KindUnavailable // a feature is not configured on this server (HTTP 503)
+	KindTooLarge    // HTTP 413
+	KindUnsupported // unsupported media type (HTTP 415)
+	KindUnreadable  // well-formed request whose content can't be used (HTTP 422)
 )
 
 // Error is a client-facing error: Msg is safe to show to the caller.
