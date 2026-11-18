@@ -513,6 +513,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import a job from a posting URL (same URL again returns the existing job with 200)
+         * @description One fetch of the public page the user pasted (or the ATS's public JSON API for Greenhouse, Lever and
+         *     Ashby links), with an SSRF guard, a 15 s timeout, a 3 MB limit and the User-Agent
+         *     "OfferbaseBot/0.1 (+https://offerbase.tahmid.space/bot; fetches a single job page a user asked for)".
+         *     Fields come from the ATS API, schema.org JobPosting JSON-LD, or the page title and readable text.
+         *     Sites whose terms forbid automated reading (LinkedIn, Indeed, Glassdoor, ...) are not fetched (422).
+         *     Postings that are not in English are rejected (422).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uri
+                         * @description http(s) link to a job posting, ports 80/443 only
+                         */
+                        url: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Already saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Job"];
+                    };
+                };
+                /** @description Imported */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Job"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+                502: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jobs/{id}/match": {
         parameters: {
             query?: never;

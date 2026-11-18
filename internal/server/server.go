@@ -13,6 +13,7 @@ import (
 	"github.com/offerbase/offerbase/internal/contacts"
 	"github.com/offerbase/offerbase/internal/evidence"
 	"github.com/offerbase/offerbase/internal/httpx"
+	"github.com/offerbase/offerbase/internal/jobimport"
 	"github.com/offerbase/offerbase/internal/jobs"
 	"github.com/offerbase/offerbase/internal/profile"
 	"github.com/offerbase/offerbase/internal/resumes"
@@ -55,6 +56,7 @@ func New(cfg Config) (http.Handler, []string, error) {
 	(&profile.Handler{Svc: profileSvc}).Register(r, authH.Require)
 	(&evidence.Handler{Svc: evidenceSvc}).Register(r, authH.Require)
 	(&jobs.Handler{Svc: jobsSvc}).Register(r, authH.Require)
+	(&jobimport.Handler{Imp: &jobimport.Importer{Jobs: jobsSvc}}).Register(r, authH.Require)
 	(&applications.Handler{Svc: appsSvc}).Register(r, authH.Require)
 	(&contacts.Handler{Svc: contactsSvc}).Register(r, authH.Require)
 	aiSvc := &ai.Service{Pool: cfg.Pool, Jobs: jobsSvc, Evidence: evidenceSvc, Cfg: cfg.AI}

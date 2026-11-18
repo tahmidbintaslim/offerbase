@@ -25,7 +25,7 @@ const (
 
 var (
 	errUnsupported = apperr.New(apperr.KindUnsupported, "Upload a PDF or Word (.docx) file")
-	errScan        = apperr.New(apperr.KindUnreadable, "We couldn't read text from this PDF (it may be a scan). Paste the text instead.")
+	errScan        = apperr.New(apperr.KindUnprocessable, "We couldn't read text from this PDF (it may be a scan). Paste the text instead.")
 )
 
 // fileText sniffs data by magic bytes (never the client's content type) and returns its text and source.
@@ -110,18 +110,18 @@ func docxText(data []byte) (string, error) {
 	if doc == nil {
 		return "", errUnsupported // a zip, but not a Word document
 	}
-	tooBig := apperr.New(apperr.KindUnreadable, "This Word file is too large to read")
+	tooBig := apperr.New(apperr.KindUnprocessable, "This Word file is too large to read")
 	if doc.UncompressedSize64 > maxDocXMLBytes {
 		return "", tooBig
 	}
 	rc, err := doc.Open()
 	if err != nil {
-		return "", apperr.New(apperr.KindUnreadable, "We couldn't read this Word file")
+		return "", apperr.New(apperr.KindUnprocessable, "We couldn't read this Word file")
 	}
 	defer rc.Close()
 	raw, err := io.ReadAll(io.LimitReader(rc, maxDocXMLBytes+1)) // the declared size can lie
 	if err != nil {
-		return "", apperr.New(apperr.KindUnreadable, "We couldn't read this Word file")
+		return "", apperr.New(apperr.KindUnprocessable, "We couldn't read this Word file")
 	}
 	if len(raw) > maxDocXMLBytes {
 		return "", tooBig
@@ -135,7 +135,7 @@ func docxText(data []byte) (string, error) {
 			break
 		}
 		if err != nil {
-			return "", apperr.New(apperr.KindUnreadable, "We couldn't read this Word file")
+			return "", apperr.New(apperr.KindUnprocessable, "We couldn't read this Word file")
 		}
 		switch t := tok.(type) {
 		case xml.StartElement:

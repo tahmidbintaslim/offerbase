@@ -53,7 +53,7 @@ func (s *Service) Upload(ctx context.Context, ownerID, name string, data []byte)
 		return Resume{}, err
 	}
 	if text == "" {
-		return Resume{}, apperr.New(apperr.KindUnreadable, "We couldn't find any text in this file. Paste the text instead.")
+		return Resume{}, apperr.New(apperr.KindUnprocessable, "We couldn't find any text in this file. Paste the text instead.")
 	}
 	return s.store(ctx, ownerID, name, source, text)
 }
@@ -76,7 +76,7 @@ func (s *Service) store(ctx context.Context, ownerID, name, source, text string)
 		return Resume{}, tooLong()
 	}
 	if !lang.IsEnglish(text) {
-		return Resume{}, apperr.New(apperr.KindUnreadable, lang.Message)
+		return Resume{}, apperr.New(apperr.KindUnprocessable, lang.Message)
 	}
 	return scan(s.Pool.QueryRow(ctx, `insert into resumes(owner_id, name, source, text) values($1,$2,$3,$4)
 		returning id, name, source, text, created_at`, ownerID, name, source, text))
