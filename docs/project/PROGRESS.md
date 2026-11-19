@@ -1,7 +1,7 @@
 # Progress
 
 **Current milestone:** Plan v2 approved. Phase 0 (design) and the Phase 1 web UI are built on branch `redesign-v2`; Phase 1 hosting/sign-in next.
-**Last updated:** 2026-11-18
+**Last updated:** 2026-11-19
 
 ## Done
 - Claude Code setup package: CLAUDE.md, scoped rules, 10 skills, 10 subagents, hooks, permissions, `.mcp.json`, prompts.
@@ -39,17 +39,27 @@
 - Auth hardening (2026-11-18): two-step verification (authenticator app + backup codes) on in Clerk; Settings → Sign-in and security panel; sidebar user menu; Clerk Billing turned off. Real Clerk sign-in tested end to end (`npm run e2e:clerk`, test user `e2e+clerk_test@example.com`). Fixed a sign-in redirect race and a blank page on sign-out.
 - AI (ADR-0008): free built-in AI on Cloudflare Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`, 20 calls/user/day) and bring-your-own key for everyone (Anthropic or OpenAI-compatible; key kept in the browser). First feature: match check on the job page; the model maps requirements to verified evidence, the server drops anything else and computes the score. Live Workers AI call verified on the owner's Cloudflare account.
 
+- Job URL → tailored resume pipeline (docs/strategy/02-JOB-URL-PIPELINE.md), all tested end to end:
+  - Paste a job link: Greenhouse/Lever/Ashby public APIs, schema.org JSON-LD, readable-text fallback; SSRF guard; LinkedIn/Indeed/Glassdoor refused (paste instead). Live-verified on real postings.
+  - English only (internal/lang) for jobs, resumes and imports.
+  - Resume import: PDF, Word, LinkedIn PDF, pasted text (text stored, never the file) → AI extracts unconfirmed evidence, ungrounded items dropped.
+  - Writing check (AI): grammar, verbs, tense, quantify; suggestions must quote the resume and may not invent numbers.
+  - ATS score (rules, no AI): keywords, sections, contact, dates, length, bullets; every lost point has a fix.
+  - Tailoring (AI): built only from verified evidence, every bullet cites its source; invented employers/numbers/skills dropped; edit; export ATS-safe PDF and Word.
+- Speed: pages load on demand (first load ~280 → ~130 KB gzipped).
+- Hosting prep: Vercel project `offerbase-app` with Neon (pooled), Clerk, Workers AI token (run-only) env vars; Go function `api/index.go` + static SPA (`vercel.json`). Password sign-up/login disabled when Clerk is on.
+
 ## In progress
 - (none — M1 final review done; 3 Important findings fixed, 12 minors deferred and listed in the PR)
 
 ## Next
-0. Create a Workers AI API token (Cloudflare dashboard → API tokens, "Workers AI" read/edit) and set `OFFERBASE_CF_ACCOUNT_ID` + `OFFERBASE_CF_AI_TOKEN` on the host. Until then the free AI shows "not set up" and BYO keys still work.
 0. Host the API (Railway or similar) with `DATABASE_URL` (Neon) and `OFFERBASE_CLERK_PUBLISHABLE_KEY`; then a Clerk production instance on offerbase.tahmid.space (needs DNS records). Both need the GitHub repo.
 1. Owner: create GitHub repo (`offerbase/offerbase`) → push `main` + `m1-backend`, open PR, enable branch protection + DCO app.
 3. User interviews (`docs/product/user-research-plan.md`) → PRD v1.
 4. M2: AI gateway, embeddings/RAG, grounding validator, MCP write tools + Claude plugin, browser extension.
 
 ## Blockers / awaiting owner
+- Create the empty private GitHub repo `tahmidbintaslim/offerbase` (this session can't create repos) → then push, connect Vercel and deploy `offerbase-app`.
 - GitHub repo not created yet (needed to push and run CI on GitHub).
 
 ## Decisions
