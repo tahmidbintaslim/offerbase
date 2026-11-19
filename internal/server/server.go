@@ -69,6 +69,10 @@ func New(cfg Config) (http.Handler, []string, error) {
 	})
 	if cfg.Web != nil {
 		r.Mux.Handle("/", webui.Handler(cfg.Web, csp))
+	} else { // API-only (e.g. the Vercel function): unknown paths still get a JSON 404
+		r.Mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
+			httpx.JSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
+		})
 	}
 	return httpx.RequireClientHeader(r.Mux), r.Patterns, nil
 }

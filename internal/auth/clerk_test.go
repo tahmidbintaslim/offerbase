@@ -126,7 +126,9 @@ func TestClerkBearerProvisionsUser(t *testing.T) {
 		t.Fatalf("second sign-in made a new user: %s vs %s", second.ID, first.ID)
 	}
 	// An email owned by a local password account is never linked to a Clerk identity.
-	apitest.Do(t, mux, "POST", "/api/auth/signup", creds{"local@x.com", "twelve-chars-ok"}, nil)
+	if _, err := svc.Signup(context.Background(), "local@x.com", "twelve-chars-ok"); err != nil {
+		t.Fatal(err)
+	}
 	if w := me(f.token(t, "k1", f.claims("user_2", "local@x.com"), f.key)); w.Code != 409 {
 		t.Fatalf("email takeover: %d %s", w.Code, w.Body)
 	}
@@ -136,9 +138,12 @@ func TestClerkBearerProvisionsUser(t *testing.T) {
 	if w := me("forged"); w.Code != 401 {
 		t.Fatalf("bad token: %d", w.Code)
 	}
-	// Clerk-only accounts have no password, so password login must fail cleanly.
-	if w := apitest.Do(t, mux, "POST", "/api/auth/login", creds{"new@x.com", "twelve-chars-ok"}, nil); w.Code != 401 {
-		t.Fatalf("password login to clerk account: %d", w.Code)
+	// Hosted mode refuses the local password endpoints entirely.
+	for _, p := range []string{"/api/auth/signup", "/api/auth/login"} {
+		if w := apitest.Do(t, mux, "POST", p, creds{"new@x.com", "twelve-chars-ok"}, nil); w.Code != 403 ||
+			!strings.Contains(w.Body.String(), "Use the hosted sign-in") {
+			t.Fatalf("%s in hosted mode: %d %s", p, w.Code, w.Body)
+		}
 	}
 	if w := apitest.Do(t, mux, "GET", "/api/config", nil, nil); !strings.Contains(w.Body.String(), "pk_test_x") {
 		t.Fatalf("config: %s", w.Body)

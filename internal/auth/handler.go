@@ -33,7 +33,20 @@ func (h *Handler) Register(r *httpx.Router) {
 	r.Handle("GET /api/config", http.HandlerFunc(h.config))
 }
 
+// hostedOnly refuses local password endpoints when Clerk is configured, so nobody can create
+// or use a password account on a hosted server.
+func (h *Handler) hostedOnly(w http.ResponseWriter, r *http.Request) bool {
+	if h.Clerk == nil {
+		return false
+	}
+	httpx.Fail(w, r, apperr.New(apperr.KindForbidden, "Use the hosted sign-in"))
+	return true
+}
+
 func (h *Handler) signup(w http.ResponseWriter, r *http.Request) {
+	if h.hostedOnly(w, r) {
+		return
+	}
 	var c credentials
 	if err := httpx.Decode(w, r, &c); err != nil {
 		httpx.Fail(w, r, err)
@@ -48,6 +61,9 @@ func (h *Handler) signup(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
+	if h.hostedOnly(w, r) {
+		return
+	}
 	var c credentials
 	if err := httpx.Decode(w, r, &c); err != nil {
 		httpx.Fail(w, r, err)
