@@ -324,8 +324,9 @@ describe("AI match", () => {
     saveAiSettings({ provider: "builtin", key: "", baseUrl: "https://api.openai.com/v1", model: "" });
     const calls = fake({ jobs: [job("1", { description: "We need Go." })], evidence: [ev("e1", "Led Go migration", true)] });
     renderApp("/jobs/1");
-    expect(await screen.findByText(/to Offerbase free AI/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Check my match" }));
+    const card = within(await screen.findByRole("region", { name: "Your match" }));
+    expect(await card.findByText(/to Offerbase free AI/)).toBeTruthy();
+    fireEvent.click(card.getByRole("button", { name: "Check my match" }));
     expect(await screen.findByText("50%")).toBeTruthy();
     expect(screen.getByText("From: Led Go migration")).toBeTruthy();
     expect(screen.getByText(/No verified evidence yet/)).toBeTruthy();
@@ -337,13 +338,13 @@ describe("AI match", () => {
     saveAiSettings({ provider: "builtin", key: "", baseUrl: "https://api.openai.com/v1", model: "" });
     fake({ jobs: [job("1", { description: "We need Go." })], evidence: [ev("e1", "Unconfirmed", false)] });
     const view = renderApp("/jobs/1");
-    expect(await screen.findByRole("link", { name: "Verify some evidence" })).toBeTruthy();
+    expect(await within(await screen.findByRole("region", { name: "Your match" })).findByRole("link", { name: "Verify some evidence" })).toBeTruthy();
     view.unmount();
 
     saveAiSettings({ provider: "anthropic", key: "", baseUrl: "https://api.openai.com/v1", model: "" });
     fake({ jobs: [job("1", { description: "We need Go." })], evidence: [ev("e1", "Led Go migration", true)] });
     renderApp("/jobs/1");
-    expect(await screen.findByText(/Add your API key in/)).toBeTruthy();
+    expect(await within(await screen.findByRole("region", { name: "Your match" })).findByText(/Add your API key in/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Check my match" })).toBeNull();
   });
 

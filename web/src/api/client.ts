@@ -11,6 +11,8 @@ export type Application = components["schemas"]["Application"];
 export type Status = components["schemas"]["Status"];
 export type Contact = components["schemas"]["Contact"];
 export type ResumeSummary = components["schemas"]["ResumeSummary"];
+export type Tailored = components["schemas"]["Tailored"];
+export type TailoredContent = components["schemas"]["TailoredContent"];
 
 export const STATUSES: Status[] = ["saved", "applied", "interviewing", "offer", "rejected", "withdrawn"];
 export const KINDS: EvidenceKind[] = ["role", "achievement", "project", "skill", "education", "story"];

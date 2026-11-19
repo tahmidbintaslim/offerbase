@@ -15,6 +15,7 @@ let evidence: Evidence[] = [];
 let jobs: Job[] = [];
 let apps: App[] = [];
 let contacts: Contact[] = [];
+const tailored: { id: string; job_id: string; provider: "builtin"; model: string; dropped: number; created_at: string; updated_at: string; content: unknown }[] = [];
 let resumes: { id: string; name: string; source: "pdf" | "text"; text: string; created_at: string }[] = [];
 
 function seed() {
@@ -113,6 +114,23 @@ async function handle(method: string, url: URL, body: any): Promise<Response> {
       { kind: "verb", original: "Mentored four engineers on the payments team.", suggestion: "Coached four engineers on the payments team through their first on-call rotations.", reason: "A more specific verb shows what you actually did." },
       { kind: "quantify", original: "Skills: Go, PostgreSQL, Kubernetes", suggestion: "Add how long you've used each, if it helps.", reason: "Years of use help recruiters compare quickly." },
     ] });
+  }
+  if (/^\/api\/jobs\/[^/]+\/tailored$/.test(p)) return json(200, tailored.filter((t) => t.job_id === p.split("/")[3]));
+  if (/^\/api\/jobs\/[^/]+\/tailor$/.test(p)) {
+    // Demo: a fixed draft from the verified sample evidence (no AI is called).
+    const ver = evidence.filter((e) => e.verified);
+    const role = ver.find((e) => e.kind === "role");
+    const t = { id: id(), job_id: p.split("/")[3], provider: "builtin" as const, model: "demo (no AI is called in the demo)", dropped: 1, created_at: now(), updated_at: now(),
+      content: { summary: "Backend engineer who likes boring, reliable systems.", skills: ["PostgreSQL"], education: [],
+        experience: [{ role: role ? { id: role.id, title: role.title } : null, bullets: ver.filter((e) => e.kind !== "role").map((e) => ({ text: e.title, evidence_ids: [e.id] })) }] } };
+    return tailored.unshift(t), json(201, t);
+  }
+  if (/^\/api\/tailored\/[^/]+\/export$/.test(p)) return json(400, { error: "Downloads need a real account. Sign up to export PDF and Word." });
+  if (p.startsWith("/api/tailored/")) {
+    const t = tailored.find((x) => x.id === p.split("/").pop());
+    if (!t) return notFound();
+    if (method === "PUT") Object.assign(t, { content: body.content, updated_at: now() });
+    return json(200, t);
   }
   if (/^\/api\/jobs\/[^/]+\/ats$/.test(p)) {
     // Demo: a fixed sample result (the real score is computed by rules on the server).
