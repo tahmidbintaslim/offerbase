@@ -15,6 +15,8 @@ let evidence: Evidence[] = [];
 let jobs: Job[] = [];
 let apps: App[] = [];
 let contacts: Contact[] = [];
+const tailored: { id: string; job_id: string; provider: "builtin"; model: string; dropped: number; created_at: string; updated_at: string; content: unknown }[] = [];
+let resumes: { id: string; name: string; source: "pdf" | "text"; text: string; created_at: string }[] = [];
 
 function seed() {
   const fact = (kind: Evidence["kind"], title: string, body: string, verified: boolean, d: number): Evidence => ({ id: id(), parent_id: null, kind, title, body, details: {}, source: "manual", verified, created_at: ago(d), updated_at: ago(d) });
@@ -89,6 +91,71 @@ async function handle(method: string, url: URL, body: any): Promise<Response> {
     const requirements = reqs.map(([text, must_have, evidence_ids]) => ({ text, must_have, evidence_ids: [...evidence_ids] }));
     const score = Math.round((100 * requirements.filter((r) => r.evidence_ids.length).length) / requirements.length);
     return json(200, { score, requirements, provider: "builtin", model: "demo (no AI is called in the demo)", summary: "Strong backend and Go fit; mentoring isn't backed by verified evidence yet." });
+  }
+  if (p === "/api/jobs/import") {
+    if (/linkedin|indeed|glassdoor/.test(body.url)) return json(422, { error: "This site doesn't allow automated reading. Open the posting, copy the description and paste it instead." });
+    // Demo: no page is fetched; a sample posting stands in for the link.
+    const host = new URL(body.url).hostname.replace(/^www\./, "").split(".")[0];
+    const j: Job = { id: id(), url: body.url, company: host[0].toUpperCase() + host.slice(1), title: "Senior Platform Engineer", location: "Remote", source: "ats",
+      description: "We're hiring a platform engineer to run our Go services and PostgreSQL at scale.\n\n• Production Go experience\n• Design and own APIs\n• Mentor engineers", salary_min: 160000, salary_max: 190000, salary_currency: "USD", deadline: null, excitement: null, notes: {}, created_at: now(), updated_at: now() };
+    return jobs.unshift(j), json(201, j);
+  }
+  if (p === "/api/resumes") {
+    if (method === "POST") {
+      // Demo: no file is read; a sample text stands in for whatever was uploaded.
+      const r = { id: id(), name: body.name || "Resume", source: body.upload ? ("pdf" as const) : ("text" as const), created_at: now(),
+        text: body.text || "Ada Lovelace\nSenior Backend Engineer, Northwind (2021 to 2026)\nLed the migration of 12 services from Python to Go with zero downtime.\nMentored four engineers on the payments team.\nSkills: Go, PostgreSQL, Kubernetes" };
+      return resumes.unshift(r), json(201, r);
+    }
+    return json(200, resumes.map(({ text: _t, ...r }) => r));
+  }
+  if (/^\/api\/resumes\/[^/]+\/check$/.test(p)) {
+    return json(200, { checked_lines: 5, suggestions: [
+      { kind: "verb", original: "Mentored four engineers on the payments team.", suggestion: "Coached four engineers on the payments team through their first on-call rotations.", reason: "A more specific verb shows what you actually did." },
+      { kind: "quantify", original: "Skills: Go, PostgreSQL, Kubernetes", suggestion: "Add how long you've used each, if it helps.", reason: "Years of use help recruiters compare quickly." },
+    ] });
+  }
+  if (/^\/api\/jobs\/[^/]+\/tailored$/.test(p)) return json(200, tailored.filter((t) => t.job_id === p.split("/")[3]));
+  if (/^\/api\/jobs\/[^/]+\/tailor$/.test(p)) {
+    // Demo: a fixed draft from the verified sample evidence (no AI is called).
+    const ver = evidence.filter((e) => e.verified);
+    const role = ver.find((e) => e.kind === "role");
+    const t = { id: id(), job_id: p.split("/")[3], provider: "builtin" as const, model: "demo (no AI is called in the demo)", dropped: 1, created_at: now(), updated_at: now(),
+      content: { summary: "Backend engineer who likes boring, reliable systems.", skills: ["PostgreSQL"], education: [],
+        experience: [{ role: role ? { id: role.id, title: role.title } : null, bullets: ver.filter((e) => e.kind !== "role").map((e) => ({ text: e.title, evidence_ids: [e.id] })) }] } };
+    return tailored.unshift(t), json(201, t);
+  }
+  if (/^\/api\/tailored\/[^/]+\/export$/.test(p)) return json(400, { error: "Downloads need a real account. Sign up to export PDF and Word." });
+  if (p.startsWith("/api/tailored/")) {
+    const t = tailored.find((x) => x.id === p.split("/").pop());
+    if (!t) return notFound();
+    if (method === "PUT") Object.assign(t, { content: body.content, updated_at: now() });
+    return json(200, t);
+  }
+  if (/^\/api\/jobs\/[^/]+\/ats$/.test(p)) {
+    // Demo: a fixed sample result (the real score is computed by rules on the server).
+    return json(200, { score: 72, keywords: { matched: ["go", "postgresql", "apis"], missing: ["kubernetes", "mentoring"] }, checks: [
+      { id: "keywords", label: "Keywords from the posting", passed: false, points: 27, max_points: 45, detail: "3 of 5 key terms found.", fix: "Where it's true for you, use the posting's wording for: kubernetes, mentoring." },
+      { id: "sections", label: "Standard sections", passed: true, points: 15, max_points: 15, detail: "Experience, education and skills found.", fix: "" },
+      { id: "contact", label: "Contact details", passed: true, points: 10, max_points: 10, detail: "Email and a profile link found.", fix: "" },
+      { id: "dates", label: "Readable dates", passed: true, points: 10, max_points: 10, detail: "2 date ranges found.", fix: "" },
+      { id: "length", label: "Length", passed: false, points: 5, max_points: 10, detail: "180 words.", fix: "Aim for 350–1100 words." },
+      { id: "bullets", label: "Strong bullets", passed: false, points: 5, max_points: 10, detail: "1 of 2 lines start with an action verb and include a number.", fix: "Start bullets with what you did and add a result." },
+    ] });
+  }
+  if (/^\/api\/resumes\/[^/]+\/extract$/.test(p)) {
+    const made = [
+      { kind: "skill" as const, title: "Kubernetes", body: "" },
+      { kind: "achievement" as const, title: "Mentored four engineers on the payments team", body: "" },
+    ].map((e) => ({ id: id(), parent_id: null, details: {}, source: "resume_import" as const, verified: false, created_at: now(), updated_at: now(), ...e }));
+    evidence.unshift(...made);
+    return json(200, { created: made, skipped: 1 });
+  }
+  if (p.startsWith("/api/resumes/")) {
+    const i = resumes.findIndex((r) => r.id === p.split("/").pop());
+    if (i < 0) return notFound();
+    if (method === "DELETE") return resumes.splice(i, 1), json(204);
+    return json(200, resumes[i]);
   }
   if (p === "/api/contacts") {
     if (method === "POST") {
@@ -171,6 +238,10 @@ globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   const req = new Request(input, init);
   const url = new URL(req.url);
   if (!url.pathname.startsWith("/api/")) return realFetch(input, init);
+  if (req.headers.get("Content-Type")?.startsWith("multipart/form-data")) {
+    const file = (await req.formData()).get("file") as File | null;
+    return handle(req.method, url, { name: file?.name.replace(/\.[^.]+$/, "") ?? "Resume", upload: true });
+  }
   const text = await req.text();
   return handle(req.method, url, text ? JSON.parse(text) : undefined);
 };

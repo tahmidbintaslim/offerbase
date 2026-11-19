@@ -27,7 +27,7 @@ func TestMCPToolsAreScopedAndReadOnly(t *testing.T) {
 	svcs := mcpserver.Services{Profile: &profile.Service{Pool: pool}, Evidence: &evidence.Service{Pool: pool},
 		Jobs: js, Applications: &applications.Service{Pool: pool, Jobs: js}}
 
-	aJob, _, err := js.Capture(ctx, a.ID, jobs.Job{Company: "Acme", Title: "Eng", Description: strings.Repeat("x", 2000),
+	aJob, _, err := js.Capture(ctx, a.ID, jobs.Job{Company: "Acme", Title: "Eng", Description: strings.Repeat("Build reliable APIs with the team. ", 60),
 		Notes: map[string]any{"type": "doc"}})
 	if err != nil {
 		t.Fatal(err)
@@ -87,7 +87,7 @@ func TestMCPToolsAreScopedAndReadOnly(t *testing.T) {
 	}
 	var full jobs.Job
 	structured(call("get_job", map[string]any{"id": aJob.ID}), &full)
-	if len(full.Description) != 2000 || full.Notes["type"] != "doc" {
+	if len(full.Description) != 2100 || full.Notes["type"] != "doc" {
 		t.Fatalf("get_job description length %d, notes %v", len(full.Description), full.Notes)
 	}
 	if res := call("get_job", map[string]any{"id": bJob.ID}); !res.IsError {

@@ -118,7 +118,8 @@ var systemPrompt = `You compare a job description with a candidate's verified ev
 Respond with JSON only, no prose and no code fences, matching this JSON schema:
 ` + string(matchSchema)
 
-func (s *Service) provider(c Choice) (Provider, string, error) {
+// Provider returns the provider and model for the caller's choice. Callers using "builtin" must also call Count.
+func (s *Service) Provider(c Choice) (Provider, string, error) {
 	switch c.Provider {
 	case "builtin":
 		if !s.Cfg.builtinAvailable() {
@@ -153,7 +154,7 @@ func or(v, def string) string {
 
 // Match sends the owner's job and verified evidence to the chosen provider and grounds the answer.
 func (s *Service) Match(ctx context.Context, ownerID, jobID string, c Choice) (Match, error) {
-	p, model, err := s.provider(c)
+	p, model, err := s.Provider(c)
 	if err != nil {
 		return Match{}, err
 	}
@@ -173,7 +174,7 @@ func (s *Service) Match(ctx context.Context, ownerID, jobID string, c Choice) (M
 	}
 	ev = ev[:min(len(ev), maxEvidenceItems)]
 	if c.Provider == "builtin" {
-		if err := s.count(ctx, ownerID); err != nil {
+		if err := s.Count(ctx, ownerID); err != nil {
 			return Match{}, err
 		}
 	}
@@ -195,8 +196,8 @@ func (s *Service) Match(ctx context.Context, ownerID, jobID string, c Choice) (M
 
 const today = "(now() at time zone 'utc')::date"
 
-// count records one built-in call for today, or fails when the daily limit is reached.
-func (s *Service) count(ctx context.Context, ownerID string) error {
+// Count records one built-in call for today, or fails when the daily limit is reached.
+func (s *Service) Count(ctx context.Context, ownerID string) error {
 	limited := apperr.New(apperr.KindRateLimited, "Daily free AI limit reached; try tomorrow or use your own key")
 	if s.Cfg.DailyLimit < 1 {
 		return limited
@@ -245,13 +246,7 @@ func userPrompt(j jobs.Job, ev []evidence.Item) string {
 // ground parses the model answer and keeps only what the server can vouch for: evidence IDs from
 // allowed (the owner's verified items that were sent), sane requirement texts, and a server-side score.
 func ground(text string, allowed map[string]bool) (Match, error) {
-	text = strings.TrimSpace(text)
-	if strings.HasPrefix(text, "```") {
-		if i := strings.IndexByte(text, '\n'); i >= 0 {
-			text = text[i+1:]
-		}
-		text = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(text), "```"))
-	}
+	text = Unfence(text)
 	var raw struct {
 		Summary      string `json:"summary"`
 		Requirements []struct {
@@ -290,4 +285,16 @@ func ground(text string, allowed map[string]bool) (Match, error) {
 		m.Score = int(math.Round(100 * float64(matched) / float64(n)))
 	}
 	return m, nil
+}
+
+// Unfence trims a model answer and strips a surrounding ``` code fence, which some models add despite the prompt.
+func Unfence(text string) string {
+	text = strings.TrimSpace(text)
+	if strings.HasPrefix(text, "```") {
+		if i := strings.IndexByte(text, '\n'); i >= 0 {
+			text = text[i+1:]
+		}
+		text = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(text), "```"))
+	}
+	return text
 }

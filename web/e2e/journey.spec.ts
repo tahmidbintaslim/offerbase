@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { startFakeAi } from "./fakeAi";
 
 /** Fails if the page is wider than the viewport (horizontal scrolling). */
 async function noOverflow(page: Page, where: string) {
@@ -14,7 +15,7 @@ const nav = (page: Page, name: string) => page.getByRole("navigation", { name: "
 
 test("core journey: landing → sign up → evidence → job → notes → move → export → delete", async ({ page }) => {
   const problems: string[] = [];
-  page.on("console", (m) => m.type() === "error" && !/status of (401|503)/.test(m.text()) && !m.text().includes("401") && problems.push(m.text().slice(0, 200)));
+  page.on("console", (m) => m.type() === "error" && !/status of (401|422|503)/.test(m.text()) && !m.text().includes("401") && problems.push(m.text().slice(0, 200)));
   page.on("pageerror", (e) => problems.push(e.message));
   const email = `e2e-${Date.now()}@example.com`;
 
@@ -52,6 +53,9 @@ test("core journey: landing → sign up → evidence → job → notes → move 
 
   await nav(page, "Tracker");
   await page.getByRole("button", { name: "Add job" }).click();
+  await page.getByLabel("Paste a job link").fill("https://www.linkedin.com/jobs/view/123");
+  await page.getByRole("button", { name: "Get job details" }).click();
+  await expect(page.getByRole("alert")).toContainText("doesn't allow automated reading");
   await page.getByLabel("Job title").fill("Backend Engineer " + "x".repeat(150));
   await page.getByLabel("Company").fill("Acme" + "C".repeat(190)); // unbroken strings must not overflow
   await page.getByLabel("Posting link").fill("https://boards.greenhouse.io/acme/jobs/1");
@@ -83,7 +87,7 @@ test("core journey: landing → sign up → evidence → job → notes → move 
   await expect(page.getByText("Ask about on-call rotation")).toBeVisible();
   await expect(page.getByLabel("Stage", { exact: true })).toHaveValue("applied");
   // AI match: the disclosure names the provider; this server has no Cloudflare token, so the API explains.
-  await expect(page.getByText(/to Offerbase free AI/)).toBeVisible();
+  await expect(page.getByText(/to Offerbase free AI/).first()).toBeVisible();
   await page.getByRole("button", { name: "Check my match" }).click();
   await expect(page.getByRole("alert").filter({ hasText: /isn't set up on this server/ })).toBeVisible();
 
@@ -91,6 +95,60 @@ test("core journey: landing → sign up → evidence → job → notes → move 
   await page.getByRole("tab", { name: "Table" }).click();
   await expect(page.getByRole("cell", { name: "USD 150k+" })).toBeVisible();
   await noOverflow(page, "tracker table");
+
+  // Resume: a real Word upload through multipart, then the English-only rule on pasted text.
+  await nav(page, "Resume");
+  await page.getByLabel("Choose resume file").setInputFiles(new URL("./fixtures/resume.docx", import.meta.url).pathname);
+  await expect(page.getByRole("heading", { name: "resume", exact: true })).toBeVisible();
+  await expect(page.getByText(/Word · added/)).toBeVisible();
+  await page.getByText("Show the text we read").click();
+  await expect(page.getByText(/Cut the p95 latency of the payments API by 40%/)).toBeVisible();
+  await page.getByRole("button", { name: "Add another" }).click();
+  await page.getByRole("tab", { name: "Paste text" }).click();
+  await page.getByLabel("Resume text").fill("Ich bin ein erfahrener Backend-Entwickler mit fünf Jahren Erfahrung in Go und Postgres. Ich habe zwölf Dienste migriert und vier Entwickler betreut, und ich übernehme gerne Verantwortung für zuverlässige Systeme im Zahlungsverkehr.");
+  await page.getByRole("button", { name: "Save resume" }).click();
+  await expect(page.getByRole("alert")).toContainText("English only");
+  await noOverflow(page, "resume");
+
+  // ATS score is rule-based, so the real server computes it here with no AI.
+  await page.goto(jobUrl);
+  await page.getByRole("button", { name: "Score my resume" }).click();
+  await expect(page.getByText("out of 100")).toBeVisible();
+  await expect(page.getByText("Keywords from the posting").first()).toBeVisible();
+  await noOverflow(page, "job page with ATS");
+
+  // AI features end to end through the real server, using "your own key" pointed at a local fake AI.
+  const fakeAi = await startFakeAi(18099);
+  await nav(page, "Settings");
+  await page.getByLabel(/Your OpenAI-compatible key/).check();
+  await page.getByLabel("Service").selectOption("custom");
+  await page.getByLabel("Base URL").fill("http://localhost:18099/v1");
+  await page.getByLabel("API key").fill("e2e-key");
+  await page.goto(jobUrl);
+  await expect(page.getByText(/to http:\/\/localhost:18099\/v1, using your key/).first()).toBeVisible();
+  await page.getByRole("button", { name: "Check my match" }).click();
+  await expect(page.getByText("50%")).toBeVisible(); // the invented evidence id was dropped, so Kubernetes is a gap
+  await page.getByRole("button", { name: "Tailor my resume" }).click();
+  const tailor = page.getByRole("region", { name: "Tailored resume" });
+  await expect(tailor.getByText("• Cut p95 latency 40%")).toBeVisible();
+  await expect(tailor.getByText("Founded Stripe")).toHaveCount(0);
+  await expect(tailor.getByText(/Left out 1 AI line/)).toBeVisible();
+  const pdf = page.waitForEvent("download");
+  await tailor.getByRole("button", { name: "PDF" }).click();
+  expect((await pdf).suggestedFilename()).toMatch(/\.pdf$/);
+  const docx = page.waitForEvent("download");
+  await tailor.getByRole("button", { name: "Word" }).click();
+  expect((await docx).suggestedFilename()).toMatch(/\.docx$/);
+  await noOverflow(page, "job page with tailoring");
+
+  await nav(page, "Resume");
+  const card = page.getByRole("article", { name: "resume" });
+  await card.getByRole("button", { name: "Turn into evidence" }).click();
+  await expect(card.getByText(/Added 1 item to your evidence as unconfirmed, and left out 1/)).toBeVisible();
+  await card.getByRole("button", { name: "Check my writing" }).click();
+  await expect(card.getByText("Migrated 12 services from Python to Go with zero downtime, alongside four engineers.")).toBeVisible();
+  await expect(card.getByText("Add that it saved 300 hours")).toHaveCount(0);
+  fakeAi.close();
 
   await nav(page, "Contacts");
   await page.getByRole("button", { name: "Add contact" }).click();

@@ -14,6 +14,7 @@ const InsightsPage = page(() => import("./insights/InsightsPage"), "InsightsPage
 const JobDetail = page(() => import("./jobs/JobDetail"), "JobDetail");
 const ProfilePage = page(() => import("./profile/ProfilePage"), "ProfilePage");
 const SettingsPage = page(() => import("./settings/SettingsPage"), "SettingsPage");
+const ResumePage = page(() => import("./resume/ResumePage"), "ResumePage");
 const TrackerPage = page(() => import("./tracker/TrackerPage"), "TrackerPage");
 const FaqPage = page(() => import("./site/PublicPages"), "FaqPage");
 const PricingPage = page(() => import("./site/PublicPages"), "PricingPage");
@@ -37,6 +38,7 @@ export function AppRoutes() {
           <Route path="tracker" element={<TrackerPage />} />
           <Route path="jobs" element={<Navigate to="/tracker?view=table" replace />} />
           <Route path="jobs/:id" element={<JobDetail />} />
+          <Route path="resume" element={<ResumePage />} />
           <Route path="evidence" element={<EvidencePage />} />
           <Route path="contacts" element={<ContactsPage />} />
           <Route path="insights" element={<InsightsPage />} />

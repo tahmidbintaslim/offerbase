@@ -1,0 +1,9 @@
+Sam Sample
+Software person
+
+I am a developer who likes computers and I have worked at a few places over the years.
+I was responsible for helping with the website and doing various tasks that came up.
+My job was to fix things when they were broken and talk to people about their problems.
+I also did some work with databases and wrote some scripts in Python.
+I like working in teams and I am a fast learner who is good with people.
+Hobbies include reading and hiking.

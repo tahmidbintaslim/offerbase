@@ -16,6 +16,8 @@ export default defineConfig({
       DATABASE_URL: process.env.E2E_DATABASE_URL ?? "postgres://offerbase:offerbase@localhost:5432/postgres?sslmode=disable",
       OFFERBASE_ADDR: `:${port}`,
       OFFERBASE_ALLOW_SIGNUP: "true",
+      // Lets e2e point "your own key" at a local fake AI (self-hosted servers allow custom base URLs).
+      OFFERBASE_AI_ALLOW_CUSTOM_BASE_URL: "true",
     },
   },
 });

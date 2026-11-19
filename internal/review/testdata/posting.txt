@@ -1,0 +1,19 @@
+Senior Backend Engineer (Go)
+
+We are looking for a Senior Backend Engineer to join our payments platform team. You will design and build
+distributed systems that move money for millions of customers, and you will help us grow a strong engineering culture.
+
+What you will do
+- Build and operate microservices in Go (golang) on Kubernetes (k8s) in AWS.
+- Design REST APIs and gRPC services used by our web and mobile apps.
+- Own PostgreSQL schemas and Redis caching for high availability, low latency services.
+- Run event pipelines on Kafka and improve observability with Prometheus and Grafana.
+- Automate infrastructure with Terraform and keep our CI/CD pipelines in GitHub Actions fast.
+- Mentor engineers and review code with a focus on testing and system design.
+
+What we look for
+- 5+ years of backend experience with Go, plus Python or Java.
+- Strong knowledge of Postgres, Docker and Kubernetes.
+- Experience with distributed systems, concurrency and microservices at scale.
+- Machine learning experience is a plus.
+- Go above and beyond for our customers; we value clear communication and agile teams.

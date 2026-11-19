@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, X } from "lucide-react";
+import { Link2, Plus, X } from "lucide-react";
 import { useNavigate } from "react-router";
 import { api, ApiError, type Job } from "../api/client";
 import { Field, TextArea } from "../components/Field";
@@ -34,6 +34,21 @@ export function AddJob({ defaultOpen = false }: { defaultOpen?: boolean }) {
       if (!created) navigate(`/jobs/${job.id}?already=1`);
     },
   });
+  // Paste a link → the server fetches the posting and saves the job, then we open it.
+  const [link, setLink] = useState("");
+  const importJob = useMutation({
+    mutationFn: async (url: string) => {
+      const { data, error, response } = await api.POST("/api/jobs/import", { body: { url } });
+      if (!data) throw new ApiError(response.status, (error as { error?: string })?.error ?? "Could not import that link");
+      return data as Job;
+    },
+    onSuccess: (job) => {
+      qc.invalidateQueries({ queryKey: ["jobs"] });
+      setOpen(false);
+      setLink("");
+      navigate(`/jobs/${job.id}`);
+    },
+  });
   const set = (k: keyof typeof BLANK) => (e: { target: { value: string } }) => setV({ ...v, [k]: e.target.value });
   const submit = (e: FormEvent) => (e.preventDefault(), save.mutate(v));
 
@@ -60,9 +75,30 @@ export function AddJob({ defaultOpen = false }: { defaultOpen?: boolean }) {
               <X size={18} aria-hidden="true" />
             </Button>
           </div>
+          <form onSubmit={(e) => (e.preventDefault(), importJob.mutate(link.trim()))} className="mb-5 flex flex-col gap-2 rounded-(--radius-card) bg-brand-soft p-4">
+            <Field
+              label="Paste a job link"
+              type="url"
+              required
+              placeholder="https://boards.greenhouse.io/…"
+              value={link}
+              onChange={(e) => setLink(e.target.value)}
+              hint="We read the posting and fill in the title, company, pay and description. Works with Greenhouse, Lever, Ashby and most company career pages. English postings only."
+              autoFocus
+            />
+            {importJob.isError && (
+              <p role="alert" className="text-sm text-danger">
+                {importJob.error.message}
+              </p>
+            )}
+            <Button type="submit" variant="primary" className="self-start" disabled={importJob.isPending}>
+              <Link2 size={17} aria-hidden="true" /> {importJob.isPending ? "Reading the posting…" : "Get job details"}
+            </Button>
+          </form>
+          <p className="mb-3 text-sm font-semibold text-muted">Or type it in</p>
           <form onSubmit={submit} className="flex flex-col gap-4">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Job title" required maxLength={200} value={v.title} onChange={set("title")} autoFocus />
+              <Field label="Job title" required maxLength={200} value={v.title} onChange={set("title")} />
               <Field label="Company" required maxLength={200} value={v.company} onChange={set("company")} />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">

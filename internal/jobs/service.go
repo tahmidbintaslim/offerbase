@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/offerbase/offerbase/internal/apperr"
+	"github.com/offerbase/offerbase/internal/lang"
 	"github.com/offerbase/offerbase/internal/validate"
 )
 
@@ -89,6 +90,9 @@ func check(j *Job) error {
 	}
 	if len(j.Description) > 100000 {
 		return apperr.Invalid("description must be at most 100000 characters")
+	}
+	if !lang.IsEnglish(j.Title + "\n" + j.Description) {
+		return apperr.New(apperr.KindUnprocessable, lang.Message)
 	}
 	for _, v := range []*int{j.SalaryMin, j.SalaryMax} {
 		if v != nil && (*v < 0 || *v > math.MaxInt32) {

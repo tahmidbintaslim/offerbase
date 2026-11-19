@@ -513,6 +513,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import a job from a posting URL (same URL again returns the existing job with 200)
+         * @description One fetch of the public page the user pasted (or the ATS's public JSON API for Greenhouse, Lever and
+         *     Ashby links), with an SSRF guard, a 15 s timeout, a 3 MB limit and the User-Agent
+         *     "OfferbaseBot/0.1 (+https://offerbase.tahmid.space/bot; fetches a single job page a user asked for)".
+         *     Fields come from the ATS API, schema.org JobPosting JSON-LD, or the page title and readable text.
+         *     Sites whose terms forbid automated reading (LinkedIn, Indeed, Glassdoor, ...) are not fetched (422).
+         *     Postings that are not in English are rejected (422).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uri
+                         * @description http(s) link to a job posting, ports 80/443 only
+                         */
+                        url: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Already saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Job"];
+                    };
+                };
+                /** @description Imported */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Job"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+                502: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jobs/{id}/match": {
         parameters: {
             query?: never;
@@ -569,6 +635,169 @@ export interface paths {
                 503: components["responses"]["Error"];
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{id}/ats": {
+        parameters: {
+            query: {
+                resume_id: string;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Deterministic ATS score of one of your resumes against this job (no AI)
+         * @description Keyword coverage of the posting's skill terms (45), standard sections (15), contact details (10), readable date
+         *     ranges (10), length (10) and action-verb bullets with numbers (10). Every failed check has a fix.
+         *     Resume and job must both be English (422 otherwise).
+         */
+        get: {
+            parameters: {
+                query: {
+                    resume_id: string;
+                };
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Score */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ATSScore"];
+                    };
+                };
+                404: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{id}/tailor": {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-AI-Provider"?: "builtin" | "anthropic" | "openai";
+                /** @description Your provider key (anthropic/openai). Forwarded, never stored or logged. */
+                "X-AI-Key"?: string;
+                /** @description OpenAI-compatible base URL. Hosted servers accept only known providers. */
+                "X-AI-Base-URL"?: string;
+                "X-AI-Model"?: string;
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tailor a resume to the job from your verified evidence
+         * @description Sends the job (title, company, description), your profile name and headline, and your verified evidence to the
+         *     chosen AI provider (built-in calls count against the daily cap). The AI may only select, order and rephrase
+         *     evidence. The server then keeps only what it can trace to your verified evidence: evidence ids must be your
+         *     verified items (a bullet without one is dropped); every number in a bullet, and every capitalised name that
+         *     does not start a sentence, must appear in an item the bullet cites; a role must be an item of kind role (its
+         *     title comes from the record); skills must appear as a whole word in some verified item; education ids must be
+         *     items of kind education; the summary (max 600 characters) is dropped if it has numbers or names that are not
+         *     in your evidence. At most 8 roles with 6 bullets of up to 300 characters. dropped counts what was removed.
+         *     400 without a job description or verified evidence; 422 if the job is not in English.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "X-AI-Provider"?: "builtin" | "anthropic" | "openai";
+                    /** @description Your provider key (anthropic/openai). Forwarded, never stored or logged. */
+                    "X-AI-Key"?: string;
+                    /** @description OpenAI-compatible base URL. Hosted servers accept only known providers. */
+                    "X-AI-Base-URL"?: string;
+                    "X-AI-Model"?: string;
+                };
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tailored and saved */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Tailored"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+                429: components["responses"]["Error"];
+                502: components["responses"]["Error"];
+                503: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{id}/tailored": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** List the job's tailored resumes, newest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Tailored"][];
+                    };
+                };
+                404: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1023,6 +1252,427 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/resumes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List resumes, newest first (without text; get one resume for its text) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ResumeSummary"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Import a resume from a PDF, Word (.docx) or LinkedIn "Save to PDF" file, or from pasted text
+         * @description Only the extracted plain text is stored; the uploaded file is never kept. The file type is detected from
+         *     its bytes, not the client's content type. Text must be English. A PDF that yields under 200 characters
+         *     (e.g. a scan) is rejected with 422. A PDF with a linkedin.com/in/ URL and "Experience" and "Top Skills"
+         *     headings is stored with source linkedin_pdf.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /**
+                         * Format: binary
+                         * @description PDF or .docx, at most 5 MB
+                         */
+                        file: string;
+                        /** @description Defaults to the file name without its extension */
+                        name?: string;
+                    };
+                    "application/json": {
+                        name: string;
+                        text: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Imported */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Resume"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                413: components["responses"]["Error"];
+                415: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/resumes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Get a resume with its text */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Resume"];
+                    };
+                };
+                404: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Delete a resume (evidence already extracted from it is kept) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/resumes/{id}/extract": {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-AI-Provider"?: "builtin" | "anthropic" | "openai";
+                /** @description Your provider key (anthropic/openai). Forwarded, never stored or logged. */
+                "X-AI-Key"?: string;
+                /** @description OpenAI-compatible base URL. Hosted servers accept only known providers. */
+                "X-AI-Base-URL"?: string;
+                "X-AI-Model"?: string;
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn the resume into unverified evidence items with AI
+         * @description Sends the resume text to the chosen AI provider (built-in calls count against the daily cap). The server keeps
+         *     only items with a valid kind and size whose title shares enough words with the resume and whose numbers all
+         *     appear in it (at most 60), and creates them with source resume_import and verified=false for the user to confirm.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "X-AI-Provider"?: "builtin" | "anthropic" | "openai";
+                    /** @description Your provider key (anthropic/openai). Forwarded, never stored or logged. */
+                    "X-AI-Key"?: string;
+                    /** @description OpenAI-compatible base URL. Hosted servers accept only known providers. */
+                    "X-AI-Base-URL"?: string;
+                    "X-AI-Model"?: string;
+                };
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Extracted */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ResumeExtract"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                429: components["responses"]["Error"];
+                502: components["responses"]["Error"];
+                503: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/resumes/{id}/check": {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-AI-Provider"?: "builtin" | "anthropic" | "openai";
+                /** @description Your provider key (anthropic/openai). Forwarded, never stored or logged. */
+                "X-AI-Key"?: string;
+                /** @description OpenAI-compatible base URL. Hosted servers accept only known providers. */
+                "X-AI-Base-URL"?: string;
+                "X-AI-Model"?: string;
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * AI writing check of the resume (grammar, clarity, weak verbs, tense, missing numbers, pronouns)
+         * @description Sends the resume text to the chosen AI provider (built-in calls count against the daily cap). Nothing is stored.
+         *     The server keeps only suggestions with a known kind whose original appears verbatim in the resume
+         *     (whitespace-normalized) and whose suggestion contains no number that is not in the original; duplicates are
+         *     dropped and at most 50 are returned.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "X-AI-Provider"?: "builtin" | "anthropic" | "openai";
+                    /** @description Your provider key (anthropic/openai). Forwarded, never stored or logged. */
+                    "X-AI-Key"?: string;
+                    /** @description OpenAI-compatible base URL. Hosted servers accept only known providers. */
+                    "X-AI-Base-URL"?: string;
+                    "X-AI-Model"?: string;
+                };
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Suggestions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ResumeCheck"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                429: components["responses"]["Error"];
+                502: components["responses"]["Error"];
+                503: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tailored/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Get a tailored resume */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Tailored"];
+                    };
+                };
+                404: components["responses"]["Error"];
+            };
+        };
+        /**
+         * Save your edits to a tailored resume
+         * @description Your text is kept as written (size limits apply; empty bullets are removed). Evidence references (role, bullet
+         *     evidence_ids, education) are kept only while they point at your verified evidence of the right kind.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        content: components["schemas"]["TailoredContent"];
+                    };
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Tailored"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        /** Delete a tailored resume */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tailored/{id}/export": {
+        parameters: {
+            query: {
+                format: "pdf" | "docx";
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Download a tailored resume as an ATS-friendly PDF or Word file
+         * @description Single column, real text, standard fonts, plain section headings (Summary, Experience, Skills, Education), no
+         *     tables, images, text boxes, headers or footers. Name and contact line (account email, profile location and
+         *     links) on top. File name "<Name> - <Job title>.pdf" (or .docx).
+         */
+        get: {
+            parameters: {
+                query: {
+                    format: "pdf" | "docx";
+                };
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description File download (Content-Disposition attachment) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": string;
+                    };
+                };
+                400: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/export": {
         parameters: {
             query?: never;
@@ -1253,6 +1903,103 @@ export interface components {
             /** Format: date */
             last_contacted?: string | null;
         };
+        /** @enum {string} */
+        ResumeSource: "pdf" | "docx" | "linkedin_pdf" | "text";
+        ResumeSummary: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            source: components["schemas"]["ResumeSource"];
+            /** Format: date-time */
+            created_at: string;
+        };
+        Resume: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            source: components["schemas"]["ResumeSource"];
+            /** @description Extracted plain text with line breaks; the original file is never stored */
+            text: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ResumeExtract: {
+            /** @description New unverified items; details.resume_id names the resume */
+            created: components["schemas"]["Evidence"][];
+            /** @description Items the AI returned that failed validation or grounding */
+            skipped: number;
+        };
+        ResumeCheck: {
+            suggestions: {
+                /** @enum {string} */
+                kind: "grammar" | "spelling" | "clarity" | "verb" | "tense" | "quantify" | "length" | "pronoun";
+                /** @description Verbatim text from the resume (whitespace-normalized) */
+                original: string;
+                suggestion: string;
+                reason: string;
+            }[];
+            /** @description Non-empty resume lines sent to the AI */
+            checked_lines: number;
+        };
+        ATSScore: {
+            score: number;
+            checks: {
+                /** @enum {string} */
+                id: "keywords" | "sections" | "contact" | "dates" | "length" | "bullets";
+                label: string;
+                passed: boolean;
+                points: number;
+                max_points: number;
+                detail: string;
+                /** @description What to change; empty when passed */
+                fix: string;
+            }[];
+            keywords: {
+                matched: string[];
+                missing: string[];
+            };
+        };
+        TailoredRef: {
+            /**
+             * Format: uuid
+             * @description A verified evidence item
+             */
+            id: string;
+            title: string;
+        };
+        TailoredContent: {
+            summary: string;
+            experience: {
+                /** @description null when the bullets belong to no verified role */
+                role: components["schemas"]["TailoredRef"] | null;
+                bullets: {
+                    text: string;
+                    /** @description The verified evidence this bullet is based on */
+                    evidence_ids: string[];
+                }[];
+            }[];
+            skills: string[];
+            education: components["schemas"]["TailoredRef"][];
+        };
+        Tailored: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            job_id: string;
+            /**
+             * @description The AI provider that drafted it
+             * @enum {string}
+             */
+            provider: "builtin" | "anthropic" | "openai";
+            model: string;
+            content: components["schemas"]["TailoredContent"];
+            /** @description Items the AI returned that failed grounding and were removed */
+            dropped: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
         Export: {
             /** Format: date-time */
             exported_at: string;
@@ -1262,6 +2009,8 @@ export interface components {
             jobs: components["schemas"]["Job"][];
             applications: components["schemas"]["Application"][];
             contacts: components["schemas"]["Contact"][];
+            resumes: components["schemas"]["Resume"][];
+            tailored_resumes: components["schemas"]["Tailored"][];
         };
     };
     responses: {

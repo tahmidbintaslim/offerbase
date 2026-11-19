@@ -12,6 +12,7 @@ const app = (id: string, job_id: string, status: Application["status"]): Applica
 
 /** In-memory API covering what the screens call. */
 function fake(state: { jobs?: Job[]; apps?: Application[]; evidence?: Evidence[]; contacts?: Contact[]; signedIn?: boolean }) {
+  const resumes: { id: string; name: string; source: string; created_at: string }[] = [];
   const jobs = state.jobs ?? [], apps = state.apps ?? [], evidence = state.evidence ?? [], contacts = state.contacts ?? [];
   let signedIn = state.signedIn ?? true;
   return mockApi(({ method, path, body }: Call) => {
@@ -27,6 +28,16 @@ function fake(state: { jobs?: Job[]; apps?: Application[]; evidence?: Evidence[]
         { text: "Production Go", must_have: true, evidence_ids: [evidence[0]?.id] },
         { text: "Kubernetes", must_have: false, evidence_ids: [] },
       ] }];
+    if (path === "/api/resumes" && method === "GET") return [200, resumes];
+    if (path === "/api/resumes" && method === "POST") {
+      const r = { id: "r" + (resumes.length + 1), name: b.name, source: "text", created_at: T };
+      return resumes.unshift(r), [201, { ...r, text: b.text }];
+    }
+    if (path.endsWith("/check")) return [200, { checked_lines: 4, suggestions: [{ kind: "verb", original: "Was responsible for APIs", suggestion: "Owned the payments APIs", reason: "Active verb." }] }];
+    if (path.endsWith("/ats")) return [200, { score: 81, keywords: { matched: ["go"], missing: ["kubernetes"] }, checks: [
+      { id: "keywords", label: "Keywords from the posting", passed: false, points: 30, max_points: 45, detail: "1 of 2.", fix: "Use the posting's wording for: kubernetes." },
+      { id: "sections", label: "Standard sections", passed: true, points: 15, max_points: 15, detail: "All found.", fix: "" } ] }];
+    if (path.endsWith("/extract")) return [200, { created: [{ id: "e9", parent_id: null, kind: "skill", title: "Go", body: "", details: {}, source: "resume_import", verified: false, created_at: T, updated_at: T }], skipped: 2 }];
     if (path === "/api/export") return [200, { jobs, applications: apps, contacts }];
     if (path === "/api/contacts" && method === "GET") return [200, contacts];
     if (path === "/api/contacts" && method === "POST") {
@@ -38,6 +49,11 @@ function fake(state: { jobs?: Job[]; apps?: Application[]; evidence?: Evidence[]
       return Object.assign(c, b), [200, c];
     }
     if (path === "/api/account" && method === "DELETE") return (signedIn = false), [204];
+    if (path === "/api/jobs/import") {
+      if (/linkedin/.test(b.url)) return [422, { error: "This site doesn't allow automated reading. Open the posting, copy the description and paste it instead." }];
+      const j = job(String(jobs.length + 1), { title: "Imported Engineer", company: "Globex", url: b.url, description: "From the posting." });
+      return jobs.unshift(j), [201, j];
+    }
     if (path === "/api/jobs" && method === "GET") return [200, jobs];
     if (path === "/api/jobs" && method === "POST") {
       const dup = b.url && jobs.find((j) => j.url === b.url);
@@ -308,8 +324,9 @@ describe("AI match", () => {
     saveAiSettings({ provider: "builtin", key: "", baseUrl: "https://api.openai.com/v1", model: "" });
     const calls = fake({ jobs: [job("1", { description: "We need Go." })], evidence: [ev("e1", "Led Go migration", true)] });
     renderApp("/jobs/1");
-    expect(await screen.findByText(/to Offerbase free AI/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Check my match" }));
+    const card = within(await screen.findByRole("region", { name: "Your match" }));
+    expect(await card.findByText(/to Offerbase free AI/)).toBeTruthy();
+    fireEvent.click(card.getByRole("button", { name: "Check my match" }));
     expect(await screen.findByText("50%")).toBeTruthy();
     expect(screen.getByText("From: Led Go migration")).toBeTruthy();
     expect(screen.getByText(/No verified evidence yet/)).toBeTruthy();
@@ -321,13 +338,13 @@ describe("AI match", () => {
     saveAiSettings({ provider: "builtin", key: "", baseUrl: "https://api.openai.com/v1", model: "" });
     fake({ jobs: [job("1", { description: "We need Go." })], evidence: [ev("e1", "Unconfirmed", false)] });
     const view = renderApp("/jobs/1");
-    expect(await screen.findByRole("link", { name: "Verify some evidence" })).toBeTruthy();
+    expect(await within(await screen.findByRole("region", { name: "Your match" })).findByRole("link", { name: "Verify some evidence" })).toBeTruthy();
     view.unmount();
 
     saveAiSettings({ provider: "anthropic", key: "", baseUrl: "https://api.openai.com/v1", model: "" });
     fake({ jobs: [job("1", { description: "We need Go." })], evidence: [ev("e1", "Led Go migration", true)] });
     renderApp("/jobs/1");
-    expect(await screen.findByText(/Add your API key in/)).toBeTruthy();
+    expect(await within(await screen.findByRole("region", { name: "Your match" })).findByText(/Add your API key in/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Check my match" })).toBeNull();
   });
 
@@ -343,3 +360,74 @@ describe("AI match", () => {
     saveAiSettings({ provider: "builtin", key: "", baseUrl: "https://api.openai.com/v1", model: "" });
   });
 });
+
+describe("resume", () => {
+  it("saves pasted text, then turns it into unconfirmed evidence with a disclosure", async () => {
+    saveAiSettings({ provider: "builtin", key: "", baseUrl: "https://api.openai.com/v1", model: "" });
+    const calls = fake({});
+    renderApp("/resume");
+    fireEvent.click(await screen.findByRole("tab", { name: "Paste text" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Backend resume" } });
+    fireEvent.change(screen.getByLabelText("Resume text"), { target: { value: "Senior engineer. Go, PostgreSQL." } });
+    fireEvent.click(screen.getByRole("button", { name: "Save resume" }));
+    expect(await screen.findByRole("heading", { name: "Backend resume" })).toBeTruthy();
+    expect(calls.find((c) => c.method === "POST" && c.path === "/api/resumes")!.body).toEqual({ name: "Backend resume", text: "Senior engineer. Go, PostgreSQL." });
+    expect(screen.getAllByText(/Sends this resume's text to Offerbase free AI/)).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Turn into evidence" }));
+    expect(await screen.findByText(/Added 1 item to your evidence as unconfirmed, and left out 2/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Review and confirm them" }).getAttribute("href")).toBe("/evidence");
+  });
+});
+
+describe("job link import", () => {
+  it("imports a pasted link and opens the job; explains refused sites", async () => {
+    const calls = fake({});
+    renderApp("/tracker");
+    fireEvent.click(await screen.findByRole("button", { name: "Add job" }));
+    fireEvent.change(screen.getByLabelText("Paste a job link"), { target: { value: "https://www.linkedin.com/jobs/view/1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Get job details" }));
+    expect(await screen.findByText(/doesn't allow automated reading/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Paste a job link"), { target: { value: "https://boards.greenhouse.io/globex/jobs/1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Get job details" }));
+    expect(await screen.findByRole("heading", { name: "Imported Engineer" })).toBeTruthy();
+    expect(calls.filter((c) => c.path === "/api/jobs/import").map((c) => (c.body as { url: string }).url)).toEqual(["https://www.linkedin.com/jobs/view/1", "https://boards.greenhouse.io/globex/jobs/1"]);
+  });
+});
+
+describe("ATS and writing check", () => {
+  it("scores the user's resume against a job with reasons, fixes and keywords", async () => {
+    fake({ jobs: [job("1", { description: "We need Go." })] });
+    renderApp("/resume");
+    fireEvent.click(await screen.findByRole("tab", { name: "Paste text" }));
+    fireEvent.change(screen.getByLabelText("Resume text"), { target: { value: "Go engineer." } });
+    fireEvent.click(screen.getByRole("button", { name: "Save resume" }));
+    await screen.findByRole("heading", { name: "Pasted resume" });
+    fireEvent.click(screen.getByRole("button", { name: "Check my writing" }));
+    expect(await screen.findByText("Owned the payments APIs")).toBeTruthy();
+    expect(screen.getByText("Was responsible for APIs")).toBeTruthy();
+  });
+
+  it("shows the ATS breakdown on the job page", async () => {
+    const calls = mockAts();
+    renderApp("/jobs/1");
+    const btn = (await screen.findByRole("button", { name: "Score my resume" })) as HTMLButtonElement;
+    await waitFor(() => expect(btn.disabled).toBe(false));
+    fireEvent.click(btn);
+    expect(await screen.findByText("81")).toBeTruthy();
+    expect(screen.getByText("Use the posting's wording for: kubernetes.")).toBeTruthy();
+    expect(screen.getByText("Missing:", { exact: false })).toBeTruthy();
+    expect(calls.find((c) => c.path === "/api/jobs/1/ats")!.search).toBe("?resume_id=r1");
+  });
+});
+
+function mockAts() {
+  return mockApi(({ path }) => {
+    if (path === "/api/me") return [200, ME];
+    if (path === "/api/jobs/1") return [200, job("1", { description: "We need Go." })];
+    if (path === "/api/applications" || path === "/api/evidence" || path === "/api/jobs") return [200, []];
+    if (path === "/api/resumes") return [200, [{ id: "r1", name: "Main", source: "pdf", created_at: T }]];
+    if (path === "/api/ai/status") return [200, { builtin_available: true, builtin_model: "m", daily_limit: 20, used_today: 0, custom_base_url_allowed: false }];
+    if (path === "/api/jobs/1/ats") return [200, { score: 81, keywords: { matched: ["go"], missing: ["kubernetes"] }, checks: [
+      { id: "keywords", label: "Keywords from the posting", passed: false, points: 30, max_points: 45, detail: "1 of 2.", fix: "Use the posting's wording for: kubernetes." } ] }];
+  });
+}
