@@ -106,7 +106,7 @@ func NewClient(guard func(address string) error) *http.Client {
 var (
 	errNotAllowed = apperr.Invalid("That address can't be fetched. Paste a link to a public job posting.")
 	errDeniedSite = apperr.New(apperr.KindUnprocessable,
-		"This site doesn't allow automated reading. Open the posting, copy the description and paste it instead.")
+		"This site doesn't allow automated reading. Save it with the Save to Offerbase browser extension, or copy the description and paste it instead.")
 	errNoPosting = apperr.New(apperr.KindUnprocessable, "Couldn't find a job posting on that page")
 )
 

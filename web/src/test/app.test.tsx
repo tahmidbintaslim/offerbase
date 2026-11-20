@@ -53,7 +53,7 @@ function fake(state: { jobs?: Job[]; apps?: Application[]; evidence?: Evidence[]
     }
     if (path === "/api/account" && method === "DELETE") return (signedIn = false), [204];
     if (path === "/api/jobs/import") {
-      if (/linkedin/.test(b.url)) return [422, { error: "This site doesn't allow automated reading. Open the posting, copy the description and paste it instead." }];
+      if (/linkedin/.test(b.url)) return [422, { error: "This site doesn't allow automated reading. Save it with the Save to Offerbase browser extension, or copy the description and paste it instead." }];
       const j = job(String(jobs.length + 1), { title: "Imported Engineer", company: "Globex", url: b.url, description: "From the posting." });
       return jobs.unshift(j), [201, j];
     }

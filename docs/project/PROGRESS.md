@@ -1,7 +1,7 @@
 # Progress
 
 **Current milestone:** Plan v2 approved. Phase 0 (design) and the Phase 1 web UI are built on branch `redesign-v2`; Phase 1 hosting/sign-in next.
-**Last updated:** 2026-11-19
+**Last updated:** 2026-11-20
 
 ## Done
 - Claude Code setup package: CLAUDE.md, scoped rules, 10 skills, 10 subagents, hooks, permissions, `.mcp.json`, prompts.
@@ -49,6 +49,14 @@
 - Speed: pages load on demand (first load ~280 → ~130 KB gzipped).
 - Hosting prep: Vercel project `offerbase-app` with Neon (pooled), Clerk, Workers AI token (run-only) env vars; Go function `api/index.go` + static SPA (`vercel.json`). Password sign-up/login disabled when Clerk is on.
 
+- Real-model quality pass (2026-11-20) on Workers AI with a realistic resume and two live GitLab postings:
+  - Extraction keeps whole bullets with their numbers and links achievements to their job (parent_id).
+  - Tailoring files bullets under the job their evidence belongs to; drops "Worked as <title>" filler and repeats.
+  - Match: soft traits listed but not scored; must-haves weigh double; a second yes/no check removes cross-domain links. Backend job 73%, unrelated sales job 40% (all domain requirements gaps).
+- Cover letters and interview prep (grounded, not stored); writing check on tailored drafts (`POST /api/check`).
+- Browser extension `extension/` (MV3, activeTab only): Save to Offerbase from LinkedIn/Indeed/any page → pre-filled Add job.
+- Crash screen instead of a blank page; demo sign-up buttons can point at the real app (`VITE_APP_URL`); CI fix for the embedded web build.
+
 ## In progress
 - (none — M1 final review done; 3 Important findings fixed, 12 minors deferred and listed in the PR)
 
@@ -59,6 +67,7 @@
 4. M2: AI gateway, embeddings/RAG, grounding validator, MCP write tools + Claude plugin, browser extension.
 
 ## Blockers / awaiting owner
+- Cloudflare Workers AI free tier is 10,000 neurons/day for the whole account (~15–30 AI actions). Upgrade to Workers Paid ($5/month, ~$0.005 per action) before launch.
 - Create the empty private GitHub repo `tahmidbintaslim/offerbase` (this session can't create repos) → then push, connect Vercel and deploy `offerbase-app`.
 - GitHub repo not created yet (needed to push and run CI on GitHub).
 

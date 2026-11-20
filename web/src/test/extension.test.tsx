@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { extractJob } from "../../../extension/extract.js";
 import { ME, mockApi, renderApp } from "./render";
@@ -50,7 +50,8 @@ describe("Save to Offerbase extension: arriving in the app", () => {
     sessionStorage.setItem("offerbase-import", JSON.stringify({ title: "Senior Go Engineer", company: "Globex", url: "https://globex.example/jobs/1", location: "Berlin", description: "We build payments." }));
     mockApi(({ path }) => (path === "/api/me" ? [200, ME] : path === "/api/jobs" || path === "/api/applications" ? [200, []] : undefined));
     renderApp("/tracker");
-    expect(((await screen.findByLabelText("Job title")) as HTMLInputElement).value).toBe("Senior Go Engineer");
+    const titleField = (await screen.findByLabelText("Job title")) as HTMLInputElement;
+    await waitFor(() => expect(titleField.value).toBe("Senior Go Engineer"));
     expect((screen.getByLabelText("Company") as HTMLInputElement).value).toBe("Globex");
     expect((screen.getByLabelText("Description") as HTMLTextAreaElement).value).toBe("We build payments.");
     expect(sessionStorage.getItem("offerbase-import")).toBeNull(); // used once

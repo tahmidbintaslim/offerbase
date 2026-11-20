@@ -93,7 +93,7 @@ async function handle(method: string, url: URL, body: any): Promise<Response> {
     return json(200, { score, requirements, provider: "builtin", model: "demo (no AI is called in the demo)", summary: "Strong backend and Go fit; mentoring isn't backed by verified evidence yet." });
   }
   if (p === "/api/jobs/import") {
-    if (/linkedin|indeed|glassdoor/.test(body.url)) return json(422, { error: "This site doesn't allow automated reading. Open the posting, copy the description and paste it instead." });
+    if (/linkedin|indeed|glassdoor/.test(body.url)) return json(422, { error: "This site doesn't allow automated reading. Save it with the Save to Offerbase browser extension, or copy the description and paste it instead." });
     // Demo: no page is fetched; a sample posting stands in for the link.
     const host = new URL(body.url).hostname.replace(/^www\./, "").split(".")[0];
     const j: Job = { id: id(), url: body.url, company: host[0].toUpperCase() + host.slice(1), title: "Senior Platform Engineer", location: "Remote", source: "ats",

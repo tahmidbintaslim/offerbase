@@ -9,6 +9,9 @@ import { Button } from "../ui/Button";
 const BLANK = { title: "", company: "", url: "", location: "", description: "" };
 
 /** "Add job" button + dialog. A URL that is already saved opens the existing job instead of duplicating it. */
+// The page can render more than one "Add job" button; only the first one to mount takes the import.
+let importClaimed = false;
+
 /** A job captured by the browser extension, if one is waiting (see main.tsx). Read once. */
 function takeImport(): typeof BLANK | null {
   try {
@@ -26,9 +29,16 @@ function takeImport(): typeof BLANK | null {
 export function AddJob({ defaultOpen = false }: { defaultOpen?: boolean }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const [imported] = useState(takeImport);
-  const [open, setOpen] = useState(defaultOpen || !!imported);
-  const [v, setV] = useState(imported ?? BLANK);
+  const [open, setOpen] = useState(defaultOpen);
+  const [v, setV] = useState(BLANK);
+  useEffect(() => {
+    if (importClaimed) return;
+    const job = takeImport();
+    if (!job) return;
+    importClaimed = true;
+    setV(job);
+    setOpen(true);
+  }, []);
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
