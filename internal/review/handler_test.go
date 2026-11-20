@@ -184,3 +184,34 @@ func TestATS(t *testing.T) {
 		t.Fatalf("german job: %d %s", w.Code, w.Body)
 	}
 }
+
+func TestCheckText(t *testing.T) {
+	p := &fakeAI{}
+	e := setup(t, ai.Config{CFAccountID: "a", CFToken: "t", DailyLimit: 5, CFBaseURL: p.start(t)})
+	draft := "Summary\nBackend engineer who was responsible for the payments API and the checkout service for customers."
+	sugg, _ := json.Marshal(map[string]any{"suggestions": []map[string]string{
+		{"kind": "verb", "original": "who was responsible for the payments API", "suggestion": "who owned the payments API", "reason": "Stronger verb."},
+		{"kind": "quantify", "original": "the checkout service", "suggestion": "the checkout service used by 3 million people", "reason": "invented"},
+	}})
+	answer, _ := json.Marshal(string(sugg))
+	p.answer = string(answer)
+	post := func(body any) *httptest.ResponseRecorder {
+		return apitest.Do(t, e.H, "POST", "/api/check", body, e.CookA)
+	}
+	w := post(map[string]string{"text": draft})
+	var out review.CheckResult
+	json.Unmarshal(w.Body.Bytes(), &out)
+	if w.Code != 200 || len(out.Suggestions) != 1 || out.Suggestions[0].Suggestion != "who owned the payments API" {
+		t.Fatalf("check text: %d %s", w.Code, w.Body)
+	}
+	if w := post(map[string]string{"text": ""}); w.Code != 400 {
+		t.Fatalf("empty: %d", w.Code)
+	}
+	german := "Wir suchen einen erfahrenen Backend-Entwickler für unser Zahlungsteam. Du entwirfst APIs und betreust zwei Entwickler im Team."
+	if w := post(map[string]string{"text": german}); w.Code != 422 {
+		t.Fatalf("german: %d", w.Code)
+	}
+	if w := apitest.Do(t, e.H, "POST", "/api/check", map[string]string{"text": draft}, nil); w.Code != 401 {
+		t.Fatalf("signed out: %d", w.Code)
+	}
+}

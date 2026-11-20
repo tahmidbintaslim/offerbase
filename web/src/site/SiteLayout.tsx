@@ -1,6 +1,7 @@
 // Shared header and footer for the public pages (landing, pricing, FAQ, legal).
 import { Menu } from "lucide-react";
 import type { ReactNode } from "react";
+import { AuthLink } from "./AuthLink";
 import { Link, NavLink } from "react-router";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { cn } from "../lib/cn";
@@ -36,12 +37,12 @@ export function SiteLayout({ children }: { children: ReactNode }) {
           </nav>
           <div className="flex items-center gap-2">
             <ThemeToggle className="hidden sm:flex" />
-            <Link to="/sign-in" className={cn(buttonClass("ghost"), "hidden sm:inline-flex")}>
+            <AuthLink to="/sign-in" className={cn(buttonClass("ghost"), "hidden sm:inline-flex")}>
               Sign in
-            </Link>
-            <Link to="/sign-up" className={buttonClass("primary")}>
+            </AuthLink>
+            <AuthLink to="/sign-up" className={buttonClass("primary")}>
               Get started
-            </Link>
+            </AuthLink>
             {/* Phones: the same links in a disclosure, no script needed. */}
             <details className="relative md:hidden">
               <summary aria-label="Menu" className={cn(buttonClass("secondary"), "list-none px-2.5 [&::-webkit-details-marker]:hidden")}>
@@ -56,9 +57,9 @@ export function SiteLayout({ children }: { children: ReactNode }) {
                     {label}
                   </Link>
                 ))}
-                <Link to="/sign-in" className={navClass}>
+                <AuthLink to="/sign-in" className={navClass}>
                   Sign in
-                </Link>
+                </AuthLink>
                 <ThemeToggle className="m-2 self-start" />
               </div>
             </details>
@@ -96,9 +97,15 @@ function FooterCol({ title, links }: { title: string; links: [string, string][] 
       <ul className="mt-2 flex flex-col gap-1.5">
         {links.map(([to, label]) => (
           <li key={to}>
-            <NavLink to={to} className="text-sm text-muted no-underline hover:text-ink hover:underline">
-              {label}
-            </NavLink>
+            {to === "/sign-up" ? (
+              <AuthLink to="/sign-up" className="text-sm text-muted no-underline hover:text-ink hover:underline">
+                {label}
+              </AuthLink>
+            ) : (
+              <NavLink to={to} className="text-sm text-muted no-underline hover:text-ink hover:underline">
+                {label}
+              </NavLink>
+            )}
           </li>
         ))}
       </ul>

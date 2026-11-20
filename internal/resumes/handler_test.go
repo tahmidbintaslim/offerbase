@@ -300,7 +300,7 @@ func TestExtract(t *testing.T) {
 	id := paste(t, e, e.CookA)
 	p.answer = `{"items":[
 		{"kind":"role","title":"Senior Software Engineer at Acme Payments","body":"2019 - 2023. Led the payments API team."},
-		{"kind":"achievement","title":"Cut checkout latency","body":"By 40% for all customers."},
+		{"kind":"achievement","title":"Cut checkout latency","body":"By 40% for all customers.","role":"senior software engineer at acme payments"},
 		{"kind":"skill","title":"Go","body":""},
 		{"kind":"education","title":"BSc Computer Science, University of Leeds","body":"2015"},
 		{"kind":"role","title":"Staff Engineer at Google","body":"Invented employer"},
@@ -315,9 +315,18 @@ func TestExtract(t *testing.T) {
 	if w.Code != 200 || len(out.Created) != 4 || out.Skipped != 6 {
 		t.Fatalf("extract: %d %s", w.Code, w.Body)
 	}
+	roleID := ""
 	for _, it := range out.Created {
-		if it.Verified || it.Source != "resume_import" || it.Details["resume_id"] != id {
+		if it.Verified || it.Source != "resume_import" || it.Details["resume_id"] != id || it.Details["role"] != nil {
 			t.Errorf("created item must be unverified resume_import with its resume id: %+v", it)
+		}
+		if it.Kind == "role" {
+			roleID = it.ID
+		}
+	}
+	for _, it := range out.Created {
+		if it.Kind == "achievement" && (it.ParentID == nil || *it.ParentID != roleID) {
+			t.Errorf("achievement must be linked to its job: parent %v, role %s", it.ParentID, roleID)
 		}
 	}
 	var unverified []evidence.Item

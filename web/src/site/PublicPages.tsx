@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { cn } from "../lib/cn";
 import { buttonClass } from "../ui/Button";
+import { AuthLink } from "./AuthLink";
 import { FAQS } from "./faqs";
 import { SiteHero, SiteLayout } from "./SiteLayout";
 
@@ -58,9 +59,15 @@ export function PricingPage() {
               ))}
             </ul>
             {p.cta ? (
-              <Link to={p.cta[0]} className={cn(buttonClass("featured" in p ? "primary" : "secondary"), "mt-6")}>
-                {p.cta[1]}
-              </Link>
+              p.cta[0] === "/sign-up" ? (
+                <AuthLink to="/sign-up" className={cn(buttonClass("primary"), "mt-6")}>
+                  {p.cta[1]}
+                </AuthLink>
+              ) : (
+                <Link to={p.cta[0]} className={cn(buttonClass("secondary"), "mt-6")}>
+                  {p.cta[1]}
+                </Link>
+              )
             ) : (
               <p className="mt-6 rounded-xl bg-sunk px-4 py-2.5 text-center text-sm font-semibold text-muted">Not available yet</p>
             )}

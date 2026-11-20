@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router";
 import { api } from "./api/client";
 import { AuthProvider } from "./auth/AuthProvider";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { AppRoutes } from "./App";
 import { ThemeProvider } from "./lib/theme";
 import "./styles/app.css";
@@ -24,6 +25,7 @@ const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, ref
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
+    <ErrorBoundary>
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <BrowserRouter>
@@ -31,6 +33,7 @@ createRoot(document.getElementById("root")!).render(
         </BrowserRouter>
       </ThemeProvider>
     </QueryClientProvider>
+    </ErrorBoundary>
   </StrictMode>,
 );
 

@@ -1,4 +1,5 @@
 import { ArrowRight, BadgeCheck, Bot, Download, FileText, KanbanSquare, NotebookPen, ShieldCheck, Sparkles, Target } from "lucide-react";
+import { AuthLink } from "../site/AuthLink";
 import { Link } from "react-router";
 import { cn } from "../lib/cn";
 import { SiteLayout } from "../site/SiteLayout";
@@ -45,9 +46,9 @@ export function LandingPage() {
           Offerbase is a free, open-source tracker for every job you save, apply to and interview for. With notes that live on the job, and your data always yours.
         </p>
         <div className="mt-7 flex flex-wrap items-center gap-3">
-          <Link to="/sign-up" className={cn(buttonClass("primary"), "min-h-12 px-6 text-base")}>
+          <AuthLink to="/sign-up" className={cn(buttonClass("primary"), "min-h-12 px-6 text-base")}>
             Start tracking free <ArrowRight size={18} aria-hidden="true" />
-          </Link>
+          </AuthLink>
           <a href="#demo" className={cn(buttonClass("secondary"), "min-h-12 px-6 text-base")}>
             Try the demo
           </a>
@@ -191,9 +192,9 @@ export function LandingPage() {
       <section className="mx-auto max-w-6xl px-5 pb-20">
         <div className="rounded-[28px] bg-brand px-6 py-12 text-center text-on-brand md:px-12">
           <h2 className="text-3xl font-extrabold md:text-4xl">Your next offer starts with one saved job.</h2>
-          <Link to="/sign-up" className={cn(buttonClass("secondary"), "mt-6 min-h-12 px-6 text-base")}>
+          <AuthLink to="/sign-up" className={cn(buttonClass("secondary"), "mt-6 min-h-12 px-6 text-base")}>
             Create your free account <ArrowRight size={18} aria-hidden="true" />
-          </Link>
+          </AuthLink>
         </div>
       </section>
     </SiteLayout>

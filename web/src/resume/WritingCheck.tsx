@@ -8,10 +8,14 @@ import { Button } from "../ui/Button";
 
 const KIND: Record<string, string> = { grammar: "Grammar", spelling: "Spelling", clarity: "Clarity", verb: "Stronger verb", tense: "Tense", quantify: "Add a number", length: "Too long", pronoun: "Drop “I”" };
 
-export function WritingCheck({ resumeId }: { resumeId: string }) {
+/** Checks a saved resume (resumeId) or any text, such as a tailored draft. */
+export function WritingCheck({ resumeId, text, what = "resume" }: { resumeId?: string; text?: string; what?: string }) {
   const [ai] = useAiSettings();
   const check = useMutation({
-    mutationFn: () => unwrap(api.POST("/api/resumes/{id}/check", { params: { path: { id: resumeId } }, headers: aiHeaders(ai) })),
+    mutationFn: () =>
+      resumeId
+        ? unwrap(api.POST("/api/resumes/{id}/check", { params: { path: { id: resumeId } }, headers: aiHeaders(ai) }))
+        : unwrap(api.POST("/api/check", { body: { text: text ?? "" }, headers: aiHeaders(ai) })),
   });
   if (ai.provider === "off") return null;
   const needsKey = ai.provider !== "builtin" && !ai.key;
@@ -28,7 +32,7 @@ export function WritingCheck({ resumeId }: { resumeId: string }) {
         ) : (
           <>
             <p className="mt-1 text-sm text-muted">Grammar, spelling, weak verbs, mixed tenses, and places where a number would make a claim stronger. You decide what to change.</p>
-            <p className="mt-3 rounded-xl bg-sunk px-3 py-2 text-xs text-muted">Sends this resume's text to {providerName(ai)}.</p>
+            <p className="mt-3 rounded-xl bg-sunk px-3 py-2 text-xs text-muted">Sends this {what}'s text to {providerName(ai)}.</p>
             <Button variant="primary" className="mt-3" onClick={() => check.mutate()} disabled={check.isPending}>
               {check.isPending ? "Reading…" : "Check my writing"}
             </Button>

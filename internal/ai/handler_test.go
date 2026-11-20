@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -21,27 +22,40 @@ import (
 
 // provider is a fake AI endpoint (Workers AI and Anthropic shapes) whose answer the test sets.
 type provider struct {
-	answer string // the model JSON the fake returns
-	calls  atomic.Int32
-	lastIn atomic.Value // user prompt
+	answer  string // the model JSON the fake returns
+	verdict string // answer to the verify step; empty means "no objections"
+	calls   atomic.Int32
+	lastIn  atomic.Value // user prompt of the last non-verify call
 }
 
 func (p *provider) start(t *testing.T) string {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		p.calls.Add(1)
 		var body struct {
+			System   string                     `json:"system"`
 			Messages []struct{ Content string } `json:"messages"`
 		}
 		b, _ := io.ReadAll(r.Body)
 		json.Unmarshal(b, &body)
-		if n := len(body.Messages); n > 0 {
-			p.lastIn.Store(body.Messages[n-1].Content)
+		answer := p.answer
+		if n := len(body.Messages); n > 0 && (strings.HasPrefix(body.Messages[0].Content, "You check claimed") || strings.HasPrefix(body.System, "You check claimed")) {
+			answer = p.verdict
+			if answer == "" {
+				answer = `{"verdicts":[]}`
+			}
+			if !strings.HasSuffix(r.URL.Path, "/v1/messages") {
+				answer = strconv.Quote(answer)
+			}
+		} else {
+			p.calls.Add(1)
+			if n > 0 {
+				p.lastIn.Store(body.Messages[n-1].Content)
+			}
 		}
 		if strings.HasSuffix(r.URL.Path, "/v1/messages") {
-			json.NewEncoder(w).Encode(map[string]any{"content": []map[string]string{{"type": "text", "text": p.answer}}})
+			json.NewEncoder(w).Encode(map[string]any{"content": []map[string]string{{"type": "text", "text": answer}}})
 			return
 		}
-		io.WriteString(w, `{"success":true,"result":{"response":`+p.answer+`}}`)
+		io.WriteString(w, `{"success":true,"result":{"response":`+answer+`}}`)
 	}))
 	t.Cleanup(srv.Close)
 	return srv.URL
@@ -108,7 +122,7 @@ func TestMatchGroundsAnswer(t *testing.T) {
 	w := match(t, e, f.job, e.CookA, nil)
 	var m ai.Match
 	json.Unmarshal(w.Body.Bytes(), &m)
-	if w.Code != 200 || m.Score != 67 || m.Provider != "builtin" || m.Model != ai.DefaultBuiltinModel || len(m.Requirements) != 3 ||
+	if w.Code != 200 || m.Score != 80 || m.Provider != "builtin" || m.Model != ai.DefaultBuiltinModel || len(m.Requirements) != 3 ||
 		strings.Join(m.Requirements[0].EvidenceIDs, ",") != f.goID || len(m.Requirements[2].EvidenceIDs) != 0 {
 		t.Fatalf("match: %d %s", w.Code, w.Body)
 	}
@@ -117,6 +131,15 @@ func TestMatchGroundsAnswer(t *testing.T) {
 		!strings.Contains(in, "Go, SQL, Kubernetes") {
 		t.Fatalf("prompt must list only A's verified evidence: %q", in)
 	}
+
+	// The verify step rejects the Go link: Go becomes a gap and the score drops.
+	p.verdict = `{"verdicts":[{"pair":1,"supported":false},{"pair":2,"supported":true}]}`
+	w = match(t, e, f.job, e.CookA, nil)
+	json.Unmarshal(w.Body.Bytes(), &m)
+	if w.Code != 200 || len(m.Requirements[0].EvidenceIDs) != 0 || len(m.Requirements[1].EvidenceIDs) != 1 || m.Score != 40 {
+		t.Fatalf("verify step: %d %s", w.Code, w.Body)
+	}
+	p.verdict = ""
 
 	p.answer = `"I think you are a great fit!"`
 	if w := match(t, e, f.job, e.CookA, nil); w.Code != 502 || !strings.Contains(w.Body.String(), "unreadable") {

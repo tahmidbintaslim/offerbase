@@ -57,38 +57,83 @@ func Ground(raw Raw, ev []evidence.Item, context string) (Content, map[string]in
 		out.Summary = summary
 	}
 
-	for _, g := range raw.Experience {
-		if len(out.Experience) == maxRoles {
-			dropped["roles"]++
-			dropped["bullets"] += len(g.Bullets)
-			continue
+	// Bullets go under the job their evidence belongs to (the evidence's parent role), not wherever the model
+	// put them; the model's role is only a fallback. Roles merge, duplicates and role-only filler are dropped.
+	var order []string // role id, "" = no role, in order of first appearance
+	groups := map[string]*Group{}
+	group := func(role *Ref) *Group {
+		key := ""
+		if role != nil {
+			key = role.ID
 		}
-		ng := Group{Bullets: []Bullet{}}
-		if it, ok := items[norm(g.RoleEvidenceID)]; ok && it.Kind == "role" {
-			ng.Role = &Ref{ID: it.ID, Title: it.Title}
-		} else if strings.TrimSpace(g.RoleEvidenceID) != "" {
+		if g, ok := groups[key]; ok {
+			return g
+		}
+		if len(order) == maxRoles {
+			return nil
+		}
+		order = append(order, key)
+		groups[key] = &Group{Role: role, Bullets: []Bullet{}}
+		return groups[key]
+	}
+	roleRef := func(id string) *Ref {
+		if it, ok := items[norm(id)]; ok && it.Kind == "role" {
+			return &Ref{ID: it.ID, Title: it.Title}
+		}
+		return nil
+	}
+	seen := map[string]bool{}
+	for _, g := range raw.Experience {
+		modelRole := roleRef(g.RoleEvidenceID)
+		if modelRole == nil && strings.TrimSpace(g.RoleEvidenceID) != "" {
+			dropped["roles"]++
+		}
+		if modelRole != nil && group(modelRole) == nil {
 			dropped["roles"]++
 		}
 		for _, b := range g.Bullets {
 			t := strings.Join(strings.Fields(b.Text), " ")
 			var ids []string
 			var cited strings.Builder
+			var role *Ref
+			onlyRoles, roleTitles := true, ""
 			for _, id := range b.EvidenceIDs {
 				id = norm(id)
-				if it, ok := items[id]; ok && !slices.Contains(ids, id) {
-					ids = append(ids, id)
-					cited.WriteString(text(it) + "\n")
+				it, ok := items[id]
+				if !ok || slices.Contains(ids, id) {
+					continue
+				}
+				ids = append(ids, id)
+				cited.WriteString(text(it) + "\n")
+				if it.Kind == "role" {
+					roleTitles += " " + it.Title
+				} else {
+					onlyRoles = false
+					if role == nil && it.ParentID != nil {
+						role = roleRef(*it.ParentID)
+					}
 				}
 			}
-			if t == "" || len([]rune(t)) > maxBullet || len(ids) == 0 || len(ng.Bullets) == maxBullets ||
+			if role == nil {
+				role = modelRole
+			}
+			if t == "" || len([]rune(t)) > maxBullet || len(ids) == 0 || (onlyRoles && restatesTitle(t, roleTitles)) || seen[strings.ToLower(t)] ||
 				!numbersIn(t, cited.String()) || !namesIn(t, cited.String()) {
 				dropped["bullets"]++
 				continue
 			}
-			ng.Bullets = append(ng.Bullets, Bullet{Text: t, EvidenceIDs: ids})
+			dst := group(role)
+			if dst == nil || len(dst.Bullets) == maxBullets {
+				dropped["bullets"]++
+				continue
+			}
+			seen[strings.ToLower(t)] = true
+			dst.Bullets = append(dst.Bullets, Bullet{Text: t, EvidenceIDs: ids})
 		}
-		if ng.Role != nil || len(ng.Bullets) > 0 {
-			out.Experience = append(out.Experience, ng)
+	}
+	for _, key := range order {
+		if g := groups[key]; g.Role != nil || len(g.Bullets) > 0 {
+			out.Experience = append(out.Experience, *g)
 		}
 	}
 
@@ -113,6 +158,22 @@ func Ground(raw Raw, ev []evidence.Item, context string) (Content, map[string]in
 		out.Education = append(out.Education, Ref{ID: it.ID, Title: it.Title})
 	}
 	return out, dropped
+}
+
+// restatesTitle reports whether a bullet only repeats a job title ("Worked as Engineer at Acme"): every
+// word is in the cited role titles or is filler. Such bullets add nothing to a resume.
+func restatesTitle(bullet, titles string) bool {
+	have := map[string]bool{"worked": true, "working": true, "work": true, "as": true, "at": true, "a": true, "an": true,
+		"the": true, "served": true, "employed": true, "role": true, "position": true, "in": true, "for": true}
+	for _, w := range words(strings.ToLower(titles)) {
+		have[w] = true
+	}
+	for _, w := range words(strings.ToLower(bullet)) {
+		if !have[w] {
+			return false
+		}
+	}
+	return true
 }
 
 func norm(id string) string { return strings.ToLower(strings.TrimSpace(id)) }

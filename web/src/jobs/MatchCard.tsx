@@ -65,7 +65,7 @@ export function MatchCard({ job }: { job: Job }) {
           </p>
           {m.summary && <p className="mt-2 text-sm">{m.summary}</p>}
           <ul className="mt-4 flex flex-col gap-3">
-            {m.requirements.map((r) => {
+            {m.requirements.filter((r) => !r.soft).map((r) => {
               const hit = r.evidence_ids.length > 0;
               return (
                 <li key={r.text} className="flex gap-2.5 text-sm">
@@ -85,7 +85,14 @@ export function MatchCard({ job }: { job: Job }) {
               );
             })}
           </ul>
-          <p className="mt-4 text-xs text-muted">Checked with {m.model}. The score counts mapped requirements; it isn't the AI's opinion.</p>
+          {m.requirements.some((r) => r.soft) && (
+            <div className="mt-4 rounded-xl bg-sunk p-3 text-sm">
+              <p className="font-semibold">Show these in your interviews</p>
+              <p className="text-muted">{m.requirements.filter((r) => r.soft).map((r) => r.text).join(" · ")}</p>
+              <p className="mt-1 text-xs text-muted">Traits a resume can't prove, so they don't count toward the score.</p>
+            </div>
+          )}
+          <p className="mt-4 text-xs text-muted">Checked with {m.model}. The score is the share of requirements your verified evidence backs (must-haves count double); it isn't the AI's opinion.</p>
           <Button size="sm" className="mt-3" onClick={() => match.reset()}>
             Check again
           </Button>

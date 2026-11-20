@@ -2,6 +2,7 @@ package tailor
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -97,15 +98,25 @@ func TestGroundSummary(t *testing.T) {
 }
 
 func TestGroundCaps(t *testing.T) {
+	// 9 distinct jobs, each with 7 distinct short bullets (from the job's own body) and one too-long bullet.
+	ev := []evidence.Item{}
+	var groups []string
+	for i := 0; i < 9; i++ {
+		id := fmt.Sprintf("00000000-0000-4000-8000-1000000000%02d", i)
+		ev = append(ev, evidence.Item{ID: id, Kind: "role", Title: fmt.Sprintf("Engineer at Co%d", i), Body: "Built payment APIs and tools"})
+		var bs []string
+		for j := 0; j < 7; j++ {
+			bs = append(bs, fmt.Sprintf(`{"text":"Built payment APIs %c%c","evidence_ids":["%s"]}`, 'a'+rune(i), 'a'+rune(j), id))
+		}
+		bs = append(bs, `{"text":"`+strings.Repeat("a", 301)+`","evidence_ids":["`+id+`"]}`)
+		groups = append(groups, `{"role_evidence_id":"`+id+`","bullets":[`+strings.Join(bs, ",")+`]}`)
+	}
 	var r Raw
-	if err := json.Unmarshal([]byte(`{"experience":[`+strings.Repeat(`{"role_evidence_id":"`+role1+`","bullets":[`+
-		strings.Repeat(`{"text":"Built payment APIs","evidence_ids":["`+role1+`"]},`, 7)+
-		`{"text":"`+strings.Repeat("a", 301)+`","evidence_ids":["`+role1+`"]}]},`, 9)+
-		`{"role_evidence_id":"`+role1+`","bullets":[]}]}`), &r); err != nil {
+	if err := json.Unmarshal([]byte(`{"experience":[`+strings.Join(groups, ",")+`]}`), &r); err != nil {
 		t.Fatal(err)
 	}
-	c, d := Ground(r, testEvidence, "")
-	if len(c.Experience) != maxRoles || d["roles"] != 2 {
+	c, d := Ground(r, ev, "")
+	if len(c.Experience) != maxRoles || d["roles"] != 1 {
 		t.Fatalf("roles: %d kept, dropped %v", len(c.Experience), d)
 	}
 	for _, g := range c.Experience {
@@ -113,8 +124,43 @@ func TestGroundCaps(t *testing.T) {
 			t.Fatalf("bullets per role: %d", len(g.Bullets))
 		}
 	}
-	if d["bullets"] != 8*2+8 { // per kept role: 1 over the cap + 1 too long; the 9th role's 8 bullets
-		t.Fatalf("dropped bullets: %v", d)
+}
+
+// Real-model failure modes: bullets filed under the wrong job, "Worked as <title>" filler, a role listed twice.
+func TestGroundRegroupsByParentRole(t *testing.T) {
+	north, contoso := "00000000-0000-4000-8000-200000000001", "00000000-0000-4000-8000-200000000002"
+	lat, api := "00000000-0000-4000-8000-200000000003", "00000000-0000-4000-8000-200000000004"
+	ev := []evidence.Item{
+		{ID: north, Kind: "role", Title: "Senior Software Engineer at Northwind Payments"},
+		{ID: contoso, Kind: "role", Title: "Software Engineer at Contoso Analytics"},
+		{ID: lat, Kind: "achievement", ParentID: &north, Title: "Cut p95 API latency from 420 ms to 180 ms"},
+		{ID: api, Kind: "achievement", ParentID: &contoso, Title: "Designed REST and gRPC APIs for event ingestion"},
+	}
+	r := raw(t, `{"experience":[
+	 {"role_evidence_id":"`+contoso+`","bullets":[
+	  {"text":"Worked as Software Engineer at Contoso Analytics","evidence_ids":["`+contoso+`"]},
+	  {"text":"Cut p95 API latency from 420 ms to 180 ms","evidence_ids":["`+lat+`"]},
+	  {"text":"Designed REST and gRPC APIs for event ingestion","evidence_ids":["`+api+`"]}]},
+	 {"role_evidence_id":"`+contoso+`","bullets":[
+	  {"text":"Designed REST and gRPC APIs for event ingestion","evidence_ids":["`+api+`"]}]}]}`)
+	c, d := Ground(r, ev, "")
+	if len(c.Experience) != 2 {
+		t.Fatalf("want 2 roles (merged, regrouped): %+v", c.Experience)
+	}
+	byRole := map[string][]string{}
+	for _, g := range c.Experience {
+		for _, b := range g.Bullets {
+			byRole[g.Role.Title] = append(byRole[g.Role.Title], b.Text)
+		}
+	}
+	if got := byRole["Senior Software Engineer at Northwind Payments"]; len(got) != 1 || got[0] != "Cut p95 API latency from 420 ms to 180 ms" {
+		t.Errorf("Northwind bullet must follow its evidence's parent role: %v", byRole)
+	}
+	if got := byRole["Software Engineer at Contoso Analytics"]; len(got) != 1 {
+		t.Errorf("Contoso: filler and duplicate must be dropped: %v", got)
+	}
+	if d["bullets"] != 2 {
+		t.Errorf("dropped: %v", d)
 	}
 }
 

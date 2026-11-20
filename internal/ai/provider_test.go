@@ -157,7 +157,7 @@ func TestBaseURLGuard(t *testing.T) {
 func TestGround(t *testing.T) {
 	const a, b = "11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222"
 	const other = "33333333-3333-3333-3333-333333333333" // another user's or unverified evidence
-	allowed := map[string]bool{a: true, b: true}
+	allowed := map[string]string{a: "Led the Go migration of 12 services", b: "Tuned SQL queries on PostgreSQL"}
 	reqs := func(rs ...string) string { return `{"summary":" s ","requirements":[` + strings.Join(rs, ",") + `]}` }
 	for _, tc := range []struct {
 		name  string
@@ -170,14 +170,20 @@ func TestGround(t *testing.T) {
 		{"drops foreign, invented and duplicate ids", reqs(
 			`{"text":"Go","must_have":true,"evidence_ids":["`+a+`","`+strings.ToUpper(a)+`","`+other+`","made-up"]}`,
 			`{"text":"K8s","must_have":false,"evidence_ids":["`+other+`"]}`,
-			`{"text":"SQL","must_have":false,"evidence_ids":["`+b+`"]}`), 67, 3, [][]string{{a}, {}, {b}}},
+			`{"text":"SQL","must_have":false,"evidence_ids":["`+b+`"]}`), 75, 3, [][]string{{a}, {}, {b}}},
 		{"drops empty and oversized texts", reqs(
 			`{"text":"  ","must_have":true,"evidence_ids":["`+a+`"]}`,
 			`{"text":"`+strings.Repeat("x", 501)+`","must_have":true,"evidence_ids":["`+a+`"]}`,
 			`{"text":"Go","must_have":true,"evidence_ids":[]}`), 0, 1, [][]string{{}}},
 		{"no requirements", reqs(), 0, 0, nil},
-		{"caps at 15", reqs(strings.Repeat(`{"text":"r","must_have":true,"evidence_ids":["`+a+`"]},`, 19) +
-			`{"text":"r","must_have":true,"evidence_ids":["` + a + `"]}`), 100, 15, nil},
+		{"caps at 15", reqs(strings.Repeat(`{"text":"Go","must_have":true,"evidence_ids":["`+a+`"]},`, 19) +
+			`{"text":"Go","must_have":true,"evidence_ids":["` + a + `"]}`), 100, 15, nil},
+		{"soft traits are listed but never scored or backed; must-haves weigh double", reqs(
+			`{"text":"Innovative mindset","must_have":true,"soft":true,"evidence_ids":["`+a+`"]}`,
+			`{"text":"Production Go","must_have":true,"evidence_ids":["`+a+`"]}`,
+			`{"text":"Rust","must_have":true,"evidence_ids":[]}`,
+			`{"text":"PostgreSQL","must_have":false,"evidence_ids":["`+b+`"]}`), 60, 4, [][]string{{}, {a}, {}, {b}}},
+		{"only soft traits: no score", reqs(`{"text":"Self-starter","must_have":true,"soft":true,"evidence_ids":[]}`), 0, 1, [][]string{{}}},
 		{"null ids", reqs(`{"text":"Go","must_have":true,"evidence_ids":null}`), 0, 1, [][]string{{}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

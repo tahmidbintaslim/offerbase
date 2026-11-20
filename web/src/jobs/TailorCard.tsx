@@ -6,6 +6,7 @@ import { Link } from "react-router";
 import { api, unwrap, type Job, type Tailored, type TailoredContent } from "../api/client";
 import { TextArea } from "../components/Field";
 import { aiHeaders, providerName, useAiSettings } from "../lib/ai";
+import { WritingCheck } from "../resume/WritingCheck";
 import { Button } from "../ui/Button";
 
 export function TailorCard({ job }: { job: Job }) {
@@ -141,6 +142,7 @@ function Draft({ t, titles }: { t: Tailored; titles: Map<string, string> }) {
         </p>
       )}
       <p className="mt-3 text-xs text-muted">Drafted with {t.model}. Check every line before you send it.</p>
+      {!editing && <WritingCheck what="draft" text={[c.summary, ...c.experience.flatMap((g) => [g.role?.title ?? "", ...g.bullets.map((b) => b.text)])].filter(Boolean).join("\n")} />}
     </div>
   );
 }

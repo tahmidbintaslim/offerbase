@@ -484,6 +484,27 @@ paths:
         "429": { $ref: "#/components/responses/Error" }
         "502": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
+  /api/check:
+    parameters:
+      - { name: X-AI-Provider, in: header, required: false, schema: { type: string, enum: [builtin, anthropic, openai], default: builtin } }
+      - { name: X-AI-Key, in: header, required: false, description: "Your provider key (anthropic/openai). Forwarded, never stored or logged.", schema: { type: string } }
+      - { name: X-AI-Base-URL, in: header, required: false, schema: { type: string } }
+      - { name: X-AI-Model, in: header, required: false, schema: { type: string } }
+    post:
+      summary: Writing check on text you send (e.g. a tailored draft); same grounding as the resume check, nothing stored
+      security: [{ session: [], csrf: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [text], additionalProperties: false, properties: { text: { type: string, minLength: 1, maxLength: 30000 } } }
+      responses:
+        "200": { description: Suggestions, content: { application/json: { schema: { $ref: "#/components/schemas/ResumeCheck" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
   /api/resumes/{id}/check:
     parameters:
       - { $ref: "#/components/parameters/Id" }
@@ -634,7 +655,7 @@ components:
       type: object
       required: [score, requirements, summary, provider, model]
       properties:
-        score: { type: integer, minimum: 0, maximum: 100, description: "Percent of requirements backed by at least one verified evidence item" }
+        score: { type: integer, minimum: 0, maximum: 100, description: "Weighted share of non-soft requirements backed by verified evidence (must-haves count double)" }
         summary: { type: string }
         provider: { type: string, enum: [builtin, anthropic, openai] }
         model: { type: string }
@@ -642,10 +663,11 @@ components:
           type: array
           items:
             type: object
-            required: [text, must_have, evidence_ids]
+            required: [text, must_have, soft, evidence_ids]
             properties:
               text: { type: string }
               must_have: { type: boolean }
+              soft: { type: boolean, description: "A personal trait a resume can't prove; listed, never backed or scored" }
               evidence_ids: { type: array, items: { type: string, format: uuid }, description: "Only the owner's verified evidence; empty = gap" }
     Job:
       type: object

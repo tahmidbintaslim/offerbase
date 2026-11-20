@@ -4,6 +4,8 @@ import type { Application, Contact, Evidence, Job } from "../api/client";
 import { computeInsights } from "../insights/InsightsPage";
 import { lastTalked } from "../contacts/ContactsPage";
 import { saveAiSettings } from "../lib/ai";
+import { ErrorBoundary } from "../components/ErrorBoundary";
+import { render } from "@testing-library/react";
 import { ME, mockApi, renderApp, type Call } from "./render";
 
 const T = new Date(Date.now() - 10 * 86_400_000).toISOString();
@@ -27,6 +29,7 @@ function fake(state: { jobs?: Job[]; apps?: Application[]; evidence?: Evidence[]
       return [200, { score: 50, summary: "Good fit.", provider: "builtin", model: "llama", requirements: [
         { text: "Production Go", must_have: true, evidence_ids: [evidence[0]?.id] },
         { text: "Kubernetes", must_have: false, evidence_ids: [] },
+        { text: "Self-starter", must_have: true, soft: true, evidence_ids: [] },
       ] }];
     if (path === "/api/resumes" && method === "GET") return [200, resumes];
     if (path === "/api/resumes" && method === "POST") {
@@ -330,6 +333,8 @@ describe("AI match", () => {
     expect(await screen.findByText("50%")).toBeTruthy();
     expect(screen.getByText("From: Led Go migration")).toBeTruthy();
     expect(screen.getByText(/No verified evidence yet/)).toBeTruthy();
+    expect(screen.getByText("Show these in your interviews")).toBeTruthy();
+    expect(screen.getByText("Self-starter")).toBeTruthy();
     const post = calls.find((c) => c.path === "/api/jobs/1/match")!;
     expect(post.method).toBe("POST");
   });
@@ -431,3 +436,20 @@ function mockAts() {
       { id: "keywords", label: "Keywords from the posting", passed: false, points: 30, max_points: 45, detail: "1 of 2.", fix: "Use the posting's wording for: kubernetes." } ] }];
   });
 }
+
+describe("error screen", () => {
+  it("shows a recovery screen instead of a blank page when a page crashes", () => {
+    const Boom = () => {
+      throw new Error("boom");
+    };
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    render(
+      <ErrorBoundary>
+        <Boom />
+      </ErrorBoundary>,
+    );
+    expect(screen.getByRole("heading", { name: "Something went wrong" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Reload" })).toBeTruthy();
+    spy.mockRestore();
+  });
+});

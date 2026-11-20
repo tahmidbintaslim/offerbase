@@ -127,7 +127,7 @@ test("core journey: landing → sign up → evidence → job → notes → move 
   await page.goto(jobUrl);
   await expect(page.getByText(/to http:\/\/localhost:18099\/v1, using your key/).first()).toBeVisible();
   await page.getByRole("button", { name: "Check my match" }).click();
-  await expect(page.getByText("50%")).toBeVisible(); // the invented evidence id was dropped, so Kubernetes is a gap
+  await expect(page.getByText("67%")).toBeVisible(); // invented evidence id dropped: Kubernetes (nice-to-have) is a gap; must-haves count double
   await page.getByRole("button", { name: "Tailor my resume" }).click();
   const tailor = page.getByRole("region", { name: "Tailored resume" });
   await expect(tailor.getByText("• Cut p95 latency 40%")).toBeVisible();

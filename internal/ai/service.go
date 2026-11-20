@@ -71,6 +71,7 @@ type Choice struct{ Provider, Key, BaseURL, Model string }
 type Requirement struct {
 	Text        string   `json:"text"`
 	MustHave    bool     `json:"must_have"`
+	Soft        bool     `json:"soft"` // a trait (e.g. "self-starter") a resume can't prove; shown, never scored
 	EvidenceIDs []string `json:"evidence_ids"`
 }
 
@@ -108,12 +109,12 @@ const (
 
 var matchSchema = json.RawMessage(`{"type":"object","properties":{"summary":{"type":"string"},` +
 	`"requirements":{"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},` +
-	`"must_have":{"type":"boolean"},"evidence_ids":{"type":"array","items":{"type":"string"}}},` +
-	`"required":["text","must_have","evidence_ids"]}}},"required":["summary","requirements"]}`)
+	`"must_have":{"type":"boolean"},"soft":{"type":"boolean"},"evidence_ids":{"type":"array","items":{"type":"string"}}},` +
+	`"required":["text","must_have","soft","evidence_ids"]}}},"required":["summary","requirements"]}`)
 
 var systemPrompt = `You compare a job description with a candidate's verified evidence.
-1. Extract 3 to 12 concrete requirements from the job description. Set must_have to true for hard requirements and false for nice-to-haves.
-2. For each requirement, list the IDs of evidence items that support it. Use only IDs from the provided evidence list. If nothing supports a requirement, return an empty list. Never invent facts, skills or IDs.
+1. Extract 3 to 12 requirements from the job description. Set must_have to true for hard requirements and false for nice-to-haves. Set soft to true for personality traits, attitudes and values (e.g. "self-starter", "innovative mindset", "values alignment", "comfortable with ambiguity") that a resume cannot prove; soft requirements get an empty evidence list.
+2. For each requirement, list the IDs of evidence items that directly demonstrate it. Use only IDs from the provided evidence list. Be strict: an item counts only if its own words show the requirement (a backend project does not show sales experience; nothing shows a "mindset" or company values unless it says so). If nothing directly supports a requirement, return an empty list; gaps are useful to the candidate. Never invent facts, skills or IDs.
 3. Write a one or two sentence summary of the fit, based only on the evidence.
 Respond with JSON only, no prose and no code fences, matching this JSON schema:
 ` + string(matchSchema)
@@ -182,16 +183,95 @@ func (s *Service) Match(ctx context.Context, ownerID, jobID string, c Choice) (M
 	if err != nil {
 		return Match{}, err
 	}
-	allowed := make(map[string]bool, len(ev))
+	allowed := make(map[string]string, len(ev))
 	for _, it := range ev {
-		allowed[it.ID] = true
+		allowed[it.ID] = strings.TrimSpace(it.Title + ". " + truncate(it.Body, 300))
 	}
 	m, err := ground(text, allowed)
 	if err != nil {
 		return Match{}, err
 	}
+	verify(ctx, p, &m, allowed)
 	m.Provider, m.Model = c.Provider, model
 	return m, nil
+}
+
+var verifySchema = json.RawMessage(`{"type":"object","properties":{"verdicts":{"type":"array","items":{"type":"object",` +
+	`"properties":{"pair":{"type":"integer"},"supported":{"type":"boolean"}},"required":["pair","supported"]}}},"required":["verdicts"]}`)
+
+var verifyPrompt = `You check claimed links between job requirements and a candidate's evidence.
+For each numbered pair, set supported=false when the evidence is about a different skill, domain or kind of work than the requirement: for example software engineering work offered for a sales, marketing, enablement, finance or people-management requirement, or a general achievement offered for a specific tool or language it never mentions.
+Otherwise set supported=true. Related work counts: production backend services count for backend experience, a Go project counts for "a modern backend language". Judge the evidence text only.
+Respond with JSON only, no prose and no code fences, matching this JSON schema:
+` + string(verifySchema)
+
+// verify asks the model a focused yes/no question for every requirement–evidence link and removes the ones
+// it rejects, then recomputes the score. One bulk mapping over-credits on smaller models; this second look
+// is cheap and much stricter. If the check itself fails, the first answer stands.
+func verify(ctx context.Context, p Provider, m *Match, titles map[string]string) {
+	type pair struct{ req, id int }
+	var pairs []pair
+	var b strings.Builder
+	for ri, r := range m.Requirements {
+		for ei, id := range r.EvidenceIDs {
+			pairs = append(pairs, pair{ri, ei})
+			fmt.Fprintf(&b, "%d. Requirement: %s\n   Evidence: %s\n", len(pairs), r.Text, titles[id])
+		}
+	}
+	if len(pairs) == 0 {
+		return
+	}
+	text, err := p.Complete(ctx, verifyPrompt, b.String(), verifySchema)
+	if err != nil {
+		return
+	}
+	var out struct {
+		Verdicts []struct {
+			Pair      int  `json:"pair"`
+			Supported bool `json:"supported"`
+		} `json:"verdicts"`
+	}
+	if json.Unmarshal([]byte(Unfence(text)), &out) != nil {
+		return
+	}
+	drop := map[pair]bool{}
+	for _, v := range out.Verdicts {
+		if v.Pair >= 1 && v.Pair <= len(pairs) && !v.Supported {
+			drop[pairs[v.Pair-1]] = true
+		}
+	}
+	for ri := range m.Requirements {
+		kept := []string{}
+		for ei, id := range m.Requirements[ri].EvidenceIDs {
+			if !drop[pair{ri, ei}] {
+				kept = append(kept, id)
+			}
+		}
+		m.Requirements[ri].EvidenceIDs = kept
+	}
+	m.Score = score(m.Requirements)
+}
+
+// score is the weighted share of non-soft requirements with evidence; must-haves count double.
+func score(reqs []Requirement) int {
+	var got, total float64
+	for _, r := range reqs {
+		if r.Soft {
+			continue
+		}
+		w := 1.0
+		if r.MustHave {
+			w = 2
+		}
+		total += w
+		if len(r.EvidenceIDs) > 0 {
+			got += w
+		}
+	}
+	if total == 0 {
+		return 0
+	}
+	return int(math.Round(100 * got / total))
 }
 
 const today = "(now() at time zone 'utc')::date"
@@ -245,13 +325,16 @@ func userPrompt(j jobs.Job, ev []evidence.Item) string {
 
 // ground parses the model answer and keeps only what the server can vouch for: evidence IDs from
 // allowed (the owner's verified items that were sent), sane requirement texts, and a server-side score.
-func ground(text string, allowed map[string]bool) (Match, error) {
+// ground keeps evidence IDs that are the owner's verified items and computes the score on the server:
+// soft traits are listed but not scored, must-haves weigh double.
+func ground(text string, allowed map[string]string) (Match, error) {
 	text = Unfence(text)
 	var raw struct {
 		Summary      string `json:"summary"`
 		Requirements []struct {
 			Text        string   `json:"text"`
 			MustHave    bool     `json:"must_have"`
+			Soft        bool     `json:"soft"`
 			EvidenceIDs []string `json:"evidence_ids"`
 		} `json:"requirements"`
 	}
@@ -259,7 +342,6 @@ func ground(text string, allowed map[string]bool) (Match, error) {
 		return Match{}, apperr.New(apperr.KindUpstream, "AI returned an unreadable answer")
 	}
 	m := Match{Summary: truncate(strings.TrimSpace(raw.Summary), maxSummary), Requirements: []Requirement{}}
-	matched := 0
 	for _, r := range raw.Requirements {
 		t := strings.TrimSpace(r.Text)
 		if t == "" || len([]rune(t)) > maxReqText {
@@ -271,19 +353,14 @@ func ground(text string, allowed map[string]bool) (Match, error) {
 		ids, seen := []string{}, map[string]bool{}
 		for _, id := range r.EvidenceIDs {
 			id = strings.ToLower(strings.TrimSpace(id))
-			if allowed[id] && !seen[id] {
+			if _, ok := allowed[id]; ok && !seen[id] && !r.Soft {
 				seen[id] = true
 				ids = append(ids, id)
 			}
 		}
-		if len(ids) > 0 {
-			matched++
-		}
-		m.Requirements = append(m.Requirements, Requirement{Text: t, MustHave: r.MustHave, EvidenceIDs: ids})
+		m.Requirements = append(m.Requirements, Requirement{Text: t, MustHave: r.MustHave, Soft: r.Soft, EvidenceIDs: ids})
 	}
-	if n := len(m.Requirements); n > 0 {
-		m.Score = int(math.Round(100 * float64(matched) / float64(n)))
-	}
+	m.Score = score(m.Requirements)
 	return m, nil
 }
 

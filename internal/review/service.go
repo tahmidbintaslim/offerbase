@@ -5,6 +5,7 @@ package review
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"regexp"
 	"slices"
 	"strings"
@@ -72,12 +73,30 @@ func (s *Service) Check(ctx context.Context, ownerID, id string, c ai.Choice) (C
 	if err != nil {
 		return CheckResult{}, err
 	}
+	return s.checkText(ctx, ownerID, res.Text, p, c)
+}
+
+// CheckText runs the same grounded writing check on text the user sends (e.g. a tailored draft). Nothing is stored.
+func (s *Service) CheckText(ctx context.Context, ownerID, text string, c ai.Choice) (CheckResult, error) {
+	if strings.TrimSpace(text) == "" || len([]rune(text)) > maxPromptChars {
+		return CheckResult{}, apperr.Invalid(fmt.Sprintf("text must be 1 to %d characters", maxPromptChars))
+	}
+	if !lang.IsEnglish(text) {
+		return CheckResult{}, apperr.New(apperr.KindUnprocessable, lang.Message)
+	}
+	p, _, err := s.AI.Provider(c)
+	if err != nil {
+		return CheckResult{}, err
+	}
+	return s.checkText(ctx, ownerID, text, p, c)
+}
+
+func (s *Service) checkText(ctx context.Context, ownerID, text string, p ai.Provider, c ai.Choice) (CheckResult, error) {
 	if c.Provider == "builtin" {
 		if err := s.AI.Count(ctx, ownerID); err != nil {
 			return CheckResult{}, err
 		}
 	}
-	text := res.Text
 	if r := []rune(text); len(r) > maxPromptChars {
 		text = string(r[:maxPromptChars])
 	}

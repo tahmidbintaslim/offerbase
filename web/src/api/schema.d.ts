@@ -1460,6 +1460,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/check": {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-AI-Provider"?: "builtin" | "anthropic" | "openai";
+                /** @description Your provider key (anthropic/openai). Forwarded, never stored or logged. */
+                "X-AI-Key"?: string;
+                "X-AI-Base-URL"?: string;
+                "X-AI-Model"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Writing check on text you send (e.g. a tailored draft); same grounding as the resume check, nothing stored */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "X-AI-Provider"?: "builtin" | "anthropic" | "openai";
+                    /** @description Your provider key (anthropic/openai). Forwarded, never stored or logged. */
+                    "X-AI-Key"?: string;
+                    "X-AI-Base-URL"?: string;
+                    "X-AI-Model"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        text: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Suggestions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ResumeCheck"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+                429: components["responses"]["Error"];
+                502: components["responses"]["Error"];
+                503: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/resumes/{id}/check": {
         parameters: {
             query?: never;
@@ -1788,7 +1847,7 @@ export interface components {
             updated_at: string;
         };
         Match: {
-            /** @description Percent of requirements backed by at least one verified evidence item */
+            /** @description Weighted share of non-soft requirements backed by verified evidence (must-haves count double) */
             score: number;
             summary: string;
             /** @enum {string} */
@@ -1797,6 +1856,8 @@ export interface components {
             requirements: {
                 text: string;
                 must_have: boolean;
+                /** @description A personal trait a resume can't prove; listed, never backed or scored */
+                soft: boolean;
                 /** @description Only the owner's verified evidence; empty = gap */
                 evidence_ids: string[];
             }[];

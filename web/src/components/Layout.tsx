@@ -85,7 +85,12 @@ export function Layout() {
       <main id="main" tabIndex={-1} className="min-w-0 px-4 pb-28 pt-5 outline-none md:px-10 md:pb-12 md:pt-8">
         {import.meta.env.VITE_DEMO === "1" && (
           <p className="mb-5 rounded-xl border border-line bg-sunk px-4 py-2 text-sm text-muted">
-            Demo with sample data. Nothing you enter leaves this browser, and a reload resets it.
+            Demo with sample data. Nothing you enter leaves this browser, and a reload resets it.{" "}
+            {import.meta.env.VITE_APP_URL && (
+              <a href={`${import.meta.env.VITE_APP_URL}/sign-up`} className="link font-semibold">
+                Create a real account
+              </a>
+            )}
           </p>
         )}
         <Suspense fallback={<p className="text-muted" aria-live="polite">Loading…</p>}>

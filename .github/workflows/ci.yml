@@ -28,6 +28,8 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - name: placeholder for the embedded web build (the Go tests don't need the real UI)
+        run: mkdir -p web/dist && touch web/dist/.gitkeep
       - name: gofmt
         run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
       - run: go vet ./...
