@@ -18,6 +18,8 @@ func (h *Handler) Register(r *httpx.Router, require func(http.Handler) http.Hand
 	r.Handle("PUT /api/tailored/{id}", require(http.HandlerFunc(h.put)))
 	r.Handle("DELETE /api/tailored/{id}", require(http.HandlerFunc(h.delete)))
 	r.Handle("GET /api/tailored/{id}/export", require(http.HandlerFunc(h.export)))
+	r.Handle("POST /api/jobs/{id}/cover-letter", require(http.HandlerFunc(h.letter)))
+	r.Handle("POST /api/jobs/{id}/interview-prep", require(http.HandlerFunc(h.prep)))
 }
 
 func (h *Handler) generate(w http.ResponseWriter, r *http.Request) {
@@ -89,4 +91,22 @@ func (h *Handler) export(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": name}))
 	w.Header().Set("Cache-Control", "no-store")
 	w.Write(b)
+}
+
+func (h *Handler) letter(w http.ResponseWriter, r *http.Request) {
+	l, err := h.Svc.CoverLetter(r.Context(), auth.UserID(r.Context()), r.PathValue("id"), ai.ChoiceFrom(r))
+	if err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, l)
+}
+
+func (h *Handler) prep(w http.ResponseWriter, r *http.Request) {
+	p, err := h.Svc.InterviewPrep(r.Context(), auth.UserID(r.Context()), r.PathValue("id"), ai.ChoiceFrom(r))
+	if err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, p)
 }

@@ -846,6 +846,122 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/{id}/cover-letter": {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-AI-Provider"?: "builtin" | "anthropic" | "openai";
+                /** @description Your provider key (anthropic/openai). Forwarded, never stored or logged. */
+                "X-AI-Key"?: string;
+                "X-AI-Base-URL"?: string;
+                "X-AI-Model"?: string;
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draft a cover letter from verified evidence (not stored); untraceable paragraphs are dropped */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "X-AI-Provider"?: "builtin" | "anthropic" | "openai";
+                    /** @description Your provider key (anthropic/openai). Forwarded, never stored or logged. */
+                    "X-AI-Key"?: string;
+                    "X-AI-Base-URL"?: string;
+                    "X-AI-Model"?: string;
+                };
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Draft */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CoverLetter"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+                429: components["responses"]["Error"];
+                502: components["responses"]["Error"];
+                503: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{id}/interview-prep": {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-AI-Provider"?: "builtin" | "anthropic" | "openai";
+                /** @description Your provider key (anthropic/openai). Forwarded, never stored or logged. */
+                "X-AI-Key"?: string;
+                "X-AI-Base-URL"?: string;
+                "X-AI-Model"?: string;
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Likely interview questions for this job and which verified stories answer them (not stored) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "X-AI-Provider"?: "builtin" | "anthropic" | "openai";
+                    /** @description Your provider key (anthropic/openai). Forwarded, never stored or logged. */
+                    "X-AI-Key"?: string;
+                    "X-AI-Base-URL"?: string;
+                    "X-AI-Model"?: string;
+                };
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Questions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InterviewPrep"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                422: components["responses"]["Error"];
+                429: components["responses"]["Error"];
+                502: components["responses"]["Error"];
+                503: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jobs/{id}": {
         parameters: {
             query?: never;
@@ -1845,6 +1961,29 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+        };
+        CoverLetter: {
+            paragraphs: {
+                text: string;
+                /** @description Verified evidence the paragraph draws on; empty for greetings and closings */
+                evidence_ids: string[];
+            }[];
+            /** @description Paragraphs left out because they couldn't be traced to verified evidence */
+            dropped: number;
+            /** @enum {string} */
+            provider: "builtin" | "anthropic" | "openai";
+            model: string;
+        };
+        InterviewPrep: {
+            questions: {
+                question: string;
+                why: string;
+                /** @description Verified stories that answer it; empty = prepare one */
+                evidence_ids: string[];
+            }[];
+            /** @enum {string} */
+            provider: "builtin" | "anthropic" | "openai";
+            model: string;
         };
         Match: {
             /** @description Weighted share of non-soft requirements backed by verified evidence (must-haves count double) */

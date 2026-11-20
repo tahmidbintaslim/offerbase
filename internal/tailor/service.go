@@ -108,37 +108,11 @@ Respond with JSON only, no prose and no code fences, matching this JSON schema:
 // Generate sends the job, the owner's verified evidence and profile headline to the chosen provider,
 // grounds the answer against that evidence and stores the result.
 func (s *Service) Generate(ctx context.Context, ownerID, jobID string, c ai.Choice) (Tailored, error) {
-	p, model, err := s.AI.Provider(c)
+	in, err := s.inputs(ctx, ownerID, jobID, c)
 	if err != nil {
 		return Tailored{}, err
 	}
-	j, err := s.Jobs.Get(ctx, ownerID, jobID)
-	if err != nil {
-		return Tailored{}, err
-	}
-	if strings.TrimSpace(j.Description) == "" {
-		return Tailored{}, apperr.Invalid("Add a job description first")
-	}
-	if !lang.IsEnglish(j.Title + "\n" + j.Description) {
-		return Tailored{}, apperr.New(apperr.KindUnprocessable, lang.Message)
-	}
-	ev, err := s.Evidence.List(ctx, ownerID, evidence.Filter{VerifiedOnly: true})
-	if err != nil {
-		return Tailored{}, fmt.Errorf("load evidence: %w", err)
-	}
-	if len(ev) == 0 {
-		return Tailored{}, apperr.Invalid("Add and verify some evidence first")
-	}
-	ev = ev[:min(len(ev), maxEvidenceItems)]
-	prof, err := s.Profile.Get(ctx, ownerID)
-	if err != nil {
-		return Tailored{}, err
-	}
-	if c.Provider == "builtin" {
-		if err := s.AI.Count(ctx, ownerID); err != nil {
-			return Tailored{}, err
-		}
-	}
+	p, model, j, prof, ev := in.p, in.model, in.job, in.prof, in.ev
 	answer, err := p.Complete(ctx, systemPrompt, prompt(j, prof, ev), schema)
 	if err != nil {
 		return Tailored{}, err
@@ -151,6 +125,51 @@ func (s *Service) Generate(ctx context.Context, ownerID, jobID string, c ai.Choi
 	st := stored{Content: content, Provider: c.Provider, Model: model, Dropped: dropped}
 	return scan(s.Pool.QueryRow(ctx, `insert into tailored_resumes(owner_id, job_id, content) values($1,$2,$3)
 		returning `+cols, ownerID, j.ID, st))
+}
+
+// inputs is what every per-job AI feature needs: the provider, the owner's job (English, with a description),
+// their newest verified evidence and profile. It counts the builtin daily cap last, after all checks pass.
+type input struct {
+	p     ai.Provider
+	model string
+	job   jobs.Job
+	prof  profile.Profile
+	ev    []evidence.Item
+}
+
+func (s *Service) inputs(ctx context.Context, ownerID, jobID string, c ai.Choice) (input, error) {
+	p, model, err := s.AI.Provider(c)
+	if err != nil {
+		return input{}, err
+	}
+	j, err := s.Jobs.Get(ctx, ownerID, jobID)
+	if err != nil {
+		return input{}, err
+	}
+	if strings.TrimSpace(j.Description) == "" {
+		return input{}, apperr.Invalid("Add a job description first")
+	}
+	if !lang.IsEnglish(j.Title + "\n" + j.Description) {
+		return input{}, apperr.New(apperr.KindUnprocessable, lang.Message)
+	}
+	ev, err := s.Evidence.List(ctx, ownerID, evidence.Filter{VerifiedOnly: true})
+	if err != nil {
+		return input{}, fmt.Errorf("load evidence: %w", err)
+	}
+	if len(ev) == 0 {
+		return input{}, apperr.Invalid("Add and verify some evidence first")
+	}
+	ev = ev[:min(len(ev), maxEvidenceItems)]
+	prof, err := s.Profile.Get(ctx, ownerID)
+	if err != nil {
+		return input{}, err
+	}
+	if c.Provider == "builtin" {
+		if err := s.AI.Count(ctx, ownerID); err != nil {
+			return input{}, err
+		}
+	}
+	return input{p, model, j, prof, ev}, nil
 }
 
 func prompt(j jobs.Job, p profile.Profile, ev []evidence.Item) string {

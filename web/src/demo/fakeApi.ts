@@ -115,6 +115,21 @@ async function handle(method: string, url: URL, body: any): Promise<Response> {
       { kind: "quantify", original: "Skills: Go, PostgreSQL, Kubernetes", suggestion: "Add how long you've used each, if it helps.", reason: "Years of use help recruiters compare quickly." },
     ] });
   }
+  if (/^\/api\/jobs\/[^/]+\/cover-letter$/.test(p)) {
+    // Demo: a fixed letter from the verified sample evidence (no AI is called).
+    const ver = evidence.filter((e) => e.verified && e.kind !== "role");
+    return json(200, { dropped: 0, provider: "builtin", model: "demo (no AI is called in the demo)", paragraphs: [
+      { text: "I'd love to bring my backend experience to your payments team.", evidence_ids: [] },
+      ...ver.slice(0, 2).map((e) => ({ text: e.title + ".", evidence_ids: [e.id] })),
+      { text: "Thank you for reading. I'd be glad to talk.", evidence_ids: [] } ] });
+  }
+  if (/^\/api\/jobs\/[^/]+\/interview-prep$/.test(p)) {
+    const ver = evidence.filter((e) => e.verified && e.kind !== "role");
+    return json(200, { provider: "builtin", model: "demo", questions: [
+      { question: "Tell us about a time you made a system faster.", why: "The team owns latency-sensitive APIs.", evidence_ids: ver[0] ? [ver[0].id] : [] },
+      { question: "How have you led a large migration?", why: "They're moving services to Go.", evidence_ids: ver[1] ? [ver[1].id] : [] },
+      { question: "How do you mentor engineers?", why: "The role mentors two engineers.", evidence_ids: [] } ] });
+  }
   if (/^\/api\/jobs\/[^/]+\/tailored$/.test(p)) return json(200, tailored.filter((t) => t.job_id === p.split("/")[3]));
   if (/^\/api\/jobs\/[^/]+\/tailor$/.test(p)) {
     // Demo: a fixed draft from the verified sample evidence (no AI is called).

@@ -13,6 +13,10 @@ function answer(system: string, user: string): unknown {
     return { summary: "", experience: [{ role_evidence_id: "", bullets: [{ text: ev[0][2], evidence_ids: [ev[0][0]] }, { text: "Founded Stripe in 2010", evidence_ids: [ev[0][0]] }] }], skills: [], education_evidence_ids: [] };
   if (system.startsWith("You turn a candidate's resume"))
     return { items: [{ kind: "achievement", title: lines.find((l) => l.startsWith("Led the migration")), body: "" }, { kind: "achievement", title: "Founded SpaceX in 2002", body: "" }] };
+  if (system.startsWith("You write a short, plain cover letter"))
+    return { paragraphs: [{ text: "I'd love to bring my backend work to this team.", evidence_ids: [] }, { text: ev[0][2], evidence_ids: [ev[0][0]] }, { text: "I tripled revenue at Initech in 2019.", evidence_ids: [ev[0][0]] }] };
+  if (system.startsWith("You prepare a candidate"))
+    return { questions: [{ question: "Tell us about a performance problem you fixed.", why: "The role owns latency.", evidence_ids: [ev[0][0]] }, { question: "How do you run on-call?", why: "They run production.", evidence_ids: [] }] };
   if (system.startsWith("You are an editor")) {
     const original = lines.find((l) => l.startsWith("Led the migration"));
     return { suggestions: [{ kind: "verb", original, suggestion: "Migrated 12 services from Python to Go with zero downtime, alongside four engineers.", reason: "Lead with the result." }, { kind: "quantify", original, suggestion: "Add that it saved 300 hours", reason: "Invented number" }] };

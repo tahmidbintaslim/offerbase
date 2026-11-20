@@ -281,6 +281,42 @@ paths:
                   daily_limit: { type: integer }
                   used_today: { type: integer }
                   custom_base_url_allowed: { type: boolean }
+  /api/jobs/{id}/cover-letter:
+    parameters:
+      - { $ref: "#/components/parameters/Id" }
+      - { name: X-AI-Provider, in: header, required: false, schema: { type: string, enum: [builtin, anthropic, openai], default: builtin } }
+      - { name: X-AI-Key, in: header, required: false, description: "Your provider key (anthropic/openai). Forwarded, never stored or logged.", schema: { type: string } }
+      - { name: X-AI-Base-URL, in: header, required: false, schema: { type: string } }
+      - { name: X-AI-Model, in: header, required: false, schema: { type: string } }
+    post:
+      summary: Draft a cover letter from verified evidence (not stored); untraceable paragraphs are dropped
+      security: [{ session: [], csrf: [] }]
+      responses:
+        "200": { description: Draft, content: { application/json: { schema: { $ref: "#/components/schemas/CoverLetter" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /api/jobs/{id}/interview-prep:
+    parameters:
+      - { $ref: "#/components/parameters/Id" }
+      - { name: X-AI-Provider, in: header, required: false, schema: { type: string, enum: [builtin, anthropic, openai], default: builtin } }
+      - { name: X-AI-Key, in: header, required: false, description: "Your provider key (anthropic/openai). Forwarded, never stored or logged.", schema: { type: string } }
+      - { name: X-AI-Base-URL, in: header, required: false, schema: { type: string } }
+      - { name: X-AI-Model, in: header, required: false, schema: { type: string } }
+    post:
+      summary: Likely interview questions for this job and which verified stories answer them (not stored)
+      security: [{ session: [], csrf: [] }]
+      responses:
+        "200": { description: Questions, content: { application/json: { schema: { $ref: "#/components/schemas/InterviewPrep" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
   /api/jobs/{id}:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     get:
@@ -651,6 +687,36 @@ components:
         verified: { type: boolean, description: Only verified items may be used in AI-generated output }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    CoverLetter:
+      type: object
+      required: [paragraphs, dropped, provider, model]
+      properties:
+        paragraphs:
+          type: array
+          items:
+            type: object
+            required: [text, evidence_ids]
+            properties:
+              text: { type: string }
+              evidence_ids: { type: array, items: { type: string, format: uuid }, description: "Verified evidence the paragraph draws on; empty for greetings and closings" }
+        dropped: { type: integer, description: "Paragraphs left out because they couldn't be traced to verified evidence" }
+        provider: { type: string, enum: [builtin, anthropic, openai] }
+        model: { type: string }
+    InterviewPrep:
+      type: object
+      required: [questions, provider, model]
+      properties:
+        questions:
+          type: array
+          items:
+            type: object
+            required: [question, why, evidence_ids]
+            properties:
+              question: { type: string }
+              why: { type: string }
+              evidence_ids: { type: array, items: { type: string, format: uuid }, description: "Verified stories that answer it; empty = prepare one" }
+        provider: { type: string, enum: [builtin, anthropic, openai] }
+        model: { type: string }
     Match:
       type: object
       required: [score, requirements, summary, provider, model]

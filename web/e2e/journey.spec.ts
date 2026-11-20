@@ -140,6 +140,15 @@ test("core journey: landing → sign up → evidence → job → notes → move 
   await tailor.getByRole("button", { name: "Word" }).click();
   expect((await docx).suggestedFilename()).toMatch(/\.docx$/);
   await noOverflow(page, "job page with tailoring");
+  const prep = page.getByRole("region", { name: "Apply and prepare" });
+  await prep.getByRole("button", { name: "Draft a cover letter" }).click();
+  await expect(prep.getByText("Cut p95 latency 40%", { exact: true })).toBeVisible();
+  await expect(prep.getByText(/tripled revenue/)).toHaveCount(0);
+  await expect(prep.getByText(/Left out 1 paragraph/)).toBeVisible();
+  await prep.getByRole("tab", { name: "Interview prep" }).click();
+  await prep.getByRole("button", { name: "Prepare me" }).click();
+  await expect(prep.getByText("Answer with: Cut p95 latency 40%")).toBeVisible();
+  await expect(prep.getByText("No story in your evidence yet. Prepare one.")).toBeVisible();
 
   await nav(page, "Resume");
   const card = page.getByRole("article", { name: "resume" });
