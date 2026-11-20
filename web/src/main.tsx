@@ -12,6 +12,17 @@ import "./styles/app.css";
 // Static demo build only: replace the API with in-memory sample data.
 if (import.meta.env.VITE_DEMO === "1") await import("./demo/fakeApi");
 
+// "Save to Offerbase" browser extension: the job arrives in the #fragment (never sent to a server).
+// Keep it for this tab so it survives a sign-in redirect; the Add job form picks it up.
+if (location.hash.startsWith("#import=")) {
+  try {
+    sessionStorage.setItem("offerbase-import", decodeURIComponent(location.hash.slice("#import=".length)));
+  } catch {
+    // storage blocked: the form simply won't be pre-filled
+  }
+  history.replaceState(null, "", location.pathname + location.search);
+}
+
 // Hosted servers report a Clerk key; self-hosted ones use local accounts and never load Clerk.
 async function authRoot(): Promise<(app: ReactNode) => ReactNode> {
   const key = import.meta.env.VITE_DEMO === "1" ? "" : ((await api.GET("/api/config").catch(() => null))?.data?.clerk_publishable_key ?? "");

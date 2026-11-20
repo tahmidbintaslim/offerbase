@@ -9,11 +9,26 @@ import { Button } from "../ui/Button";
 const BLANK = { title: "", company: "", url: "", location: "", description: "" };
 
 /** "Add job" button + dialog. A URL that is already saved opens the existing job instead of duplicating it. */
+/** A job captured by the browser extension, if one is waiting (see main.tsx). Read once. */
+function takeImport(): typeof BLANK | null {
+  try {
+    const raw = sessionStorage.getItem("offerbase-import");
+    if (!raw) return null;
+    sessionStorage.removeItem("offerbase-import");
+    const j = JSON.parse(raw) as Partial<Record<keyof typeof BLANK, unknown>>;
+    const str = (x: unknown, n: number) => (typeof x === "string" ? x.slice(0, n) : "");
+    return { title: str(j.title, 200), company: str(j.company, 200), url: str(j.url, 2000), location: str(j.location, 200), description: str(j.description, 100000) };
+  } catch {
+    return null;
+  }
+}
+
 export function AddJob({ defaultOpen = false }: { defaultOpen?: boolean }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const [open, setOpen] = useState(defaultOpen);
-  const [v, setV] = useState(BLANK);
+  const [imported] = useState(takeImport);
+  const [open, setOpen] = useState(defaultOpen || !!imported);
+  const [v, setV] = useState(imported ?? BLANK);
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;

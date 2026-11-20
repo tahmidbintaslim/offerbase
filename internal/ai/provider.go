@@ -60,6 +60,10 @@ func post(ctx context.Context, url, key string, hdr map[string]string, body, out
 	if len(raw) > maxResponseBytes {
 		return providerErr("response too large")
 	}
+	if resp.StatusCode == http.StatusTooManyRequests {
+		// Quota or rate limit at the provider (for the free AI: our daily capacity). Don't relay their upsell text.
+		return apperr.New(apperr.KindRateLimited, "The AI service is out of capacity right now. Try again later, or use your own key in Settings.")
+	}
 	if resp.StatusCode/100 != 2 {
 		return providerErr(statusMessage(resp.StatusCode, raw, key))
 	}

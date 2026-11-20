@@ -3,6 +3,8 @@ package ai
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"github.com/offerbase/offerbase/internal/apperr"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -116,7 +118,7 @@ func TestProviderErrorsDoNotLeakKey(t *testing.T) {
 		want   string
 	}{
 		{401, `{"error":{"message":"Incorrect API key provided: sk-secret"}}`, "401 Unauthorized (check your key)"},
-		{429, `{"error":{"message":"rate limited for sk-secret"}}`, "429 Too Many Requests: rate limited for [redacted]"},
+		{400, `{"error":{"message":"bad request for sk-secret"}}`, "400 Bad Request: bad request for [redacted]"},
 		{500, `{"errors":[{"message":"JSON Mode couldn't be met"}]}`, "500 Internal Server Error: JSON Mode couldn't be met"},
 		{200, `not json`, "unexpected response format"},
 	} {
@@ -209,5 +211,19 @@ func TestUserPromptTruncates(t *testing.T) {
 	p := userPrompt(jobs.Job{Title: "T", Description: strings.Repeat("d", 50000)}, nil)
 	if len(p) > maxDescription+500 {
 		t.Fatalf("prompt length %d", len(p))
+	}
+}
+
+func TestProviderQuotaIsAPlainMessage(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(429)
+		io.WriteString(w, `{"errors":[{"message":"AiError: you have used up your daily free allocation, please upgrade"}]}`)
+	}))
+	defer srv.Close()
+	c := &WorkersAI{BaseURL: srv.URL, Account: "a", Token: "t", Model: "m"}
+	_, err := c.Complete(context.Background(), "s", "u", nil)
+	var ae *apperr.Error
+	if !errors.As(err, &ae) || ae.Kind != apperr.KindRateLimited || strings.Contains(ae.Msg, "upgrade") {
+		t.Fatalf("429 must become a plain rate-limit message: %v", err)
 	}
 }
