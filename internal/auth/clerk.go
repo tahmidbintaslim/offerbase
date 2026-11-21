@@ -121,7 +121,8 @@ func (c *Clerk) key(ctx context.Context, kid string) (*rsa.PublicKey, error) {
 	if k, ok := c.keys[kid]; ok {
 		return k, nil
 	}
-	if time.Since(c.fetched) < time.Minute && c.keys != nil {
+	// Throttle on the last attempt, failed or not, so a JWKS outage doesn't trigger a fetch per request.
+	if time.Since(c.fetched) < time.Minute {
 		return nil, errors.New("clerk: unknown signing key")
 	}
 	keys, err := c.fetchJWKS(ctx)

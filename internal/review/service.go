@@ -92,10 +92,9 @@ func (s *Service) CheckText(ctx context.Context, ownerID, text string, c ai.Choi
 }
 
 func (s *Service) checkText(ctx context.Context, ownerID, text string, p ai.Provider, c ai.Choice) (CheckResult, error) {
-	if c.Provider == "builtin" {
-		if err := s.AI.Count(ctx, ownerID); err != nil {
-			return CheckResult{}, err
-		}
+	p, err := s.AI.Metered(ctx, ownerID, c, p)
+	if err != nil {
+		return CheckResult{}, err
 	}
 	if r := []rune(text); len(r) > maxPromptChars {
 		text = string(r[:maxPromptChars])

@@ -161,10 +161,9 @@ func (s *Service) Extract(ctx context.Context, ownerID, id string, c ai.Choice) 
 	if err != nil {
 		return ExtractResult{}, err
 	}
-	if c.Provider == "builtin" {
-		if err := s.AI.Count(ctx, ownerID); err != nil {
-			return ExtractResult{}, err
-		}
+	p, err = s.AI.Metered(ctx, ownerID, c, p)
+	if err != nil {
+		return ExtractResult{}, err
 	}
 	prompt := res.Text
 	if r := []rune(prompt); len(r) > maxPromptChars {

@@ -258,3 +258,24 @@ func TestCustomBaseURLAndKeyNotEchoed(t *testing.T) {
 		t.Fatalf("self-hosted upstream error: %d %s", w.Code, w.Body)
 	}
 }
+
+// A provider failure (here our free capacity running out at Cloudflare) gives the user's daily use back.
+func TestFailedCallIsNotCounted(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusTooManyRequests)
+		io.WriteString(w, `{"errors":[{"message":"daily free allocation used up"}]}`)
+	}))
+	defer srv.Close()
+	e := setup(t, builtin(srv.URL, 2))
+	f := seed(t, e)
+	for range 3 {
+		if w := match(t, e, f.job, e.CookA, nil); w.Code != 429 || !strings.Contains(w.Body.String(), "out of capacity") {
+			t.Fatalf("failed call: %d %s", w.Code, w.Body)
+		}
+	}
+	var st ai.Status
+	json.Unmarshal(apitest.Do(t, e.H, "GET", "/api/ai/status", nil, e.CookA).Body.Bytes(), &st)
+	if st.UsedToday != 0 {
+		t.Fatalf("failed calls must not use the daily allowance: used %d", st.UsedToday)
+	}
+}

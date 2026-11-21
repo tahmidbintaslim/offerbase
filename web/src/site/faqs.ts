@@ -7,5 +7,6 @@ export const FAQS: [string, string][] = [
   ["Can I use it on my phone?", "Yes. The web app works on any phone and can be installed to your home screen. Native iOS, Android and desktop apps are on the roadmap."],
   ["Can I run it myself?", "Yes. Offerbase is open source under Apache-2.0 and runs with one Docker command on your own computer or server."],
   ["How do I sign in?", "On our hosted version you can sign in with Google or with email and password. Self-hosted installs use simple local accounts."],
+  ["What is OfferbaseBot?", "OfferbaseBot is how Offerbase reads a job posting when a user pastes its link. It fetches only that one public page, once, when the user asks, and never crawls or follows other links. It skips sites whose terms forbid automated reading, such as LinkedIn and Indeed."],
   ["What happens if Offerbase shuts down?", "Your data is exportable at any time, and because the code is open source you can keep running it yourself."],
 ];

@@ -176,7 +176,7 @@ paths:
       description: |
         One fetch of the public page the user pasted (or the ATS's public JSON API for Greenhouse, Lever and
         Ashby links), with an SSRF guard, a 15 s timeout, a 3 MB limit and the User-Agent
-        "OfferbaseBot/0.1 (+https://offerbase.tahmid.space/bot; fetches a single job page a user asked for)".
+        "OfferbaseBot/0.1 (+https://offerbase.tahmid.space/faq; fetches a single job page a user asked for)".
         Fields come from the ATS API, schema.org JobPosting JSON-LD, or the page title and readable text.
         Sites whose terms forbid automated reading (LinkedIn, Indeed, Glassdoor, ...) are not fetched (422).
         Postings that are not in English are rejected (422).

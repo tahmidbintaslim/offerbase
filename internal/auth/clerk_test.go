@@ -132,6 +132,27 @@ func TestClerkBearerProvisionsUser(t *testing.T) {
 	if w := me(f.token(t, "k1", f.claims("user_2", "local@x.com"), f.key)); w.Code != 409 {
 		t.Fatalf("email takeover: %d %s", w.Code, w.Body)
 	}
+	// Concurrent first requests for one Clerk user all succeed with the same account.
+	tok := f.token(t, "k1", f.claims("user_race", "race@x.com"), f.key)
+	codes := make(chan int, 8)
+	for range 8 {
+		go func() { codes <- me(tok).Code }()
+	}
+	for range 8 {
+		if c := <-codes; c != 200 {
+			t.Fatalf("concurrent first sign-in: %d", c)
+		}
+	}
+	// An email change in Clerk is synced, unless the new address belongs to another account.
+	var moved auth.User
+	json.Unmarshal(me(f.token(t, "k1", f.claims("user_1", "Moved@X.com"), f.key)).Body.Bytes(), &moved)
+	if moved.ID != first.ID || moved.Email != "moved@x.com" {
+		t.Fatalf("email sync: %+v", moved)
+	}
+	if w := me(f.token(t, "k1", f.claims("user_1", "local@x.com"), f.key)); w.Code != 200 ||
+		!strings.Contains(w.Body.String(), "moved@x.com") {
+		t.Fatalf("email sync onto a taken address: %d %s", w.Code, w.Body)
+	}
 	if w := me(f.token(t, "k1", f.claims("user_3", ""), f.key)); w.Code != 401 {
 		t.Fatalf("no email claim: %d", w.Code)
 	}

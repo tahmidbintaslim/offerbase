@@ -164,10 +164,9 @@ func (s *Service) inputs(ctx context.Context, ownerID, jobID string, c ai.Choice
 	if err != nil {
 		return input{}, err
 	}
-	if c.Provider == "builtin" {
-		if err := s.AI.Count(ctx, ownerID); err != nil {
-			return input{}, err
-		}
+	p, err = s.AI.Metered(ctx, ownerID, c, p)
+	if err != nil {
+		return input{}, err
 	}
 	return input{p, model, j, prof, ev}, nil
 }

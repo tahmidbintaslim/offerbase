@@ -166,22 +166,42 @@ func (s *Service) DeleteUser(ctx context.Context, id string) error {
 // UserByClerk returns the local user for a Clerk subject, creating it on first sign-in.
 // An email already owned by a local password account is refused, never silently linked.
 func (s *Service) UserByClerk(ctx context.Context, clerkID, email string) (User, error) {
-	var u User
-	err := s.Pool.QueryRow(ctx, "select id, email, created_at from users where clerk_id=$1", clerkID).Scan(&u.ID, &u.Email, &u.CreatedAt)
-	if !errors.Is(err, pgx.ErrNoRows) {
-		return u, err
-	}
 	email = normalizeEmail(email)
+	u, err := s.byClerk(ctx, clerkID)
+	if err == nil {
+		// Keep the email in step with Clerk; skip if another account already owns the new address.
+		if validEmail(email) && email != u.Email {
+			if _, err := s.Pool.Exec(ctx, `update users set email=$2 where id=$1
+				and not exists (select 1 from users where email=$2)`, u.ID, email); err != nil {
+				return User{}, fmt.Errorf("sync clerk email: %w", err)
+			}
+			return s.byClerk(ctx, clerkID)
+		}
+		return u, nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return User{}, err
+	}
 	if !validEmail(email) {
 		return User{}, apperr.New(apperr.KindUnauthorized, "session token has no email claim")
 	}
 	err = s.Pool.QueryRow(ctx, `insert into users(email, clerk_id) values($1,$2)
 		on conflict do nothing returning id, email, created_at`, email, clerkID).Scan(&u.ID, &u.Email, &u.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
+		// Either a concurrent first request for this Clerk user won the insert, or the email belongs to another account.
+		if u, err := s.byClerk(ctx, clerkID); err == nil {
+			return u, nil
+		}
 		return User{}, apperr.New(apperr.KindConflict, "this email already has an Offerbase account")
 	}
 	if err != nil {
 		return User{}, fmt.Errorf("provision clerk user: %w", err)
 	}
 	return u, nil
+}
+
+func (s *Service) byClerk(ctx context.Context, clerkID string) (User, error) {
+	var u User
+	err := s.Pool.QueryRow(ctx, "select id, email, created_at from users where clerk_id=$1", clerkID).Scan(&u.ID, &u.Email, &u.CreatedAt)
+	return u, err
 }
