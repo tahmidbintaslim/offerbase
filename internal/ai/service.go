@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -174,12 +176,11 @@ func (s *Service) Match(ctx context.Context, ownerID, jobID string, c Choice) (M
 		return Match{}, apperr.Invalid("Add and verify some evidence first")
 	}
 	ev = ev[:min(len(ev), maxEvidenceItems)]
-	if c.Provider == "builtin" {
-		if err := s.Count(ctx, ownerID); err != nil {
-			return Match{}, err
-		}
+	metered, err := s.Metered(ctx, ownerID, c, p)
+	if err != nil {
+		return Match{}, err
 	}
-	text, err := p.Complete(ctx, systemPrompt, userPrompt(j, ev), matchSchema)
+	text, err := metered.Complete(ctx, systemPrompt, userPrompt(j, ev), matchSchema)
 	if err != nil {
 		return Match{}, err
 	}
@@ -191,6 +192,7 @@ func (s *Service) Match(ctx context.Context, ownerID, jobID string, c Choice) (M
 	if err != nil {
 		return Match{}, err
 	}
+	// shortcut: the verify call isn't counted against the daily cap (one user action = one use); count it if free capacity gets tight.
 	verify(ctx, p, &m, allowed)
 	m.Provider, m.Model = c.Provider, model
 	return m, nil
@@ -277,6 +279,42 @@ func score(reqs []Requirement) int {
 const today = "(now() at time zone 'utc')::date"
 
 // Count records one built-in call for today, or fails when the daily limit is reached.
+// Metered counts one builtin use against the owner's daily cap and returns a provider that gives the use back
+// if its call fails, so provider errors (e.g. our free capacity running out) don't burn the user's allowance.
+// Bring-your-own-key choices are not counted.
+func (s *Service) Metered(ctx context.Context, ownerID string, c Choice, p Provider) (Provider, error) {
+	if c.Provider != "builtin" {
+		return p, nil
+	}
+	if err := s.Count(ctx, ownerID); err != nil {
+		return nil, err
+	}
+	return refunding{p, s, ownerID}, nil
+}
+
+type refunding struct {
+	Provider
+	s     *Service
+	owner string
+}
+
+func (r refunding) Complete(ctx context.Context, system, user string, schema json.RawMessage) (string, error) {
+	out, err := r.Provider.Complete(ctx, system, user, schema)
+	if err != nil {
+		r.s.refund(r.owner)
+	}
+	return out, err
+}
+
+// refund gives back one counted use; it runs even if the request was cancelled.
+func (s *Service) refund(ownerID string) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if _, err := s.Pool.Exec(ctx, `update ai_usage set calls = calls - 1 where owner_id=$1 and day=`+today+` and calls > 0`, ownerID); err != nil {
+		slog.Warn("refund AI usage", "err", err)
+	}
+}
+
 func (s *Service) Count(ctx context.Context, ownerID string) error {
 	limited := apperr.New(apperr.KindRateLimited, "Daily free AI limit reached; try tomorrow or use your own key")
 	if s.Cfg.DailyLimit < 1 {

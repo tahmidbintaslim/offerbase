@@ -80,6 +80,13 @@ func scan(row pgx.Row) (Job, error) {
 	return j, err
 }
 
+func english(j Job) error {
+	if !lang.IsEnglish(j.Title + "\n" + j.Description) {
+		return apperr.New(apperr.KindUnprocessable, lang.Message)
+	}
+	return nil
+}
+
 // check validates the user-editable fields of j and defaults nil notes to an empty document.
 func check(j *Job) error {
 	if j.URL != "" && !validate.HTTPURL(j.URL) {
@@ -90,9 +97,6 @@ func check(j *Job) error {
 	}
 	if len(j.Description) > 100000 {
 		return apperr.Invalid("description must be at most 100000 characters")
-	}
-	if !lang.IsEnglish(j.Title + "\n" + j.Description) {
-		return apperr.New(apperr.KindUnprocessable, lang.Message)
 	}
 	for _, v := range []*int{j.SalaryMin, j.SalaryMax} {
 		if v != nil && (*v < 0 || *v > math.MaxInt32) {
@@ -152,6 +156,9 @@ func (s *Service) Get(ctx context.Context, ownerID, id string) (Job, error) {
 // Capture saves a job. A URL already captured by this owner returns the existing job with created=false.
 func (s *Service) Capture(ctx context.Context, ownerID string, in Job) (Job, bool, error) {
 	if err := check(&in); err != nil {
+		return Job{}, false, err
+	}
+	if err := english(in); err != nil {
 		return Job{}, false, err
 	}
 	if in.Source == "" {
@@ -223,6 +230,12 @@ func (s *Service) Update(ctx context.Context, ownerID, id string, p Patch) (Job,
 	}
 	if err := check(&j); err != nil {
 		return Job{}, err
+	}
+	// Only re-check language when the text changes, so notes/details edits work on jobs saved before the rule.
+	if p.Title.Set || p.Description.Set {
+		if err := english(j); err != nil {
+			return Job{}, err
+		}
 	}
 	j, err = scan(tx.QueryRow(ctx, `update jobs set url=$3, company=$4, title=$5, location=$6, description=$7, salary_min=$8,
 			salary_max=$9, salary_currency=$10, deadline=$11, excitement=$12, notes=$13, updated_at=now()

@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/offerbase/offerbase/internal/db"
 	"github.com/offerbase/offerbase/internal/httpx"
 	"github.com/offerbase/offerbase/internal/server"
@@ -29,15 +30,15 @@ func setup() (http.Handler, error) {
 	if url == "" {
 		return nil, errors.New("DATABASE_URL is required")
 	}
+	pcfg, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		return nil, errors.New("DATABASE_URL is not a valid Postgres URL")
+	}
 	// Serverless: few connections per instance; Neon's pooled endpoint does the fan-in.
 	if !strings.Contains(url, "pool_max_conns") {
-		sep := "?"
-		if strings.Contains(url, "?") {
-			sep = "&"
-		}
-		url += sep + "pool_max_conns=3"
+		pcfg.MaxConns = 3
 	}
-	pool, err := db.Open(ctx, url)
+	pool, err := db.OpenConfig(ctx, pcfg)
 	if err != nil {
 		return nil, err
 	}

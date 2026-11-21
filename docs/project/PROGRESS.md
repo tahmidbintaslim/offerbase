@@ -60,19 +60,21 @@
 - **Live (2026-11-21):** https://offerbase-app.vercel.app — real app on Vercel (Go function in sin1 next to Neon in Singapore, static SPA), Clerk sign-in, Neon (migrations 0001–0007), Workers AI. Verified live: Clerk sign-in, real job-link import, job page AI cards, resume page, settings, data persists, sign-out; no console errors. Warm API ~0.3 s.
 - GitHub: private repo `tahmidbintaslim/offerbase`; draft PR #1 (redesign-v2 → main), CI green (test, web, e2e).
 - Demo (https://offerbase-demo.vercel.app) now builds from GitHub `web/` in demo mode; sign-up links go to the real app.
+- PR #1 merged. Custom domain https://offerbase.tahmid.space added to the app project via the Vercel API (Vercel DNS); Clerk authorized parties include it; free AI limit 5/day per user.
+- Review fixes (PR #2): failed AI calls no longer use the daily limit; English check only when title/description change; concurrent first Clerk sign-in no longer 409s; Clerk email changes sync; JWKS refetch throttled after failures; pool size set via parsed config; OfferbaseBot UA points to an FAQ entry.
 
 ## In progress
 - (none — M1 final review done; 3 Important findings fixed, 12 minors deferred and listed in the PR)
 
 ## Next
-0. Host the API (Railway or similar) with `DATABASE_URL` (Neon) and `OFFERBASE_CLERK_PUBLISHABLE_KEY`; then a Clerk production instance on offerbase.tahmid.space (needs DNS records). Both need the GitHub repo.
-1. Owner: create GitHub repo (`offerbase/offerbase`) → push `main` + `m1-backend`, open PR, enable branch protection + DCO app.
+0. Clerk production instance on offerbase.tahmid.space (DNS records on Vercel DNS) — currently the Clerk dev instance.
+1. Owner: enable branch protection + DCO app on `tahmidbintaslim/offerbase`.
 3. User interviews (`docs/product/user-research-plan.md`) → PRD v1.
 4. M2: AI gateway, embeddings/RAG, grounding validator, MCP write tools + Claude plugin, browser extension.
 
 ## Blockers / awaiting owner
-- Cloudflare Workers AI free tier is 10,000 neurons/day for the whole account (~15–30 AI actions). Upgrade to Workers Paid ($5/month, ~$0.005 per action) before launch.
-- GitHub repo not created yet (needed to push and run CI on GitHub).
+- Owner decision (2026-11-21): free tiers only. Workers AI free tier is 10,000 neurons/day for the whole account (~15–30 AI actions); per-user limit 5/day; users can bring their own key.
+- tahmid.space expires 2027-01-08 with auto-renew off (renewal is paid — owner's call).
 
 ## Decisions
 - See `docs/adr/`. Implementation rulings for M1 are in the PR description.

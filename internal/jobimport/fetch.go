@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	UserAgent    = "OfferbaseBot/0.1 (+https://offerbase.tahmid.space/bot; fetches a single job page a user asked for)"
+	UserAgent    = "OfferbaseBot/0.1 (+https://offerbase.tahmid.space/faq; fetches a single job page a user asked for)"
 	maxBodyBytes = 3 << 20
 	maxRedirects = 5
 )

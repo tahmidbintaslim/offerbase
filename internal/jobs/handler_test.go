@@ -1,6 +1,7 @@
 package jobs_test
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"reflect"
@@ -210,5 +211,25 @@ func TestCaptureRejectsNonEnglish(t *testing.T) {
 		"description": "Wir suchen einen erfahrenen Backend-Entwickler für unser Zahlungsteam. Du entwirfst APIs, betreibst Postgres im großen Maßstab und betreust zwei Entwickler. Du hast fünf Jahre Erfahrung mit Go."}, e.CookA)
 	if w.Code != 422 || !strings.Contains(w.Body.String(), "English only") {
 		t.Fatalf("german job: %d %s", w.Code, w.Body)
+	}
+}
+
+// Editing notes or details must not be blocked by the English check when the title and description don't change
+// (e.g. jobs saved before the rule).
+func TestLanguageCheckOnlyOnTextChanges(t *testing.T) {
+	e := setup(t)
+	w := apitest.Do(t, e.H, "POST", "/api/jobs", map[string]any{"title": "Engineer", "company": "Acme"}, e.CookA)
+	var j jobs.Job
+	json.Unmarshal(w.Body.Bytes(), &j)
+	german := "Wir suchen einen erfahrenen Backend-Entwickler für unser Zahlungsteam. Du entwirfst APIs, betreibst Postgres im großen Maßstab und betreust zwei Entwickler."
+	if _, err := e.Pool.Exec(context.Background(), "update jobs set description=$1 where id=$2", german, j.ID); err != nil {
+		t.Fatal(err)
+	}
+	path := "/api/jobs/" + j.ID
+	if w := apitest.Do(t, e.H, "PATCH", path, map[string]any{"notes": map[string]any{"type": "doc"}, "excitement": 4}, e.CookA); w.Code != 200 {
+		t.Fatalf("notes/details edit blocked: %d %s", w.Code, w.Body)
+	}
+	if w := apitest.Do(t, e.H, "PATCH", path, map[string]any{"description": german + " Mehr Text."}, e.CookA); w.Code != 422 {
+		t.Fatalf("changing the description must still be checked: %d %s", w.Code, w.Body)
 	}
 }
