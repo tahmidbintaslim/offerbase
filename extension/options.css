@@ -1,0 +1,5 @@
+body { font: 15px/1.5 system-ui, sans-serif; max-width: 32rem; margin: 2rem auto; padding: 0 1rem; color: #1f1633; }
+label { display: block; font-weight: 600; margin-bottom: 0.25rem; }
+input { width: 100%; box-sizing: border-box; padding: 0.5rem 0.75rem; border: 1px solid #d3c9c0; border-radius: 0.75rem; font: inherit; }
+.hint { color: #5e5873; font-size: 0.875rem; }
+button { background: #d43a1f; color: #fff; border: 0; border-radius: 0.75rem; padding: 0.5rem 1rem; font: inherit; font-weight: 600; cursor: pointer; }

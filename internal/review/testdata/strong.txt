@@ -1,0 +1,56 @@
+Ada Example
+Senior Backend Engineer
+ada@example.com | +44 20 7946 0958 | linkedin.com/in/ada-example | github.com/ada-example
+
+Summary
+Backend engineer with eight years of experience building payment systems and distributed systems in Go and Python.
+I care about reliable services, clear APIs, careful testing and helping the people around me grow as engineers.
+
+Experience
+Senior Software Engineer, Acme Payments, London
+Jan 2021 – Present
+- Led a team of 6 engineers that rebuilt the card authorisation service in Go on Kubernetes, serving 40 million requests per day.
+- Designed 12 REST APIs and 4 gRPC services used by the web and mobile apps, with OpenAPI contracts and contract tests.
+- Reduced p99 checkout latency by 35% by adding Redis caching and tuning PostgreSQL indexes and queries.
+- Migrated 3 batch jobs to event pipelines on Kafka, cutting settlement delays from 24 hours to 15 minutes.
+- Introduced Prometheus and Grafana dashboards and alerts for 20 microservices, lowering incidents by 30% in one year.
+- Automated AWS infrastructure for 2 regions with Terraform and moved CI/CD to GitHub Actions, halving build time to 8 minutes.
+- Mentored 5 engineers through promotion and ran 2 system design workshops each quarter.
+
+Software Engineer, Brightside Analytics, Manchester
+03/2017 – 12/2020
+- Built 9 Python and Java services on Docker for a data platform processing 2 TB of events per day.
+- Improved test coverage from 45% to 80% by writing unit tests and integration tests for every new endpoint.
+- Developed a concurrency-safe job scheduler in Go that ran 10,000 jobs per hour with high availability.
+- Shipped a machine learning feature store with 2 data scientists, used by 4 product teams.
+- Optimized 15 slow PostgreSQL queries, cutting the monthly database bill by 20%.
+- Created an on-call runbook used by 25 engineers and reduced time to recover by 40%.
+
+Junior Developer, Northwind Software, Leeds
+2015 – 2017
+- Wrote 30 automated tests for a legacy billing system and fixed 50 production bugs in the first year.
+- Maintained 4 internal tools in Python and SQL used daily by 60 support staff.
+- Delivered a reporting dashboard that saved the finance team 10 hours a month.
+
+Projects
+Open source contributor to a Go library for parsing invoices, with 300 stars and 15 contributors.
+Wrote a small load testing tool in Go that the payments team still uses before every major release.
+
+Education
+BSc Computer Science, University of Leeds, 2012 – 2015
+First class honours. Final year project on consistency models in distributed databases.
+
+Skills
+Languages: Go, Python, Java, SQL
+Infrastructure: Kubernetes, Docker, AWS, Terraform, GitHub Actions, CI/CD
+Data: PostgreSQL, Redis, Kafka
+Practices: microservices, distributed systems, system design, concurrency, observability, testing, code review, agile
+Other: mentoring, technical writing, clear communication with product and support teams
+
+Certifications
+AWS Certified Solutions Architect – Associate, 2022
+Certified Kubernetes Application Developer, 2023
+
+Interests
+Running, climbing and teaching programming to teenagers at a weekend code club in Leeds.
+I also write a small blog about building reliable payment systems, testing practices and the trade-offs of event driven design.

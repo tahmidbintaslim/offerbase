@@ -9,3 +9,8 @@ node_modules/
 dist/
 bin/
 coverage/
+web/dist/*
+!web/dist/.gitkeep
+web/test-results/
+web/playwright-report/
+.claude/worktrees/

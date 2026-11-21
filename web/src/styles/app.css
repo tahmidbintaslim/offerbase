@@ -1,0 +1,122 @@
+/* Offerbase design system v2. Tokens live here (Tailwind v4 @theme); see docs/design/brand-guidelines.md. */
+@import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans";
+
+/* Theme is chosen by data-theme on <html> (light | dark), set by the toggle; "system" follows the OS. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-bg: #fffbf7;
+  --color-surface: #ffffff;
+  --color-sunk: #f6f1ec;
+  --color-line: #eae3dc;
+  --color-line-strong: #d3c9c0;
+  --color-ink: #1f1633;
+  --color-muted: #5e5873;
+  --color-brand: #d43a1f;
+  --color-brand-hover: #b93018;
+  --color-brand-soft: #ffe9e2;
+  --color-on-brand: #ffffff;
+  --color-brand-text: #c7361a;
+  --color-danger: #b3264a;
+  --color-focus: #2563eb;
+  --color-sun: #ffc93c;
+
+  /* one colour pair per stage: text / tint */
+  --color-saved: #4a4860;
+  --color-saved-soft: #ecebf2;
+  --color-applied: #0b62a8;
+  --color-applied-soft: #e3f2fd;
+  --color-interviewing: #5b33b8;
+  --color-interviewing-soft: #eee8fc;
+  --color-offer: #17703f;
+  --color-offer-soft: #ddf5e6;
+  --color-rejected: #b3264a;
+  --color-rejected-soft: #fde4ea;
+  --color-withdrawn: #6b5a2e;
+  --color-withdrawn-soft: #f5efdc;
+
+  --radius-card: 14px;
+  --shadow-card: 0 1px 2px rgb(31 22 51 / 0.05), 0 4px 14px rgb(31 22 51 / 0.06);
+  --shadow-pop: 0 8px 30px rgb(31 22 51 / 0.16);
+}
+
+[data-theme="dark"] {
+  --color-bg: #14111f;
+  --color-surface: #1c1830;
+  --color-sunk: #18142a;
+  --color-line: #2d2747;
+  --color-line-strong: #433b66;
+  --color-ink: #f4f1fa;
+  --color-muted: #a9a3bd;
+  --color-brand: #ff7a5c;
+  --color-brand-hover: #ff9079;
+  --color-brand-soft: #3a1d1a;
+  --color-on-brand: #1a0b06;
+  --color-brand-text: #ff8f76;
+  --color-danger: #ff8fa8;
+  --color-focus: #8ab4ff;
+  --color-saved: #c2bfd6;
+  --color-saved-soft: #2a2740;
+  --color-applied: #7cc4ff;
+  --color-applied-soft: #12304a;
+  --color-interviewing: #bda4ff;
+  --color-interviewing-soft: #2b2152;
+  --color-offer: #7fdba3;
+  --color-offer-soft: #143524;
+  --color-rejected: #ff9db3;
+  --color-rejected-soft: #45182a;
+  --color-withdrawn: #dcc98f;
+  --color-withdrawn-soft: #37301a;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 14px rgb(0 0 0 / 0.3);
+  --shadow-pop: 0 8px 30px rgb(0 0 0 / 0.5);
+  color-scheme: dark;
+}
+
+@layer base {
+  html { color-scheme: light; -webkit-text-size-adjust: 100%; }
+  body { @apply bg-bg text-ink font-sans antialiased; font-size: 15px; line-height: 1.55; font-variant-numeric: tabular-nums; }
+  ::selection { background: var(--color-sun); color: #1f1633; }
+  :focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; border-radius: 6px; }
+  h1, h2, h3 { text-wrap: balance; letter-spacing: -0.02em; }
+  a { text-underline-offset: 3px; }
+  button, [role="button"], select, summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+}
+
+@layer components {
+  .input { @apply w-full min-h-10 rounded-xl border border-line-strong bg-surface px-3 py-2 text-ink placeholder:text-muted hover:border-muted; }
+  .label { @apply text-sm font-semibold; }
+  .card { @apply rounded-(--radius-card) border border-line bg-surface shadow-(--shadow-card); }
+  .link { @apply text-brand-text underline decoration-1 hover:decoration-2; }
+  .sr-only-focus { @apply sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2; }
+}
+
+/* Notes editor (Tiptap). injectCSS is off for our CSP, so the essentials live here. */
+.notes .ProseMirror { @apply min-h-40 outline-none; white-space: pre-wrap; word-wrap: break-word; }
+.notes .ProseMirror > * + * { margin-top: 0.6em; }
+.notes .ProseMirror h1 { @apply text-2xl font-bold; }
+.notes .ProseMirror h2 { @apply text-xl font-bold; }
+.notes .ProseMirror h3 { @apply text-lg font-semibold; }
+.notes .ProseMirror ul { @apply list-disc pl-6; }
+.notes .ProseMirror ol { @apply list-decimal pl-6; }
+.notes .ProseMirror blockquote { @apply border-l-2 border-line-strong pl-4 text-muted; }
+.notes .ProseMirror code { @apply rounded bg-sunk px-1 py-0.5 text-sm; }
+.notes .ProseMirror a { @apply text-brand-text underline decoration-1; }
+.notes .ProseMirror ul[data-type="taskList"] { @apply list-none pl-0; }
+.notes .ProseMirror ul[data-type="taskList"] li { @apply flex items-start gap-2; }
+.notes .ProseMirror ul[data-type="taskList"] li > label { @apply mt-1; }
+.notes .ProseMirror ul[data-type="taskList"] li > div { @apply flex-1; }
+.notes .ProseMirror ul[data-type="taskList"] li[data-checked="true"] > div { @apply text-muted line-through; }
+.notes .ProseMirror p.is-editor-empty:first-child::before { content: attr(data-placeholder); @apply pointer-events-none float-left h-0 text-muted; }
+
+/* Clerk's account panel in Settings: fill our column, and hide Clerk's own "Delete account"
+   (ours also deletes the Offerbase data; Clerk's alone would orphan it). Its elements ignore utility classes. */
+.ob-clerk-profile .cl-rootBox, .ob-clerk-profile .cl-cardBox { width: 100% !important; max-width: none !important; }
+.ob-clerk-profile .cl-profileSection__danger { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

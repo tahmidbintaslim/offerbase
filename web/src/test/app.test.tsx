@@ -1,0 +1,455 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import type { Application, Contact, Evidence, Job } from "../api/client";
+import { computeInsights } from "../insights/InsightsPage";
+import { lastTalked } from "../contacts/ContactsPage";
+import { saveAiSettings } from "../lib/ai";
+import { ErrorBoundary } from "../components/ErrorBoundary";
+import { render } from "@testing-library/react";
+import { ME, mockApi, renderApp, type Call } from "./render";
+
+const T = new Date(Date.now() - 10 * 86_400_000).toISOString();
+const job = (id: string, over: Partial<Job> = {}): Job => ({ id, url: "", company: "Acme", title: `Engineer ${id}`, location: "", description: "", source: "manual", salary_min: null, salary_max: null, salary_currency: "", deadline: null, excitement: null, notes: {}, created_at: T, updated_at: T, ...over });
+const app = (id: string, job_id: string, status: Application["status"]): Application => ({ id, job_id, status, notes: "", applied_at: null, created_at: T, updated_at: T });
+
+/** In-memory API covering what the screens call. */
+function fake(state: { jobs?: Job[]; apps?: Application[]; evidence?: Evidence[]; contacts?: Contact[]; signedIn?: boolean }) {
+  const resumes: { id: string; name: string; source: string; created_at: string }[] = [];
+  const jobs = state.jobs ?? [], apps = state.apps ?? [], evidence = state.evidence ?? [], contacts = state.contacts ?? [];
+  let signedIn = state.signedIn ?? true;
+  return mockApi(({ method, path, body }: Call) => {
+    const b = body as Record<string, never>;
+    if (path === "/api/auth/login") return b.password === "wrong-password!" ? [401, { error: "invalid email or password" }] : ((signedIn = true), [200, ME]);
+    if (path === "/api/auth/signup") return [201, ME];
+    if (path === "/api/me") return signedIn ? [200, ME] : [401, { error: "authentication required" }];
+    if (path === "/api/profile") return [200, { full_name: "Ada Lovelace", headline: "", location: "", summary: "", links: [], updated_at: T }];
+    if (path === "/api/evidence") return [200, evidence];
+    if (path === "/api/ai/status") return [200, { builtin_available: true, builtin_model: "m", daily_limit: 20, used_today: 3, custom_base_url_allowed: false }];
+    if (path.endsWith("/match") && method === "POST")
+      return [200, { score: 50, summary: "Good fit.", provider: "builtin", model: "llama", requirements: [
+        { text: "Production Go", must_have: true, evidence_ids: [evidence[0]?.id] },
+        { text: "Kubernetes", must_have: false, evidence_ids: [] },
+        { text: "Self-starter", must_have: true, soft: true, evidence_ids: [] },
+      ] }];
+    if (path === "/api/resumes" && method === "GET") return [200, resumes];
+    if (path === "/api/resumes" && method === "POST") {
+      const r = { id: "r" + (resumes.length + 1), name: b.name, source: "text", created_at: T };
+      return resumes.unshift(r), [201, { ...r, text: b.text }];
+    }
+    if (path.endsWith("/check")) return [200, { checked_lines: 4, suggestions: [{ kind: "verb", original: "Was responsible for APIs", suggestion: "Owned the payments APIs", reason: "Active verb." }] }];
+    if (path.endsWith("/ats")) return [200, { score: 81, keywords: { matched: ["go"], missing: ["kubernetes"] }, checks: [
+      { id: "keywords", label: "Keywords from the posting", passed: false, points: 30, max_points: 45, detail: "1 of 2.", fix: "Use the posting's wording for: kubernetes." },
+      { id: "sections", label: "Standard sections", passed: true, points: 15, max_points: 15, detail: "All found.", fix: "" } ] }];
+    if (path.endsWith("/extract")) return [200, { created: [{ id: "e9", parent_id: null, kind: "skill", title: "Go", body: "", details: {}, source: "resume_import", verified: false, created_at: T, updated_at: T }], skipped: 2 }];
+    if (path === "/api/export") return [200, { jobs, applications: apps, contacts }];
+    if (path === "/api/contacts" && method === "GET") return [200, contacts];
+    if (path === "/api/contacts" && method === "POST") {
+      const c = { id: "c" + (contacts.length + 1), job_id: null, company: "", role: "", email: "", link: "", notes: "", last_contacted: null, ...b, created_at: T, updated_at: T } as Contact;
+      return contacts.unshift(c), [201, c];
+    }
+    if (path.startsWith("/api/contacts/") && method === "PATCH") {
+      const c = contacts.find((x) => x.id === path.split("/").pop())!;
+      return Object.assign(c, b), [200, c];
+    }
+    if (path === "/api/account" && method === "DELETE") return (signedIn = false), [204];
+    if (path === "/api/jobs/import") {
+      if (/linkedin/.test(b.url)) return [422, { error: "This site doesn't allow automated reading. Save it with the Save to Offerbase browser extension, or copy the description and paste it instead." }];
+      const j = job(String(jobs.length + 1), { title: "Imported Engineer", company: "Globex", url: b.url, description: "From the posting." });
+      return jobs.unshift(j), [201, j];
+    }
+    if (path === "/api/jobs" && method === "GET") return [200, jobs];
+    if (path === "/api/jobs" && method === "POST") {
+      const dup = b.url && jobs.find((j) => j.url === b.url);
+      if (dup) return [200, dup];
+      const j = job(String(jobs.length + 1), b);
+      return jobs.unshift(j), [201, j];
+    }
+    if (path.startsWith("/api/jobs/")) {
+      const j = jobs.find((x) => x.id === path.split("/").pop());
+      if (!j) return [404, { error: "not found" }];
+      if (method === "PATCH") Object.assign(j, b);
+      if (method === "DELETE") return jobs.splice(jobs.indexOf(j), 1), [204];
+      return [200, j];
+    }
+    if (path === "/api/applications" && method === "GET") return [200, apps];
+    if (path === "/api/applications" && method === "POST") {
+      const a = app("a" + (apps.length + 1), b.job_id, b.status ?? "saved");
+      return apps.push(a), [201, a];
+    }
+    if (path.startsWith("/api/applications/")) {
+      const a = apps.find((x) => x.id === path.split("/").pop());
+      if (!a) return [404, { error: "not found" }];
+      if (method === "PATCH") a.status = b.status;
+      return [200, { ...a, events: [{ from_status: null, to_status: "saved", at: T }, { from_status: "saved", to_status: a.status, at: T }] }];
+    }
+  });
+}
+
+describe("auth", () => {
+  it("sends signed-out visitors to the landing page, without an expiry notice", async () => {
+    fake({ signedIn: false });
+    renderApp("/tracker");
+    expect(await screen.findByRole("heading", { name: /Your whole job search/ })).toBeTruthy();
+    expect(screen.queryByText(/session expired/)).toBeNull();
+  });
+
+  it("signs in, and shows the API message on failure", async () => {
+    fake({ signedIn: false });
+    renderApp("/sign-in");
+    const go = (pw: string) => {
+      fireEvent.change(screen.getByLabelText("Email"), { target: { value: "ada@example.com" } });
+      fireEvent.change(screen.getByLabelText("Password"), { target: { value: pw } });
+      fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    };
+    await screen.findByRole("heading", { name: "Sign in" });
+    go("wrong-password!");
+    expect((await screen.findByRole("alert")).textContent).toBe("invalid email or password");
+    go("twelve-chars-ok");
+    expect(await screen.findByRole("heading", { name: "Hi Ada" })).toBeTruthy();
+  });
+
+  it("returns to sign-in with a notice when the session expires mid-use", async () => {
+    mockApi(({ path }) => (path === "/api/me" ? [200, ME] : [401, { error: "authentication required" }]));
+    renderApp("/tracker");
+    expect(await screen.findByText("Your session expired. Please sign in again.")).toBeTruthy();
+  });
+});
+
+describe("home", () => {
+  it("shows the pipeline, what needs attention and unverified evidence", async () => {
+    fake({
+      jobs: [job("1", { title: "Backend Engineer" }), job("2", { title: "Data Engineer" })],
+      apps: [app("a1", "1", "applied")],
+      evidence: [{ id: "e", parent_id: null, kind: "skill", title: "Go", body: "", details: {}, source: "manual", verified: false, created_at: T, updated_at: T }],
+    });
+    renderApp("/");
+    expect(await screen.findByRole("link", { name: "Applied: 1" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Saved: 1" })).toBeTruthy();
+    const needs = screen.getByRole("region", { name: "Needs you" });
+    expect(within(needs).getByText(/No reply in 10 days/)).toBeTruthy();
+    expect(within(needs).getByText(/Saved 10 days ago/)).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "1 fact waiting for verification" })).toBeTruthy();
+  });
+
+  it("welcomes a new user", async () => {
+    fake({});
+    renderApp("/");
+    expect(await screen.findByText(/Start by saving a job/)).toBeTruthy();
+  });
+});
+
+describe("tracker", () => {
+  it("shows six stage columns and moves a job with its stage menu, creating the application on first move", async () => {
+    const calls = fake({ jobs: [job("1", { title: "Backend Engineer" })] });
+    renderApp("/tracker");
+    const select = (await screen.findByLabelText("Stage for Backend Engineer at Acme")) as HTMLSelectElement;
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Saved1", "Applied0", "Interviewing0", "Offer0", "Rejected0", "Withdrawn0"]);
+    fireEvent.change(select, { target: { value: "applied" } });
+    expect(await screen.findByText("Moved Backend Engineer to Applied")).toBeTruthy();
+    expect(calls.find((c) => c.method === "POST" && c.path === "/api/applications")?.body).toEqual({ job_id: "1", status: "applied" });
+    await waitFor(() => expect(within(screen.getByRole("region", { name: /Applied/ })).getByRole("link", { name: "Backend Engineer" })).toBeTruthy());
+  });
+
+  it("has a table view with pay", async () => {
+    fake({ jobs: [job("1", { title: "Backend Engineer", salary_min: 150000, salary_max: 180000, salary_currency: "USD" })] });
+    renderApp("/tracker?view=table");
+    const row = (await screen.findByRole("rowheader", { name: /Backend Engineer/ })).closest("tr")!;
+    expect(within(row).getByText("USD 150k–180k")).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Table" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("adds a job from the dialog, and opens the existing job when the link is already saved", async () => {
+    const calls = fake({ jobs: [job("7", { title: "Data Engineer", url: "https://x.com/j/7" })] });
+    renderApp("/tracker");
+    const add = async (title: string, url: string) => {
+      fireEvent.click(await screen.findByRole("button", { name: "Add job" }));
+      fireEvent.change(await screen.findByLabelText("Job title"), { target: { value: title } });
+      fireEvent.change(screen.getByLabelText("Company"), { target: { value: "Acme" } });
+      fireEvent.change(screen.getByLabelText("Posting link"), { target: { value: url } });
+      fireEvent.click(screen.getByRole("button", { name: "Save job" }));
+    };
+    await add("Platform Engineer", "https://x.com/j/8");
+    expect(await screen.findByRole("link", { name: "Platform Engineer" })).toBeTruthy();
+    expect(calls.filter((c) => c.method === "POST" && c.path === "/api/jobs")[0].body).toMatchObject({ title: "Platform Engineer", company: "Acme" });
+    await add("Data Engineer", "https://x.com/j/7");
+    expect(await screen.findByText("You already saved this job. Here it is.")).toBeTruthy();
+  });
+
+  it("shows the empty state", async () => {
+    fake({});
+    renderApp("/tracker");
+    expect(await screen.findByText("Your tracker is empty")).toBeTruthy();
+  });
+});
+
+describe("job page", () => {
+  it("saves details, sets excitement, changes stage and collapses a long description", async () => {
+    const calls = fake({ jobs: [job("1", { title: "Backend Engineer", description: "Responsibilities. ".repeat(60) })], apps: [app("a1", "1", "applied")] });
+    renderApp("/jobs/1");
+    await screen.findByRole("heading", { name: "Backend Engineer" });
+    expect(screen.getByTestId("description").textContent!.length).toBeLessThan(700);
+    fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+    expect(screen.getByTestId("description").textContent!.length).toBeGreaterThan(1000);
+
+    fireEvent.change(screen.getByLabelText("Pay from"), { target: { value: "120000" } });
+    fireEvent.change(screen.getByLabelText("Currency"), { target: { value: "eur" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save details" }));
+    await waitFor(() => expect(calls.find((c) => c.method === "PATCH" && c.path === "/api/jobs/1")?.body).toMatchObject({ salary_min: 120000, salary_max: null, salary_currency: "EUR", deadline: null }));
+
+    fireEvent.click(screen.getByRole("button", { name: "4 of 5" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "PATCH" && (c.body as { excitement?: number }).excitement === 4)).toBe(true));
+
+    fireEvent.change(screen.getByLabelText("Stage"), { target: { value: "interviewing" } });
+    await waitFor(() => expect(calls.find((c) => c.path === "/api/applications/a1" && c.method === "PATCH")?.body).toEqual({ status: "interviewing" }));
+    expect(screen.getByRole("textbox", { name: "Notes" })).toBeTruthy();
+  });
+
+  it("deletes after confirmation and reports an unknown job", async () => {
+    vi.stubGlobal("confirm", () => true);
+    const jobs = [job("1")];
+    fake({ jobs });
+    const view = renderApp("/jobs/1");
+    fireEvent.click(await screen.findByRole("button", { name: "Delete job" }));
+    await screen.findByRole("heading", { name: "Tracker" });
+    expect(jobs).toHaveLength(0);
+    view.unmount();
+    renderApp("/jobs/nope");
+    expect((await screen.findByRole("alert")).textContent).toContain("not found");
+  });
+});
+
+describe("settings and theme", () => {
+  it("switches theme and deletes the account only after typing the email", async () => {
+    const calls = fake({});
+    renderApp("/settings");
+    await screen.findByRole("heading", { name: "Settings" });
+    fireEvent.click(screen.getAllByRole("radio", { name: "Dark theme" })[0]);
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    fireEvent.click(screen.getAllByRole("radio", { name: "Light theme" })[0]);
+    expect(document.documentElement.dataset.theme).toBe("light");
+
+    URL.createObjectURL = vi.fn(() => "blob:x");
+    URL.revokeObjectURL = vi.fn();
+    fireEvent.click(screen.getByRole("button", { name: "Download my data (JSON)" }));
+    await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalled());
+    expect(calls.some((c) => c.path === "/api/export")).toBe(true);
+    const del = screen.getByRole("button", { name: "Delete my account" }) as HTMLButtonElement;
+    expect(del.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(`Type ${ME.email} to confirm`), { target: { value: ME.email } });
+    fireEvent.click(del);
+    await screen.findByRole("heading", { name: /Your whole job search/ });
+    expect(calls.filter((c) => c.method === "DELETE" && c.path === "/api/account")).toHaveLength(1);
+  });
+});
+
+describe("contacts", () => {
+  it("adds a contact linked to a job and marks it contacted today", async () => {
+    const calls = fake({ jobs: [job("1", { title: "Platform Engineer", company: "Globex" })] });
+    renderApp("/contacts");
+    await screen.findByText("No contacts yet");
+    fireEvent.click(screen.getByRole("button", { name: "Add contact" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Lena Ortiz" } });
+    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "Recruiter" } });
+    await screen.findByRole("option", { name: "Platform Engineer at Globex" });
+    fireEvent.change(screen.getByLabelText("Related job"), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save contact" }));
+    expect(await screen.findByRole("heading", { name: "Lena Ortiz" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Platform Engineer at Globex" }).getAttribute("href")).toBe("/jobs/1");
+    const post = calls.find((c) => c.method === "POST" && c.path === "/api/contacts")!;
+    expect(post.body).toMatchObject({ name: "Lena Ortiz", role: "Recruiter", job_id: "1", last_contacted: null });
+    fireEvent.click(screen.getByRole("button", { name: /Talked today/ }));
+    expect(await screen.findByText("Talked today", { selector: "p" })).toBeTruthy();
+  });
+
+  it("describes when you last talked", () => {
+    expect(lastTalked(null)).toBe("Not contacted yet");
+    expect(lastTalked(new Date(Date.now() - 3 * 86_400_000).toLocaleDateString("en-CA"))).toBe("Talked 3 days ago");
+  });
+});
+
+describe("insights", () => {
+  it("computes rates and weekly activity from rows", () => {
+    const now = Date.parse("2026-11-17T12:00:00Z");
+    const at = (d: number) => new Date(now - d * 86_400_000).toISOString();
+    const rows = [
+      { job: job("1", { created_at: at(1) }), status: "saved" as const },
+      { job: job("2", { created_at: at(20) }), app: { ...app("a2", "2", "applied"), applied_at: at(15) }, status: "applied" as const },
+      { job: job("3", { created_at: at(30) }), app: { ...app("a3", "3", "interviewing"), applied_at: at(29) }, status: "interviewing" as const },
+      { job: job("4", { created_at: at(100) }), app: app("a4", "4", "rejected"), status: "rejected" as const },
+    ];
+    const ins = computeInsights(rows, now);
+    expect(ins.total).toBe(4);
+    expect(ins.sent).toBe(3);
+    expect(ins.responseRate).toBe(67);
+    expect(ins.interviewRate).toBe(33);
+    expect(ins.weeks.reduce((n, w) => n + w.saved, 0)).toBe(3); // the 100-day-old job is outside 8 weeks
+    expect(ins.weeks[7].saved).toBe(1);
+    expect(ins.weeks.reduce((n, w) => n + w.applied, 0)).toBe(2);
+  });
+
+  it("shows an empty state with no jobs", async () => {
+    fake({});
+    renderApp("/insights");
+    expect(await screen.findByText("Nothing to measure yet")).toBeTruthy();
+  });
+});
+
+describe("public site", () => {
+  it("lets visitors play with the demo board", async () => {
+    fake({ signedIn: false });
+    renderApp("/welcome");
+    const select = await screen.findByLabelText("Stage for Staff Engineer at Initech");
+    fireEvent.change(select, { target: { value: "offer" } });
+    const offer = screen.getByRole("region", { name: /Offer/ });
+    expect(within(offer).getByText("Staff Engineer")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Job title"), { target: { value: "iOS Engineer" } });
+    fireEvent.change(screen.getByLabelText("Company"), { target: { value: "Stark" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save job" }));
+    expect(within(screen.getByRole("region", { name: /Saved/ })).getByText("iOS Engineer")).toBeTruthy();
+  });
+
+  it.each([
+    ["/pricing", /Free for the whole search/],
+    ["/faq", /Questions, answered plainly/],
+    ["/privacy", "Privacy"],
+    ["/terms", "Terms of use"],
+  ])("renders %s", async (path, heading) => {
+    fake({ signedIn: false });
+    renderApp(path);
+    expect(await screen.findByRole("heading", { level: 1, name: heading })).toBeTruthy();
+  });
+});
+
+describe("AI match", () => {
+  const ev = (id: string, title: string, verified: boolean): Evidence => ({ id, parent_id: null, kind: "achievement", title, body: "", details: {}, source: "manual", verified, created_at: T, updated_at: T });
+
+  it("discloses the provider, then shows score, backing evidence and gaps", async () => {
+    saveAiSettings({ provider: "builtin", key: "", baseUrl: "https://api.openai.com/v1", model: "" });
+    const calls = fake({ jobs: [job("1", { description: "We need Go." })], evidence: [ev("e1", "Led Go migration", true)] });
+    renderApp("/jobs/1");
+    const card = within(await screen.findByRole("region", { name: "Your match" }));
+    expect(await card.findByText(/to Offerbase free AI/)).toBeTruthy();
+    fireEvent.click(card.getByRole("button", { name: "Check my match" }));
+    expect(await screen.findByText("50%")).toBeTruthy();
+    expect(screen.getByText("From: Led Go migration")).toBeTruthy();
+    expect(screen.getByText(/No verified evidence yet/)).toBeTruthy();
+    expect(screen.getByText("Show these in your interviews")).toBeTruthy();
+    expect(screen.getByText("Self-starter")).toBeTruthy();
+    const post = calls.find((c) => c.path === "/api/jobs/1/match")!;
+    expect(post.method).toBe("POST");
+  });
+
+  it("asks for verified evidence or a key before calling the AI", async () => {
+    saveAiSettings({ provider: "builtin", key: "", baseUrl: "https://api.openai.com/v1", model: "" });
+    fake({ jobs: [job("1", { description: "We need Go." })], evidence: [ev("e1", "Unconfirmed", false)] });
+    const view = renderApp("/jobs/1");
+    expect(await within(await screen.findByRole("region", { name: "Your match" })).findByRole("link", { name: "Verify some evidence" })).toBeTruthy();
+    view.unmount();
+
+    saveAiSettings({ provider: "anthropic", key: "", baseUrl: "https://api.openai.com/v1", model: "" });
+    fake({ jobs: [job("1", { description: "We need Go." })], evidence: [ev("e1", "Led Go migration", true)] });
+    renderApp("/jobs/1");
+    expect(await within(await screen.findByRole("region", { name: "Your match" })).findByText(/Add your API key in/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Check my match" })).toBeNull();
+  });
+
+  it("lets anyone switch to their own key, kept in this browser", async () => {
+    saveAiSettings({ provider: "builtin", key: "", baseUrl: "https://api.openai.com/v1", model: "" });
+    fake({});
+    renderApp("/settings");
+    expect(await screen.findByText(/Used 3 of 20 today/)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText(/Your OpenAI-compatible key/));
+    fireEvent.change(screen.getByLabelText("Service"), { target: { value: "https://openrouter.ai/api/v1" } });
+    fireEvent.change(screen.getByLabelText("API key"), { target: { value: " sk-test " } });
+    expect(JSON.parse(localStorage.getItem("offerbase-ai")!)).toMatchObject({ provider: "openai", key: "sk-test", baseUrl: "https://openrouter.ai/api/v1" });
+    saveAiSettings({ provider: "builtin", key: "", baseUrl: "https://api.openai.com/v1", model: "" });
+  });
+});
+
+describe("resume", () => {
+  it("saves pasted text, then turns it into unconfirmed evidence with a disclosure", async () => {
+    saveAiSettings({ provider: "builtin", key: "", baseUrl: "https://api.openai.com/v1", model: "" });
+    const calls = fake({});
+    renderApp("/resume");
+    fireEvent.click(await screen.findByRole("tab", { name: "Paste text" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Backend resume" } });
+    fireEvent.change(screen.getByLabelText("Resume text"), { target: { value: "Senior engineer. Go, PostgreSQL." } });
+    fireEvent.click(screen.getByRole("button", { name: "Save resume" }));
+    expect(await screen.findByRole("heading", { name: "Backend resume" })).toBeTruthy();
+    expect(calls.find((c) => c.method === "POST" && c.path === "/api/resumes")!.body).toEqual({ name: "Backend resume", text: "Senior engineer. Go, PostgreSQL." });
+    expect(screen.getAllByText(/Sends this resume's text to Offerbase free AI/)).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Turn into evidence" }));
+    expect(await screen.findByText(/Added 1 item to your evidence as unconfirmed, and left out 2/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Review and confirm them" }).getAttribute("href")).toBe("/evidence");
+  });
+});
+
+describe("job link import", () => {
+  it("imports a pasted link and opens the job; explains refused sites", async () => {
+    const calls = fake({});
+    renderApp("/tracker");
+    fireEvent.click(await screen.findByRole("button", { name: "Add job" }));
+    fireEvent.change(screen.getByLabelText("Paste a job link"), { target: { value: "https://www.linkedin.com/jobs/view/1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Get job details" }));
+    expect(await screen.findByText(/doesn't allow automated reading/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Paste a job link"), { target: { value: "https://boards.greenhouse.io/globex/jobs/1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Get job details" }));
+    expect(await screen.findByRole("heading", { name: "Imported Engineer" })).toBeTruthy();
+    expect(calls.filter((c) => c.path === "/api/jobs/import").map((c) => (c.body as { url: string }).url)).toEqual(["https://www.linkedin.com/jobs/view/1", "https://boards.greenhouse.io/globex/jobs/1"]);
+  });
+});
+
+describe("ATS and writing check", () => {
+  it("scores the user's resume against a job with reasons, fixes and keywords", async () => {
+    fake({ jobs: [job("1", { description: "We need Go." })] });
+    renderApp("/resume");
+    fireEvent.click(await screen.findByRole("tab", { name: "Paste text" }));
+    fireEvent.change(screen.getByLabelText("Resume text"), { target: { value: "Go engineer." } });
+    fireEvent.click(screen.getByRole("button", { name: "Save resume" }));
+    await screen.findByRole("heading", { name: "Pasted resume" });
+    fireEvent.click(screen.getByRole("button", { name: "Check my writing" }));
+    expect(await screen.findByText("Owned the payments APIs")).toBeTruthy();
+    expect(screen.getByText("Was responsible for APIs")).toBeTruthy();
+  });
+
+  it("shows the ATS breakdown on the job page", async () => {
+    const calls = mockAts();
+    renderApp("/jobs/1");
+    const btn = (await screen.findByRole("button", { name: "Score my resume" })) as HTMLButtonElement;
+    await waitFor(() => expect(btn.disabled).toBe(false));
+    fireEvent.click(btn);
+    expect(await screen.findByText("81")).toBeTruthy();
+    expect(screen.getByText("Use the posting's wording for: kubernetes.")).toBeTruthy();
+    expect(screen.getByText("Missing:", { exact: false })).toBeTruthy();
+    expect(calls.find((c) => c.path === "/api/jobs/1/ats")!.search).toBe("?resume_id=r1");
+  });
+});
+
+function mockAts() {
+  return mockApi(({ path }) => {
+    if (path === "/api/me") return [200, ME];
+    if (path === "/api/jobs/1") return [200, job("1", { description: "We need Go." })];
+    if (path === "/api/applications" || path === "/api/evidence" || path === "/api/jobs") return [200, []];
+    if (path === "/api/resumes") return [200, [{ id: "r1", name: "Main", source: "pdf", created_at: T }]];
+    if (path === "/api/ai/status") return [200, { builtin_available: true, builtin_model: "m", daily_limit: 20, used_today: 0, custom_base_url_allowed: false }];
+    if (path === "/api/jobs/1/ats") return [200, { score: 81, keywords: { matched: ["go"], missing: ["kubernetes"] }, checks: [
+      { id: "keywords", label: "Keywords from the posting", passed: false, points: 30, max_points: 45, detail: "1 of 2.", fix: "Use the posting's wording for: kubernetes." } ] }];
+  });
+}
+
+describe("error screen", () => {
+  it("shows a recovery screen instead of a blank page when a page crashes", () => {
+    const Boom = () => {
+      throw new Error("boom");
+    };
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    render(
+      <ErrorBoundary>
+        <Boom />
+      </ErrorBoundary>,
+    );
+    expect(screen.getByRole("heading", { name: "Something went wrong" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Reload" })).toBeTruthy();
+    spy.mockRestore();
+  });
+});

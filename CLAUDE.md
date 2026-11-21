@@ -7,7 +7,7 @@ The repository owner is product owner, architect of record and release authority
 Claude proposes, investigates, implements approved work and reports. The owner decides.
 
 ## Status
-M1 planned; pre-launch plan in `docs/strategy/00-MASTER-PLAN.md`. Read `docs/project/PROGRESS.md` and `git log -20` at the start of every
+M1 backend + M1b web app built (branches `m1-backend`, `m1b-web`); pre-launch plan in `docs/strategy/00-MASTER-PLAN.md`. Read `docs/project/PROGRESS.md` and `git log -20` at the start of every
 session. Do not trust old conversation summaries over those two sources.
 
 ## Stack (ADR-0001, accepted)
@@ -49,4 +49,12 @@ design; designer + frontend for UI; qa + security for release). The main session
 never let parallel agents edit the same files.
 
 ## Commands
-Not defined yet. Fill in once the toolchain exists (build, test, lint, typecheck, migrate, run).
+- Start test/dev database: `docker compose up -d db`
+- Test: `go test ./...` (CI: `CI=true go test -race ./...`; tests skip without a DB unless `CI` is set)
+- Lint: `gofmt -l .` (must be empty) and `go vet ./...`
+- Run API: `go run ./cmd/offerbase` (env: `DATABASE_URL`, see `.env.example`); migrations run at startup
+- MCP server: `go build -o bin/offerbase-mcp ./cmd/offerbase-mcp`
+- Full stack: `docker compose up -d --build`
+- API contract: `api/openapi.yaml` — `internal/server/spec_test.go` fails if routes and spec drift
+- Web (in `web/`): `npm ci`, `npm run dev`, `npm run typecheck`, `npm test`, `npm run build`, `npm run e2e`
+- After changing the spec: `cd web && npm run gen:api` (CI fails if `src/api/schema.d.ts` is stale)

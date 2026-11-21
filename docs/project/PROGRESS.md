@@ -1,30 +1,83 @@
 # Progress
 
-**Current milestone:** M0 — pre-launch planning (name, research, brand, stack, AI scope, legal), then repo creation.
-**Last updated:** 2026-11-09
+**Current milestone:** Plan v2 approved. Phase 0 (design) and the Phase 1 web UI are built on branch `redesign-v2`; Phase 1 hosting/sign-in next.
+**Last updated:** 2026-11-21
 
 ## Done
 - Claude Code setup package: CLAUDE.md, scoped rules, 10 skills, 10 subagents, hooks, permissions, `.mcp.json`, prompts.
-- Pre-launch plan drafted: `docs/strategy/00-MASTER-PLAN.md` + naming, marketing, research, brand, AI platform, Claude ecosystem, legal; ADR-0001 revised; ADR-0002–0004 proposed.
+- Pre-launch plan (`docs/strategy/00-MASTER-PLAN.md`) and ADR-0001–0005 accepted (Apache-2.0, assisted apply, self-host + MCP first).
+- Name decided: **Offerbase**; interim URL offerbase.tahmid.space. `LICENSE`, `NOTICE`, `TRADEMARK.md`.
+- M1 plan: `docs/superpowers/plans/2026-11-09-m1-backend-foundation.md`.
+- M1 backend (all 7 plan tasks):
+  - Postgres 16 + pgvector schema with embedded forward-only migrations.
+  - Local accounts (argon2id), cookie sessions, CSRF header, login rate limit.
+  - Profile + evidence store with full-text search; jobs (URL-deduplicated); application tracker with status history.
+  - Full JSON export and account deletion; OpenAPI 3.1 contract with drift test.
+  - Read-only MCP server (`offerbase-mcp`, stdio) with 5 tools.
+  - Dockerfile (38 MB distroless image), `docker compose up`, GitHub Actions CI.
 
-- Owner approved the plan; ADR-0001–0005 accepted (Apache-2.0, assisted apply, self-host + MCP first). `LICENSE` added.
+- M1b web app (plan `docs/superpowers/plans/2026-11-09-m1b-web-app.md`):
+  - React 19 + Vite SPA embedded in the Go binary, SPA fallback + CSP headers.
+  - Sign in / sign up / session expiry, profile, evidence library (filter, search, verify), job capture + detail,
+    tracker board (keyboard-operable), per-job application history, data export, account deletion.
+  - Typed client generated from `api/openapi.yaml`; CI fails if stale.
 
-- Name decided: **Offerbase**. Repo renamed; `NOTICE` and `TRADEMARK.md` added.
+- Competitive research (`docs/product/competitive-research.md`) and complete plan v2; ADR-0006 proposed.
+- "Passport & visas" redesign built and deployed as a demo, then rejected by the owner; to be replaced in Phase 0.
+
+- Plan v2 approved by owner (ADR-0006 accepted): hosted-first, Clerk, Tauri desktop, Capacitor mobile, assisted batch apply.
+- v2 design: coral brand, Tailwind token system, light/dark/system toggle, sidebar + phone tab bar (`docs/design/brand-guidelines.md`, `DESIGN.md`, `.claude/rules/design-system.md`).
+- v2 web app: home, tracker (drag-and-drop board + table), job page with notes editor, salary/deadline/excitement, evidence, profile, settings, landing page. Backend: job fields + `PATCH /api/jobs/{id}`.
+
+- Production auth + data (owner request 2026-11-17):
+  - Clerk app "Offerbase" (dev instance `wired-moth-4543`): Google + email sign-in, `email` session claim. Go verifies Clerk JWTs against the JWKS (no new dependency), provisions users by `clerk_id`, never auto-links a password account's email. Self-hosted mode unchanged (ADR-0007).
+  - Neon project `offerbase` (`quiet-thunder-20554786`, ap-southeast-1, PG17) with migrations 0001–0004 applied. Connection string lives only in the host's env.
+- New pages: Contacts (backend module + page, linked to jobs, "talked today"), Insights (stage bars, rates, 8-week activity), Pricing, FAQ, Privacy, Terms (drafts, not legal advice).
+- Landing page: interactive demo board, how it works, features grid, bring-your-own-AI/Claude section, comparison table, open-source band, FAQ teaser, final CTA. Public site header with phone menu and footer.
+- Export now downloads through the API client so it works with Bearer tokens.
+
+- Auth hardening (2026-11-18): two-step verification (authenticator app + backup codes) on in Clerk; Settings → Sign-in and security panel; sidebar user menu; Clerk Billing turned off. Real Clerk sign-in tested end to end (`npm run e2e:clerk`, test user `e2e+clerk_test@example.com`). Fixed a sign-in redirect race and a blank page on sign-out.
+- AI (ADR-0008): free built-in AI on Cloudflare Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`, 20 calls/user/day) and bring-your-own key for everyone (Anthropic or OpenAI-compatible; key kept in the browser). First feature: match check on the job page; the model maps requirements to verified evidence, the server drops anything else and computes the score. Live Workers AI call verified on the owner's Cloudflare account.
+
+- Job URL → tailored resume pipeline (docs/strategy/02-JOB-URL-PIPELINE.md), all tested end to end:
+  - Paste a job link: Greenhouse/Lever/Ashby public APIs, schema.org JSON-LD, readable-text fallback; SSRF guard; LinkedIn/Indeed/Glassdoor refused (paste instead). Live-verified on real postings.
+  - English only (internal/lang) for jobs, resumes and imports.
+  - Resume import: PDF, Word, LinkedIn PDF, pasted text (text stored, never the file) → AI extracts unconfirmed evidence, ungrounded items dropped.
+  - Writing check (AI): grammar, verbs, tense, quantify; suggestions must quote the resume and may not invent numbers.
+  - ATS score (rules, no AI): keywords, sections, contact, dates, length, bullets; every lost point has a fix.
+  - Tailoring (AI): built only from verified evidence, every bullet cites its source; invented employers/numbers/skills dropped; edit; export ATS-safe PDF and Word.
+- Speed: pages load on demand (first load ~280 → ~130 KB gzipped).
+- Hosting prep: Vercel project `offerbase-app` with Neon (pooled), Clerk, Workers AI token (run-only) env vars; Go function `api/index.go` + static SPA (`vercel.json`). Password sign-up/login disabled when Clerk is on.
+
+- Real-model quality pass (2026-11-20) on Workers AI with a realistic resume and two live GitLab postings:
+  - Extraction keeps whole bullets with their numbers and links achievements to their job (parent_id).
+  - Tailoring files bullets under the job their evidence belongs to; drops "Worked as <title>" filler and repeats.
+  - Match: soft traits listed but not scored; must-haves weigh double; a second yes/no check removes cross-domain links. Backend job 73%, unrelated sales job 40% (all domain requirements gaps).
+- Cover letters and interview prep (grounded, not stored); writing check on tailored drafts (`POST /api/check`).
+- Browser extension `extension/` (MV3, activeTab only): Save to Offerbase from LinkedIn/Indeed/any page → pre-filled Add job.
+- Crash screen instead of a blank page; demo sign-up buttons can point at the real app (`VITE_APP_URL`); CI fix for the embedded web build.
+
+- **Live (2026-11-21):** https://offerbase-app.vercel.app — real app on Vercel (Go function in sin1 next to Neon in Singapore, static SPA), Clerk sign-in, Neon (migrations 0001–0007), Workers AI. Verified live: Clerk sign-in, real job-link import, job page AI cards, resume page, settings, data persists, sign-out; no console errors. Warm API ~0.3 s.
+- GitHub: private repo `tahmidbintaslim/offerbase`; draft PR #1 (redesign-v2 → main), CI green (test, web, e2e).
+- Demo (https://offerbase-demo.vercel.app) now builds from GitHub `web/` in demo mode; sign-up links go to the real app.
 
 ## In progress
-- Owner: buy domains, trademark search, create GitHub org/repo.
+- (none — M1 final review done; 3 Important findings fixed, 12 minors deferred and listed in the PR)
 
 ## Next
-1. Owner: start user interviews (`docs/product/user-research-plan.md`).
-2. Owner: create GitHub repo under the chosen name, push this package, install plugins/MCP (`docs/project/SETUP.md`).
-3. Run Prompt 03 (initialization audit) in Claude Code.
-4. After research synthesis: draft PRD, architecture, schema, OpenAPI, security threat model.
+0. Host the API (Railway or similar) with `DATABASE_URL` (Neon) and `OFFERBASE_CLERK_PUBLISHABLE_KEY`; then a Clerk production instance on offerbase.tahmid.space (needs DNS records). Both need the GitHub repo.
+1. Owner: create GitHub repo (`offerbase/offerbase`) → push `main` + `m1-backend`, open PR, enable branch protection + DCO app.
+3. User interviews (`docs/product/user-research-plan.md`) → PRD v1.
+4. M2: AI gateway, embeddings/RAG, grounding validator, MCP write tools + Claude plugin, browser extension.
 
 ## Blockers / awaiting owner
-- GitHub repo not created yet (needed to push this package).
+- Cloudflare Workers AI free tier is 10,000 neurons/day for the whole account (~15–30 AI actions). Upgrade to Workers Paid ($5/month, ~$0.005 per action) before launch.
+- GitHub repo not created yet (needed to push and run CI on GitHub).
 
 ## Decisions
-- See `docs/adr/`.
+- See `docs/adr/`. Implementation rulings for M1 are in the PR description.
 
 ## Latest test status
-- No code yet.
+- Go: `CI=true go test ./...` → all 12 packages pass; `gofmt`, `go vet` clean.
+- Web: `npm test` → 12 tests pass; `npm run typecheck` clean; `npm run e2e` → full journey passes in Chromium (no overflow at 1280/390, no console or CSP errors).
+- GitHub CI has never run (no repo yet).

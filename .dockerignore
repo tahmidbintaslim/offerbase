@@ -1,0 +1,12 @@
+.git
+.superpowers
+.claude
+docs
+bin
+*.zip
+.env
+.env.*
+web/node_modules
+web/dist
+web/test-results
+web/playwright-report
