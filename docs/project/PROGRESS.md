@@ -1,7 +1,7 @@
 # Progress
 
 **Current milestone:** Plan v2 approved. Phase 0 (design) and the Phase 1 web UI are built on branch `redesign-v2`; Phase 1 hosting/sign-in next.
-**Last updated:** 2026-11-20
+**Last updated:** 2026-11-21
 
 ## Done
 - Claude Code setup package: CLAUDE.md, scoped rules, 10 skills, 10 subagents, hooks, permissions, `.mcp.json`, prompts.
@@ -57,6 +57,10 @@
 - Browser extension `extension/` (MV3, activeTab only): Save to Offerbase from LinkedIn/Indeed/any page → pre-filled Add job.
 - Crash screen instead of a blank page; demo sign-up buttons can point at the real app (`VITE_APP_URL`); CI fix for the embedded web build.
 
+- **Live (2026-11-21):** https://offerbase-app.vercel.app — real app on Vercel (Go function in sin1 next to Neon in Singapore, static SPA), Clerk sign-in, Neon (migrations 0001–0007), Workers AI. Verified live: Clerk sign-in, real job-link import, job page AI cards, resume page, settings, data persists, sign-out; no console errors. Warm API ~0.3 s.
+- GitHub: private repo `tahmidbintaslim/offerbase`; draft PR #1 (redesign-v2 → main), CI green (test, web, e2e).
+- Demo (https://offerbase-demo.vercel.app) now builds from GitHub `web/` in demo mode; sign-up links go to the real app.
+
 ## In progress
 - (none — M1 final review done; 3 Important findings fixed, 12 minors deferred and listed in the PR)
 
@@ -68,7 +72,6 @@
 
 ## Blockers / awaiting owner
 - Cloudflare Workers AI free tier is 10,000 neurons/day for the whole account (~15–30 AI actions). Upgrade to Workers Paid ($5/month, ~$0.005 per action) before launch.
-- Create the empty private GitHub repo `tahmidbintaslim/offerbase` (this session can't create repos) → then push, connect Vercel and deploy `offerbase-app`.
 - GitHub repo not created yet (needed to push and run CI on GitHub).
 
 ## Decisions
