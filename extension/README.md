@@ -15,7 +15,7 @@ link's `#` fragment, which browsers never send to any server. No account or key 
 1. Open `chrome://extensions`, turn on **Developer mode**.
 2. **Load unpacked** → choose this `extension/` folder.
 3. Right-click the button → **Options** to set your Offerbase address if you self-host
-   (default: https://offerbase-app.vercel.app).
+   (default: https://offerbase.tahmid.space).
 
 ## Test
 - Extractor and pre-fill: `cd web && npm test` (`src/test/extension.test.tsx`).

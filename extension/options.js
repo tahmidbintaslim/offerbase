@@ -1,6 +1,6 @@
 const input = document.getElementById("appUrl");
 const status = document.getElementById("status");
-const { appUrl = "https://offerbase-app.vercel.app" } = await chrome.storage.sync.get("appUrl");
+const { appUrl = "https://offerbase.tahmid.space" } = await chrome.storage.sync.get("appUrl");
 input.value = appUrl;
 document.getElementById("form").addEventListener("submit", async (e) => {
   e.preventDefault();

@@ -29,7 +29,7 @@ No host permissions. No content scripts run automatically.
 - Data handled: the job posting text on the page you click (not personal data).
 - Not collected, sold, or transmitted to the developer. It is passed to the user's own Offerbase tab via the URL fragment.
 - No analytics, no remote code.
-- Privacy policy: https://offerbase-app.vercel.app/privacy (must be live before submission).
+- Privacy policy: https://offerbase.tahmid.space/privacy (must be live before submission).
 
 ## Assets still needed
 - Icons 16/48/128 px (none bundled yet; Chrome shows a default).
