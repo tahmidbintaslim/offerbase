@@ -41,5 +41,18 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "offerbase-app.vercel.app"
+        }
+      ],
+      "destination": "https://offerbase.tahmid.space/$1",
+      "permanent": true
+    }
   ]
 }
