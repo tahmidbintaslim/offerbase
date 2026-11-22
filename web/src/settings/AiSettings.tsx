@@ -33,7 +33,7 @@ export function AiSettings() {
               <span className="block text-sm text-muted">
                 {value === "builtin" && s
                   ? s.builtin_available
-                    ? `${hint} Used ${s.used_today} of ${s.daily_limit} today.`
+                    ? `${hint}${s.builtin_gemini ? " When that is at capacity, Google Gemini answers instead; Google's free service may use what you send to improve its products." : ""} Used ${s.used_today} of ${s.daily_limit} today.`
                     : "Not set up on this server. Use your own key instead."
                   : hint}
               </span>

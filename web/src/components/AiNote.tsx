@@ -11,6 +11,7 @@ export function AiNote({ children }: { children: ReactNode }) {
   return (
     <p className="mt-3 rounded-xl bg-sunk px-3 py-2 text-xs text-muted">
       {children}
+      {s?.builtin_gemini && " If that is at capacity, Google Gemini answers instead; Google's free service may use what you send to improve its products."}
       {s && s.daily_limit > 0 && ` ${Math.max(0, s.daily_limit - s.used_today)} of ${s.daily_limit} free AI actions left today.`}
     </p>
   );

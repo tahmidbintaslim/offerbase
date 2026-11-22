@@ -76,7 +76,7 @@ async function handle(method: string, url: URL, body: any): Promise<Response> {
   if (p === "/api/account" && method === "DELETE") return (evidence = []), (jobs = []), (apps = []), (contacts = []), (signedIn = false), json(204);
   if (p === "/api/export") return json(200, { exported_at: now(), user, profile, evidence, jobs, applications: apps, contacts });
 
-  if (p === "/api/ai/status") return json(200, { builtin_available: true, builtin_model: "demo", daily_limit: 20, used_today: 0, custom_base_url_allowed: false });
+  if (p === "/api/ai/status") return json(200, { builtin_available: true, builtin_model: "demo", builtin_gemini: false, daily_limit: 20, used_today: 0, custom_base_url_allowed: false });
   if (/^\/api\/jobs\/[^/]+\/match$/.test(p)) {
     // Demo only: a fixed reading of the sample description, matched to verified sample evidence by keyword.
     const ver = evidence.filter((e) => e.verified);

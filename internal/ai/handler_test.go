@@ -279,3 +279,33 @@ func TestFailedCallIsNotCounted(t *testing.T) {
 		t.Fatalf("failed calls must not use the daily allowance: used %d", st.UsedToday)
 	}
 }
+
+func TestGeminiAnswersWhenWorkersAIIsOutOfCapacity(t *testing.T) {
+	cf := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusTooManyRequests) }))
+	defer cf.Close()
+	var auth atomic.Value
+	gemini := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		auth.Store(r.Header.Get("Authorization") + " " + r.URL.Path)
+		json.NewEncoder(w).Encode(map[string]any{"choices": []map[string]any{{"message": map[string]string{
+			"content": `{"summary":"ok","requirements":[{"text":"Go","must_have":true,"soft":false,"evidence_ids":[]}]}`}}}})
+	}))
+	defer gemini.Close()
+	cfg := builtin(cf.URL, 2)
+	cfg.GeminiKey, cfg.GeminiBaseURL = "g-secret", gemini.URL
+	e := setup(t, cfg)
+	f := seed(t, e)
+	w := match(t, e, f.job, e.CookA, nil)
+	var m ai.Match
+	json.Unmarshal(w.Body.Bytes(), &m)
+	if w.Code != 200 || len(m.Requirements) != 1 || !strings.Contains(m.Model, ai.DefaultGeminiModel) || strings.Contains(w.Body.String(), "g-secret") {
+		t.Fatalf("fallback: %d %s", w.Code, w.Body)
+	}
+	if got, _ := auth.Load().(string); got != "Bearer g-secret /chat/completions" {
+		t.Fatalf("gemini request: %q", got)
+	}
+	var st ai.Status
+	json.Unmarshal(apitest.Do(t, e.H, "GET", "/api/ai/status", nil, e.CookA).Body.Bytes(), &st)
+	if st.UsedToday != 1 || !st.BuiltinGemini {
+		t.Fatalf("status: %+v", st)
+	}
+}

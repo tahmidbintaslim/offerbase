@@ -2,7 +2,11 @@
 // tailoring, cover letter) through the public API, so a model or prompt change can be judged before
 // it ships. It never runs in normal test runs.
 //
-// Live (calls Cloudflare, uses free neurons):
+// Gemini models (name starts with "gemini") always run live and need GEMINI_API_KEY:
+//
+//	OFFERBASE_EVAL_MODEL=gemini-3.5-flash-lite go test ./internal/aieval -run Eval -v
+//
+// Live Workers AI (calls Cloudflare, uses free neurons):
 //
 //	OFFERBASE_EVAL_MODEL=@cf/google/gemma-4-26b-a4b-it OFFERBASE_CF_ACCOUNT_ID=... OFFERBASE_CF_AI_TOKEN=... \
 //	  go test ./internal/aieval -run Eval -v
@@ -241,15 +245,19 @@ type report struct {
 func TestEval(t *testing.T) {
 	model, dir := os.Getenv("OFFERBASE_EVAL_MODEL"), os.Getenv("OFFERBASE_EVAL_DIR")
 	token := os.Getenv("OFFERBASE_CF_AI_TOKEN")
-	if model == "" || (dir == "" && token == "") {
+	gemini := strings.HasPrefix(model, "gemini")
+	if model == "" || (dir == "" && token == "" && !gemini) {
 		t.Skip("set OFFERBASE_EVAL_MODEL and either OFFERBASE_EVAL_DIR (record/replay) or the Cloudflare env vars (live)")
 	}
 	p := &proxy{dir: dir, model: model, account: os.Getenv("OFFERBASE_CF_ACCOUNT_ID"), token: token,
 		real2alias: map[string]string{}, alias2rel: map[string]string{}}
 	srv := httptest.NewServer(p)
 	defer srv.Close()
-	h, _, err := server.New(server.Config{Pool: dbtest.New(t), AllowSignup: true,
-		AI: ai.Config{CFAccountID: "acct", CFToken: "eval", BuiltinModel: model, DailyLimit: 100, CFBaseURL: srv.URL}})
+	cfg := ai.Config{CFAccountID: "acct", CFToken: "eval", BuiltinModel: model, DailyLimit: 100, CFBaseURL: srv.URL}
+	if gemini { // always live, straight to Google
+		cfg = ai.Config{GeminiKey: os.Getenv("GEMINI_API_KEY"), GeminiModel: model, DailyLimit: 100}
+	}
+	h, _, err := server.New(server.Config{Pool: dbtest.New(t), AllowSignup: true, AI: cfg})
 	if err != nil {
 		t.Fatal(err)
 	}

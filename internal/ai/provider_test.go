@@ -9,7 +9,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/offerbase/offerbase/internal/jobs"
 )
@@ -225,5 +227,22 @@ func TestProviderQuotaIsAPlainMessage(t *testing.T) {
 	var ae *apperr.Error
 	if !errors.As(err, &ae) || ae.Kind != apperr.KindRateLimited || strings.Contains(ae.Msg, "upgrade") {
 		t.Fatalf("429 must become a plain rate-limit message: %v", err)
+	}
+}
+
+func TestOverloadedProviderIsRetriedOnce(t *testing.T) {
+	retryDelay = time.Millisecond
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if calls.Add(1) == 1 {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		io.WriteString(w, `{"choices":[{"message":{"content":"{}"}}]}`)
+	}))
+	defer srv.Close()
+	got, err := (&OpenAI{BaseURL: srv.URL, Key: "k", Model: "m"}).Complete(context.Background(), "s", "u", nil)
+	if err != nil || got != "{}" || calls.Load() != 2 {
+		t.Fatalf("retry: %q %v calls=%d", got, err, calls.Load())
 	}
 }

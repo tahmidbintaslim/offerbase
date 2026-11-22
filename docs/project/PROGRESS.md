@@ -70,8 +70,10 @@
 - Faster first paint (2026-11-22): landing page shows without waiting for /api/config or Clerk (3.4 s → 1.7 s warm); Clerk key baked in at build time (`VITE_CLERK_PUBLISHABLE_KEY`).
 - Sprint A (part): AI eval harness `internal/aieval` (live or record/replay); "x of y free AI actions left today" on every AI action.
 
+- Gemini fallback for the free AI (2026-11-22, ADR-0009): Workers AI first, then `gemini-3.1-flash-lite` (chosen with `internal/aieval`); disclosed before every AI action, in Settings, FAQ and Privacy. One retry on provider 503. PRs #3 and #4 merged.
+
 ## In progress
-- Sprint A: choose a cheaper built-in model with the eval harness. Blocked on 2026-11-22: the Cloudflare account's free allowance was already used up by another worker (`bangla-ai-engine`). See `docs/strategy/03-MVP-PLAN.md` §9.
+- (none)
 
 ## Next
 1. Owner: approve `docs/strategy/03-MVP-PLAN.md` (scope, Chrome Web Store $5, Groq as second free provider).
