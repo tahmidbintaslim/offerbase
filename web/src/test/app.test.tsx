@@ -4,6 +4,7 @@ import type { Application, Contact, Evidence, Job } from "../api/client";
 import { computeInsights } from "../insights/InsightsPage";
 import { lastTalked } from "../contacts/ContactsPage";
 import { saveAiSettings } from "../lib/ai";
+import { resetFirstLoadGuess } from "../auth/AuthProvider";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { render } from "@testing-library/react";
 import { ME, mockApi, renderApp, type Call } from "./render";
@@ -451,5 +452,27 @@ describe("error screen", () => {
     expect(screen.getByRole("heading", { name: "Something went wrong" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Reload" })).toBeTruthy();
     spy.mockRestore();
+  });
+});
+
+describe("first paint", () => {
+  it("shows the landing page at / without waiting for the session check, then the app if signed in", async () => {
+    localStorage.clear();
+    resetFirstLoadGuess();
+    mockApi(({ path }) => (path === "/api/me" ? [200, ME] : path === "/api/jobs" || path === "/api/applications" ? [200, []] : undefined));
+    // Hold the session check back, like a cold server.
+    const real = globalThis.fetch;
+    let release = () => {};
+    const held = new Promise<void>((r) => (release = r));
+    vi.stubGlobal("fetch", async (req: Request) => {
+      if (new URL(req.url).pathname === "/api/me") await held;
+      return real(req);
+    });
+    renderApp("/");
+    expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
+    expect(screen.queryByText("Loading…")).toBeNull();
+    const landing = screen.getByRole("heading", { level: 1 }).textContent;
+    release();
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).not.toBe(landing));
   });
 });

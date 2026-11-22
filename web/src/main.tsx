@@ -24,8 +24,11 @@ if (location.hash.startsWith("#import=")) {
 }
 
 // Hosted servers report a Clerk key; self-hosted ones use local accounts and never load Clerk.
+// A key baked in at build time (VITE_CLERK_PUBLISHABLE_KEY) skips the /api/config round trip, which
+// otherwise blocks the first paint on a serverless cold start.
 async function authRoot(): Promise<(app: ReactNode) => ReactNode> {
-  const key = import.meta.env.VITE_DEMO === "1" ? "" : ((await api.GET("/api/config").catch(() => null))?.data?.clerk_publishable_key ?? "");
+  const built: string = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY ?? "";
+  const key = import.meta.env.VITE_DEMO === "1" ? "" : built || ((await api.GET("/api/config").catch(() => null))?.data?.clerk_publishable_key ?? "");
   if (!key) return (app) => <AuthProvider>{app}</AuthProvider>;
   const { ClerkRoot } = await import("./auth/ClerkAuthProvider");
   return (app) => <ClerkRoot publishableKey={key}>{app}</ClerkRoot>;
