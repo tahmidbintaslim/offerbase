@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { api, unwrap } from "../api/client";
 import { aiHeaders, providerName, useAiSettings } from "../lib/ai";
 import { Button } from "../ui/Button";
+import { AiNote } from "../components/AiNote";
 
 const KIND: Record<string, string> = { grammar: "Grammar", spelling: "Spelling", clarity: "Clarity", verb: "Stronger verb", tense: "Tense", quantify: "Add a number", length: "Too long", pronoun: "Drop “I”" };
 
@@ -32,7 +33,7 @@ export function WritingCheck({ resumeId, text, what = "resume" }: { resumeId?: s
         ) : (
           <>
             <p className="mt-1 text-sm text-muted">Grammar, spelling, weak verbs, mixed tenses, and places where a number would make a claim stronger. You decide what to change.</p>
-            <p className="mt-3 rounded-xl bg-sunk px-3 py-2 text-xs text-muted">Sends this {what}'s text to {providerName(ai)}.</p>
+            <AiNote>Sends this {what}'s text to {providerName(ai)}.</AiNote>
             <Button variant="primary" className="mt-3" onClick={() => check.mutate()} disabled={check.isPending}>
               {check.isPending ? "Reading…" : "Check my writing"}
             </Button>

@@ -67,8 +67,11 @@
 - Extension default app URL → https://offerbase.tahmid.space.
 - MVP plan / PRD v1 with late-2026 competitor refresh and free-AI-tier research (`docs/strategy/03-MVP-PLAN.md`); survey + interview kit (`docs/product/research-kit.md`); proposed DCO workflow (`docs/community/proposed/dco.yml`).
 
+- Faster first paint (2026-11-22): landing page shows without waiting for /api/config or Clerk (3.4 s → 1.7 s warm); Clerk key baked in at build time (`VITE_CLERK_PUBLISHABLE_KEY`).
+- Sprint A (part): AI eval harness `internal/aieval` (live or record/replay); "x of y free AI actions left today" on every AI action.
+
 ## In progress
-- (none)
+- Sprint A: choose a cheaper built-in model with the eval harness. Blocked on 2026-11-22: the Cloudflare account's free allowance was already used up by another worker (`bangla-ai-engine`). See `docs/strategy/03-MVP-PLAN.md` §9.
 
 ## Next
 1. Owner: approve `docs/strategy/03-MVP-PLAN.md` (scope, Chrome Web Store $5, Groq as second free provider).

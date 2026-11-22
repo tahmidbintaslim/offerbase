@@ -6,6 +6,7 @@ import { api, unwrap, type Job } from "../api/client";
 import { aiHeaders, providerName, useAiSettings } from "../lib/ai";
 import { cn } from "../lib/cn";
 import { Button } from "../ui/Button";
+import { AiNote } from "../components/AiNote";
 
 export function MatchCard({ job }: { job: Job }) {
   const [ai] = useAiSettings();
@@ -42,9 +43,9 @@ export function MatchCard({ job }: { job: Job }) {
             </p>
           ) : (
             <>
-              <p className="mt-3 rounded-xl bg-sunk px-3 py-2 text-xs text-muted">
+              <AiNote>
                 Sends this job description and your {verified} verified evidence item{verified === 1 ? "" : "s"} to {providerName(ai)}.
-              </p>
+              </AiNote>
               <Button variant="primary" className="mt-3 w-full" onClick={() => match.mutate()} disabled={match.isPending}>
                 {match.isPending ? "Checking…" : "Check my match"}
               </Button>

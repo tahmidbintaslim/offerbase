@@ -8,6 +8,7 @@ import { TextArea } from "../components/Field";
 import { aiHeaders, providerName, useAiSettings } from "../lib/ai";
 import { WritingCheck } from "../resume/WritingCheck";
 import { Button } from "../ui/Button";
+import { AiNote } from "../components/AiNote";
 
 export function TailorCard({ job }: { job: Job }) {
   const qc = useQueryClient();
@@ -41,7 +42,7 @@ export function TailorCard({ job }: { job: Job }) {
         <p className="mt-3 text-sm">Add your API key in <Link to="/settings" className="link font-semibold">Settings</Link>, or switch to Offerbase free AI.</p>
       ) : (
         <>
-          <p className="mt-3 rounded-xl bg-sunk px-3 py-2 text-xs text-muted">Sends this job description, your profile name and headline, and your {verified} verified evidence items to {providerName(ai)}.</p>
+          <AiNote>Sends this job description, your profile name and headline, and your {verified} verified evidence items to {providerName(ai)}.</AiNote>
           <Button variant={latest ? "secondary" : "primary"} className="mt-3 w-full" onClick={() => make.mutate()} disabled={make.isPending}>
             {make.isPending ? "Tailoring…" : latest ? "Make a new version" : "Tailor my resume"}
           </Button>
