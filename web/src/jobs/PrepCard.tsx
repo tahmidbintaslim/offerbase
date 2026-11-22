@@ -7,6 +7,7 @@ import { api, unwrap, type Job } from "../api/client";
 import { aiHeaders, providerName, useAiSettings } from "../lib/ai";
 import { cn } from "../lib/cn";
 import { Button } from "../ui/Button";
+import { AiNote } from "../components/AiNote";
 
 export function PrepCard({ job }: { job: Job }) {
   const [ai] = useAiSettings();
@@ -93,7 +94,7 @@ export function PrepCard({ job }: { job: Job }) {
               ? "A short, plain letter built from your verified evidence. Paragraphs that can't be traced are left out."
               : "Questions this employer is likely to ask, and which of your stories answers each one."}
           </p>
-          <p className="mt-3 rounded-xl bg-sunk px-3 py-2 text-xs text-muted">Sends this job description, your name and headline, and your {verified} verified evidence items to {providerName(ai)}.</p>
+          <AiNote>Sends this job description, your name and headline, and your {verified} verified evidence items to {providerName(ai)}.</AiNote>
           <Button variant="primary" className="mt-3 w-full" onClick={() => run.mutate()} disabled={run.isPending}>
             {run.isPending ? "Working…" : tab === "letter" ? "Draft a cover letter" : "Prepare me"}
           </Button>

@@ -1,6 +1,6 @@
 import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router";
 import { api } from "./api/client";
 import { AuthProvider } from "./auth/AuthProvider";
@@ -35,7 +35,11 @@ async function authRoot(): Promise<(app: ReactNode) => ReactNode> {
 }
 const withAuth = await authRoot();
 
-const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } });
+const queryClient: QueryClient = new QueryClient({
+  defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
+  // Any action may have used a free AI action: keep the "left today" count fresh.
+  mutationCache: new MutationCache({ onSettled: () => void queryClient.invalidateQueries({ queryKey: ["ai-status"] }) }),
+});
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

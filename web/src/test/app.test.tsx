@@ -330,6 +330,7 @@ describe("AI match", () => {
     renderApp("/jobs/1");
     const card = within(await screen.findByRole("region", { name: "Your match" }));
     expect(await card.findByText(/to Offerbase free AI/)).toBeTruthy();
+    expect(await card.findByText(/17 of 20 free AI actions left today/)).toBeTruthy();
     fireEvent.click(card.getByRole("button", { name: "Check my match" }));
     expect(await screen.findByText("50%")).toBeTruthy();
     expect(screen.getByText("From: Led Go migration")).toBeTruthy();

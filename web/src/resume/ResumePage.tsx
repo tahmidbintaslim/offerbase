@@ -12,6 +12,7 @@ import { cn } from "../lib/cn";
 import { ago } from "../lib/stages";
 import { Button } from "../ui/Button";
 import { WritingCheck } from "./WritingCheck";
+import { AiNote } from "../components/AiNote";
 
 const SOURCE: Record<ResumeSummary["source"], string> = { pdf: "PDF", docx: "Word", linkedin_pdf: "LinkedIn PDF", text: "Pasted text" };
 const MAX = 5 * 1024 * 1024;
@@ -172,7 +173,7 @@ function ResumeCard({ resume }: { resume: ResumeSummary }) {
             <p className="mt-1 text-sm text-muted">
               AI pulls out your roles, achievements, projects, skills and education, using only what this resume says. You confirm each one before it's used.
             </p>
-            <p className="mt-3 rounded-xl bg-sunk px-3 py-2 text-xs text-muted">Sends this resume's text to {providerName(ai)}.</p>
+            <AiNote>Sends this resume's text to {providerName(ai)}.</AiNote>
             <Button variant="primary" className="mt-3" onClick={() => extract.mutate()} disabled={extract.isPending}>
               {extract.isPending ? "Reading your resume…" : "Turn into evidence"}
             </Button>

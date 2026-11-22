@@ -125,3 +125,12 @@ Research runs in parallel: post the survey this week and hold 8–12 interviews 
 1. Approve this MVP scope and order.
 2. Chrome Web Store $5 one-time fee: yes or no (default: side-load until launch).
 3. OK to add Groq (zero retention) as a second free AI provider? It is a new data processor and will be disclosed in the UI and the privacy page.
+
+## 9. Sprint A findings (2026-11-22)
+
+- **The free AI allowance is shared with another project.** Offerbase's Cloudflare account also runs the worker `bangla-ai-engine`, which used about 5,000–5,600 of the 10,000 daily neurons on 21 and 22 Nov. On 22 Nov the allowance was exhausted by 08:40 UTC with zero Offerbase AI calls. Free AI on the live site therefore fails on some days regardless of which model we pick. Fix (free): give Offerbase its own Cloudflare account, or move the other worker.
+- **Model candidates on Workers AI today** (cost for 3k input + 1k output tokens): `llama-3.3-70b-fp8-fast` about 285 neurons (current); `gemma-4-26b-a4b-it` about 55; `glm-4.7-flash` about 53; `gpt-oss-20b` about 82. `qwen3-30b-a3b` is no longer listed.
+- **Eval harness built** (`internal/aieval`): drives extraction, match (strong and unrelated job), tailoring and cover letter through the real API and fails a model that misses the bar. Runs live with a Cloudflare token or in record/replay mode. **No model has been evaluated yet**, because the allowance was exhausted; the built-in model is unchanged.
+- **Job-analysis cache needs a redesign first.** Match sends the job and the evidence in one call, so there is no job-only result to share between users. Splitting it into "extract requirements" (cacheable) and "map evidence" changes quality and needs the eval harness; deferred until a model is chosen.
+- **Shipped:** every AI action now shows "x of y free AI actions left today".
+
