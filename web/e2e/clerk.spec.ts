@@ -36,7 +36,7 @@ test("hosted sign-in with Clerk: email code → app → API with Bearer token �
   await page.goto("/settings");
   await expect(page.getByRole("heading", { name: "Sign-in and security" })).toBeVisible();
   await page.getByRole("button", { name: /security/i }).first().click();
-  await expect(page.getByText(/two-step verification/i).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/active devices/i).first()).toBeVisible({ timeout: 15_000 });
 
   await page.getByRole("button", { name: "Sign out" }).first().click();
   await expect(page.getByRole("heading", { name: /Your whole job search/ })).toBeVisible({ timeout: 15_000 });

@@ -56,7 +56,7 @@ export function SettingsPage() {
         {mode === "clerk" && (
           <section className="flex flex-col gap-3" aria-labelledby="security">
             <h2 id="security" className="text-lg font-extrabold">Sign-in and security</h2>
-            <p className="text-muted">Password, two-step verification (authenticator app and backup codes), linked Google account and active devices.</p>
+            <p className="text-muted">Your email, sign-in methods and active devices.</p>
             <div className="min-w-0">
               <Suspense fallback={<p className="text-muted">Loading…</p>}>
                 <ClerkUserProfile />

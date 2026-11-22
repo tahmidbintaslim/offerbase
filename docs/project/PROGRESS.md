@@ -1,6 +1,6 @@
 # Progress
 
-**Current milestone:** Plan v2 approved. Phase 0 (design) and the Phase 1 web UI are built on branch `redesign-v2`; Phase 1 hosting/sign-in next.
+**Current milestone:** Live on offerbase.tahmid.space with Clerk production. MVP plan / PRD v1 (`docs/strategy/03-MVP-PLAN.md`) proposed, awaiting owner approval.
 **Last updated:** 2026-11-21
 
 ## Done
@@ -63,18 +63,23 @@
 - PR #1 merged. Custom domain https://offerbase.tahmid.space added to the app project via the Vercel API (Vercel DNS); Clerk authorized parties include it; free AI limit 5/day per user.
 - Review fixes (PR #2): failed AI calls no longer use the daily limit; English check only when title/description change; concurrent first Clerk sign-in no longer 409s; Clerk email changes sync; JWKS refetch throttled after failures; pool size set via parsed config; OfferbaseBot UA points to an FAQ entry.
 
+- Clerk production instance on offerbase.tahmid.space (2026-11-21): DNS records (5 CNAME + DMARC) on Vercel DNS, verified; live app uses the `pk_live` key. Free plan: authenticator-app 2FA and backup codes are paid in production, so they are off (dev too). Google sign-in is off in production until the owner adds Google OAuth credentials in the Clerk dashboard; email-code sign-in works. Production keys only work on offerbase.tahmid.space (not the *.vercel.app URLs).
+- Extension default app URL → https://offerbase.tahmid.space.
+- MVP plan / PRD v1 with late-2026 competitor refresh and free-AI-tier research (`docs/strategy/03-MVP-PLAN.md`); survey + interview kit (`docs/product/research-kit.md`); proposed DCO workflow (`docs/community/proposed/dco.yml`).
+
 ## In progress
-- (none — M1 final review done; 3 Important findings fixed, 12 minors deferred and listed in the PR)
+- (none)
 
 ## Next
-0. Clerk production instance on offerbase.tahmid.space (DNS records on Vercel DNS) — currently the Clerk dev instance.
-1. Owner: enable branch protection + DCO app on `tahmidbintaslim/offerbase`.
-3. User interviews (`docs/product/user-research-plan.md`) → PRD v1.
-4. M2: AI gateway, embeddings/RAG, grounding validator, MCP write tools + Claude plugin, browser extension.
+1. Owner: approve `docs/strategy/03-MVP-PLAN.md` (scope, Chrome Web Store $5, Groq as second free provider).
+2. Sprint A: AI eval harness → cheaper built-in model (≈6× free capacity) + shared job-analysis cache + "AI actions left" UI.
+3. Owner: branch protection on `main` (required checks test/web/e2e, no force push) and DCO (copy `docs/community/proposed/dco.yml` to `.github/workflows/`) — repo settings and CI files can't be changed from Claude's session.
+4. Owner: Google OAuth client in Google Cloud → Clerk dashboard (production) to re-enable Google sign-in.
+5. Post the survey (`docs/product/research-kit.md`), 8–12 interviews → `research-synthesis.md`.
 
 ## Blockers / awaiting owner
 - Owner decision (2026-11-21): free tiers only. Workers AI free tier is 10,000 neurons/day for the whole account (~15–30 AI actions); per-user limit 5/day; users can bring their own key.
-- tahmid.space expires 2027-01-08 with auto-renew off (renewal is paid — owner's call).
+- tahmid.space expires 2027-01-08; owner will renew.
 
 ## Decisions
 - See `docs/adr/`. Implementation rulings for M1 are in the PR description.

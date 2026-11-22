@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Navigate, Outlet, useNavigate } from "react-router";
+import { Navigate, Outlet, useLocation, useNavigate } from "react-router";
 import { api, unwrap, UNAUTHORIZED_EVENT, type User } from "../api/client";
 
 export type Auth = {
@@ -70,9 +70,52 @@ export function useAuth(): Auth {
 }
 
 /** Route guard: renders child routes only for a signed-in user. */
+// Remembers (per browser) that someone was signed in, so a first-time visitor sees the landing page
+// at once instead of "Loading…" while the session check (and Clerk's script) is still in flight.
+const HINT = "offerbase-signed-in";
+function hinted() {
+  try {
+    return localStorage.getItem(HINT) === "1";
+  } catch {
+    return false;
+  }
+}
+// Only the first check of a page load may guess; later "loading" states (e.g. mid sign-in) must wait.
+let guessing = !hinted();
+/** Tests only: behave like a fresh page load. */
+export function resetFirstLoadGuess() {
+  guessing = !hinted();
+}
+
 export function RequireAuth() {
   const { user, expired, error } = useAuth();
-  if (user === undefined) return <p className="p-6 text-muted">Loading…</p>;
+  const atRoot = useLocation().pathname === "/";
+  useEffect(() => {
+    if (user === undefined) return;
+    guessing = false;
+    try {
+      if (user) localStorage.setItem(HINT, "1");
+      else localStorage.removeItem(HINT);
+    } catch {
+      // storage blocked: visitors just see "Loading…" as before
+    }
+  }, [user]);
+  if (user === undefined) {
+    // Only the bare address guesses; deep links (e.g. /tracker from the extension) wait for the answer.
+    if (guessing && atRoot) return <Navigate to="/welcome" replace state={{ guess: true }} />;
+    return <p className="p-6 text-muted">Loading…</p>;
+  }
   if (user === null) return <Navigate to={expired || error ? "/sign-in" : "/welcome"} replace />;
   return <Outlet />;
+}
+
+/** Sends a signed-in user back to the app if RequireAuth guessed "signed out" too early. */
+export function GuessedSignedOut({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  const guess = (useLocation().state as { guess?: boolean } | null)?.guess;
+  useEffect(() => {
+    if (user !== undefined) guessing = false;
+  }, [user]);
+  if (user && guess) return <Navigate to="/" replace />;
+  return children;
 }

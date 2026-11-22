@@ -105,14 +105,14 @@ export function ClerkSignIn({ signUp }: { signUp?: boolean }) {
   return signUp ? <SignUp routing="hash" forceRedirectUrl="/" /> : <SignIn routing="hash" forceRedirectUrl="/" />;
 }
 
-/** Avatar menu: manage account, MFA and connected accounts, sign out. */
+/** Avatar menu: manage account and connected accounts, sign out. */
 export function ClerkUserButton() {
   // Clerk's account widgets throw when rendered signed-out (e.g. mid sign-out), which would blank the app.
   if (!useClerkAuth().isSignedIn) return null;
   return <UserButton userProfileMode="navigation" userProfileUrl="/settings" />;
 }
 
-/** Full account panel (password, MFA, Google link, sessions) embedded in Settings. */
+/** Full account panel (email, sign-in methods, sessions) embedded in Settings. */
 export function ClerkUserProfile() {
   if (!useClerkAuth().isSignedIn) return null;
   return (

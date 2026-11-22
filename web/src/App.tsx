@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router";
-import { RequireAuth } from "./auth/AuthProvider";
+import { GuessedSignedOut, RequireAuth } from "./auth/AuthProvider";
 import { SignIn } from "./auth/SignIn";
 import { Layout } from "./components/Layout";
 import { HomePage } from "./home/HomePage";
@@ -25,7 +25,7 @@ export function AppRoutes() {
   return (
     <Suspense fallback={<p className="p-6 text-muted">Loading…</p>}>
     <Routes>
-      <Route path="/welcome" element={<LandingPage />} />
+      <Route path="/welcome" element={<GuessedSignedOut><LandingPage /></GuessedSignedOut>} />
       <Route path="/pricing" element={<PricingPage />} />
       <Route path="/faq" element={<FaqPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />

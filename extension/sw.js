@@ -1,7 +1,7 @@
 // Toolbar click → read the job on this tab → open Offerbase's "Add job" form, pre-filled, for the user to review.
 import { extractJob } from "./extract.js";
 
-const DEFAULT_APP = "https://offerbase-app.vercel.app";
+const DEFAULT_APP = "https://offerbase.tahmid.space";
 
 chrome.action.onClicked.addListener(async (tab) => {
   const { appUrl = DEFAULT_APP } = await chrome.storage.sync.get("appUrl");
