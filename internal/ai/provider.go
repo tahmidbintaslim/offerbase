@@ -35,14 +35,42 @@ var httpClient = &http.Client{Timeout: 60 * time.Second}
 func providerErr(msg string) error { return apperr.New(apperr.KindUpstream, "AI provider error: "+msg) }
 
 // post sends body as JSON and decodes a 2xx answer into out. Errors never contain key, prompt or answer text.
+// A 503 (provider briefly overloaded, common on free tiers) is retried once.
 func post(ctx context.Context, url, key string, hdr map[string]string, body, out any) error {
 	b, err := json.Marshal(body)
 	if err != nil {
 		return fmt.Errorf("encode AI request: %w", err)
 	}
+	status, raw, err := send(ctx, url, hdr, b)
+	if err == nil && status == http.StatusServiceUnavailable {
+		select {
+		case <-ctx.Done():
+		case <-time.After(retryDelay):
+			status, raw, err = send(ctx, url, hdr, b)
+		}
+	}
+	if err != nil {
+		return err
+	}
+	if status == http.StatusTooManyRequests {
+		// Quota or rate limit at the provider (for the free AI: our daily capacity). Don't relay their upsell text.
+		return apperr.New(apperr.KindRateLimited, "The AI service is out of capacity right now. Try again later, or use your own key in Settings.")
+	}
+	if status/100 != 2 {
+		return providerErr(statusMessage(status, raw, key))
+	}
+	if err := json.Unmarshal(raw, out); err != nil {
+		return providerErr("unexpected response format")
+	}
+	return nil
+}
+
+var retryDelay = 2 * time.Second
+
+func send(ctx context.Context, url string, hdr map[string]string, b []byte) (int, []byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(b))
 	if err != nil {
-		return providerErr("invalid provider URL")
+		return 0, nil, providerErr("invalid provider URL")
 	}
 	req.Header.Set("Content-Type", "application/json")
 	for k, v := range hdr {
@@ -50,27 +78,17 @@ func post(ctx context.Context, url, key string, hdr map[string]string, body, out
 	}
 	resp, err := httpClient.Do(req)
 	if err != nil {
-		return providerErr("request failed or timed out")
+		return 0, nil, providerErr("request failed or timed out")
 	}
 	defer resp.Body.Close()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes+1))
 	if err != nil {
-		return providerErr("reading the response failed")
+		return 0, nil, providerErr("reading the response failed")
 	}
 	if len(raw) > maxResponseBytes {
-		return providerErr("response too large")
+		return 0, nil, providerErr("response too large")
 	}
-	if resp.StatusCode == http.StatusTooManyRequests {
-		// Quota or rate limit at the provider (for the free AI: our daily capacity). Don't relay their upsell text.
-		return apperr.New(apperr.KindRateLimited, "The AI service is out of capacity right now. Try again later, or use your own key in Settings.")
-	}
-	if resp.StatusCode/100 != 2 {
-		return providerErr(statusMessage(resp.StatusCode, raw, key))
-	}
-	if err := json.Unmarshal(raw, out); err != nil {
-		return providerErr("unexpected response format")
-	}
-	return nil
+	return resp.StatusCode, raw, nil
 }
 
 // statusMessage is "<code> <text>" plus the provider's own short message, with the key redacted.
