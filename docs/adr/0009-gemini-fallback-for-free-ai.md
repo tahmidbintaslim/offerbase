@@ -1,26 +1,14 @@
-# ADR-0009: Google Gemini as the fallback for the free built-in AI
+# ADR-0009: Keep the free built-in AI on Workers AI
 
-- Status: Accepted (owner supplied the Gemini key and asked for it to be wired in, 2026-11-22)
-- Context: the free Workers AI allowance (10,000 neurons a day per Cloudflare account) is shared with another of
-  the owner's projects and was exhausted before any Offerbase call on 2026-11-22. Free tiers only (owner decision).
+- Status: Proposed in PR #5; supersedes the automatic Gemini fallback proposed earlier in the PR.
+- Context: the free Workers AI allowance is shared with another project and can be depleted. The application sends résumé text and other personal content to its built-in provider. Google's unpaid-service terms direct developers not to submit personal, sensitive, or confidential information.
 
 ## Decision
-- The built-in "Offerbase free AI" asks **Cloudflare Workers AI first** (it does not train on inputs) and, when that
-  call fails, **Google Gemini** (`OFFERBASE_GEMINI_API_KEY` or `GEMINI_API_KEY`, optional `OFFERBASE_GEMINI_MODEL`,
-  default `gemini-3.1-flash-lite`) through its OpenAI-compatible endpoint. With only the Gemini key set, Gemini
-  answers alone. The per-user daily cap is unchanged.
-- **Disclosure:** on Gemini's unpaid tier Google uses submitted content to improve its products and human
-  reviewers may read it (Gemini API Additional Terms, read 2026-11-22). The app says so before every built-in AI
-  action, in Settings, in the FAQ and on the Privacy page (`builtin_gemini` in `GET /api/ai/status`).
-- Model choice by `internal/aieval` on 2026-11-22: `gemini-3.1-flash-lite` passed twice (46 grounded items from the
-  test resume, backend match 100, unrelated sales job 0, 5 tailored bullets with none dropped, 3 letter paragraphs).
-  `gemini-3.5-flash-lite`, `gemini-3.5-flash` and `gemini-3.8-flash` failed with 503 "high demand" or timeouts.
-- A provider 503 is retried once after 2 seconds.
+
+- The built-in free AI uses Cloudflare Workers AI only. When Workers AI is at capacity, return the existing capacity message and refund the failed action's daily use.
+- Do not read Gemini credentials for built-in requests. There is no Gemini-only mode or automatic fallback from app content. Explicit bring-your-own-key workflows are unchanged.
+- Keep the one retry after an upstream 503. Test routing with mock providers and synthetic input; do not send real résumés to an unpaid model for evaluation.
 
 ## Consequences
-- This weakens "your data is never used for training" for built-in AI calls that fall back. Users who mind can
-  bring their own key or turn AI off. Moving Offerbase to its own Cloudflare account, or a paid Gemini tier
-  (no training), removes the trade-off.
-- The stored model label names both models; it does not record which one answered.
-- If the owner (the API customer) is in the EEA, Switzerland or the UK, Google applies its paid-tier data terms
-  to the free tier, and the training caveat does not apply.
+
+Free built-in AI can be temporarily unavailable when account quota is depleted. Evaluate cheaper Workers AI models with the replay harness before changing the default. A future fallback needs a separate decision and proof that its data handling and provider terms match the content it receives.

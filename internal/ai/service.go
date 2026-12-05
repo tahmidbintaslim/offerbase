@@ -18,36 +18,24 @@ import (
 	"github.com/offerbase/offerbase/internal/jobs"
 )
 
-// Config is validated at startup. The *BaseURL fields are for tests; empty means the real endpoints.
-// The built-in AI is Workers AI, then Gemini when Workers AI fails (or Gemini alone if only its key is set).
+// Config is validated at startup. CFBaseURL and AnthropicBaseURL are for tests; empty means the real endpoints.
 type Config struct {
 	CFAccountID        string
 	CFToken            string
 	BuiltinModel       string
-	GeminiKey          string
-	GeminiModel        string
-	GeminiBaseURL      string
 	DailyLimit         int
 	AllowCustomBaseURL bool
 	CFBaseURL          string
 	AnthropicBaseURL   string
 }
 
-func (c Config) workersAI() bool        { return c.CFAccountID != "" && c.CFToken != "" }
-func (c Config) builtinAvailable() bool { return c.workersAI() || c.GeminiKey != "" }
+func (c Config) builtinAvailable() bool { return c.CFAccountID != "" && c.CFToken != "" }
 
-// builtinModel names what may answer a built-in call, for display and for the stored record.
 func (c Config) builtinModel() string {
-	gemini := or(c.GeminiModel, DefaultGeminiModel)
-	switch cf := or(c.BuiltinModel, DefaultBuiltinModel); {
-	case !c.workersAI() && c.GeminiKey != "":
-		return gemini
-	case c.GeminiKey != "":
-		// shortcut: the label names both rather than which one answered; return the answering model from Complete if that matters.
-		return cf + " (or " + gemini + " when at capacity)"
-	default:
-		return cf
+	if c.BuiltinModel != "" {
+		return c.BuiltinModel
 	}
+	return DefaultBuiltinModel
 }
 
 // hostedBaseURLs are the OpenAI-compatible APIs a hosted server may call (SSRF guard).
@@ -100,7 +88,6 @@ type Match struct {
 type Status struct {
 	BuiltinAvailable     bool   `json:"builtin_available"`
 	BuiltinModel         string `json:"builtin_model"`
-	BuiltinGemini        bool   `json:"builtin_gemini"` // Google Gemini may answer built-in calls
 	DailyLimit           int    `json:"daily_limit"`
 	UsedToday            int    `json:"used_today"`
 	CustomBaseURLAllowed bool   `json:"custom_base_url_allowed"`
@@ -141,14 +128,8 @@ func (s *Service) Provider(c Choice) (Provider, string, error) {
 		if !s.Cfg.builtinAvailable() {
 			return nil, "", apperr.New(apperr.KindUnavailable, "Offerbase free AI isn't set up on this server; add your own key in Settings")
 		}
-		var chain fallback
-		if s.Cfg.workersAI() {
-			chain = append(chain, &WorkersAI{BaseURL: s.Cfg.CFBaseURL, Account: s.Cfg.CFAccountID, Token: s.Cfg.CFToken, Model: or(s.Cfg.BuiltinModel, DefaultBuiltinModel)})
-		}
-		if s.Cfg.GeminiKey != "" {
-			chain = append(chain, &OpenAI{BaseURL: or(s.Cfg.GeminiBaseURL, geminiBase), Key: s.Cfg.GeminiKey, Model: or(s.Cfg.GeminiModel, DefaultGeminiModel)})
-		}
-		return chain, s.Cfg.builtinModel(), nil
+		m := s.Cfg.builtinModel()
+		return &WorkersAI{BaseURL: s.Cfg.CFBaseURL, Account: s.Cfg.CFAccountID, Token: s.Cfg.CFToken, Model: m}, m, nil
 	case "anthropic", "openai":
 		if c.Key == "" {
 			return nil, "", apperr.Invalid("X-AI-Key is required for your own " + c.Provider + " key")
@@ -353,7 +334,7 @@ func (s *Service) Count(ctx context.Context, ownerID string) error {
 }
 
 func (s *Service) Status(ctx context.Context, ownerID string) (Status, error) {
-	st := Status{BuiltinAvailable: s.Cfg.builtinAvailable(), BuiltinModel: s.Cfg.builtinModel(), BuiltinGemini: s.Cfg.GeminiKey != "",
+	st := Status{BuiltinAvailable: s.Cfg.builtinAvailable(), BuiltinModel: s.Cfg.builtinModel(),
 		DailyLimit: s.Cfg.DailyLimit, CustomBaseURLAllowed: s.Cfg.AllowCustomBaseURL}
 	err := s.Pool.QueryRow(ctx, "select calls from ai_usage where owner_id=$1 and day="+today, ownerID).Scan(&st.UsedToday)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {

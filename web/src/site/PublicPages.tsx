@@ -130,7 +130,6 @@ export function PrivacyPage() {
         <li>Clerk, for sign-in and account security.</li>
         <li>Neon, which hosts our PostgreSQL database.</li>
         <li>Cloudflare Workers AI, only when you run an action with Offerbase free AI. It receives that job description and your verified evidence.</li>
-        <li>Google Gemini, only when you run an action with Offerbase free AI while Cloudflare is at capacity. It receives the same data. Google's free service may use it to improve Google's products, and human reviewers may read it. To avoid this, use your own key or turn AI off in Settings.</li>
         <li>The AI provider you choose (Anthropic, OpenAI, OpenRouter, Groq, Together or Mistral), only when you use your own key. Your key stays in your browser; we pass it on per request and never store it.</li>
         <li>Our hosting provider, which serves the app.</li>
       </ul>

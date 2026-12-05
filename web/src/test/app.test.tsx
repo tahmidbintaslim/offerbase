@@ -25,7 +25,7 @@ function fake(state: { jobs?: Job[]; apps?: Application[]; evidence?: Evidence[]
     if (path === "/api/me") return signedIn ? [200, ME] : [401, { error: "authentication required" }];
     if (path === "/api/profile") return [200, { full_name: "Ada Lovelace", headline: "", location: "", summary: "", links: [], updated_at: T }];
     if (path === "/api/evidence") return [200, evidence];
-    if (path === "/api/ai/status") return [200, { builtin_available: true, builtin_model: "m", builtin_gemini: true, daily_limit: 20, used_today: 3, custom_base_url_allowed: false }];
+    if (path === "/api/ai/status") return [200, { builtin_available: true, builtin_model: "m", daily_limit: 20, used_today: 3, custom_base_url_allowed: false }];
     if (path.endsWith("/match") && method === "POST")
       return [200, { score: 50, summary: "Good fit.", provider: "builtin", model: "llama", requirements: [
         { text: "Production Go", must_have: true, evidence_ids: [evidence[0]?.id] },
@@ -331,7 +331,6 @@ describe("AI match", () => {
     const card = within(await screen.findByRole("region", { name: "Your match" }));
     expect(await card.findByText(/to Offerbase free AI/)).toBeTruthy();
     expect(await card.findByText(/17 of 20 free AI actions left today/)).toBeTruthy();
-    expect(card.getByText(/Google Gemini answers instead; Google's free service may use what you send/)).toBeTruthy();
     fireEvent.click(card.getByRole("button", { name: "Check my match" }));
     expect(await screen.findByText("50%")).toBeTruthy();
     expect(screen.getByText("From: Led Go migration")).toBeTruthy();

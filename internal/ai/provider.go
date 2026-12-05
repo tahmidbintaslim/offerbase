@@ -21,13 +21,11 @@ type Provider interface {
 
 const (
 	DefaultBuiltinModel   = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
-	DefaultGeminiModel    = "gemini-3.1-flash-lite"
 	DefaultAnthropicModel = "claude-haiku-4-5"
 	DefaultOpenAIModel    = "gpt-4o-mini"
 	DefaultOpenAIBase     = "https://api.openai.com/v1"
 	cloudflareBase        = "https://api.cloudflare.com/client/v4"
 	anthropicBase         = "https://api.anthropic.com"
-	geminiBase            = "https://generativelanguage.googleapis.com/v1beta/openai"
 	maxTokens             = 4096
 	maxResponseBytes      = 2 << 20
 )
@@ -190,18 +188,6 @@ func (c *Anthropic) Complete(ctx context.Context, system, user string, _ json.Ra
 		}
 	}
 	return "", providerErr("empty answer")
-}
-
-// fallback asks each provider in turn until one answers, e.g. when the first is out of free capacity.
-type fallback []Provider
-
-func (f fallback) Complete(ctx context.Context, system, user string, schema json.RawMessage) (text string, err error) {
-	for _, p := range f {
-		if text, err = p.Complete(ctx, system, user, schema); err == nil {
-			return text, nil
-		}
-	}
-	return "", err
 }
 
 // OpenAI is any OpenAI-compatible chat completions API with the user's own key.

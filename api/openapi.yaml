@@ -274,11 +274,10 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [builtin_available, builtin_model, builtin_gemini, daily_limit, used_today, custom_base_url_allowed]
+                required: [builtin_available, builtin_model, daily_limit, used_today, custom_base_url_allowed]
                 properties:
                   builtin_available: { type: boolean }
                   builtin_model: { type: string }
-                  builtin_gemini: { type: boolean, description: "Google Gemini (free tier) may answer built-in calls. Google may use that content to improve its products." }
                   daily_limit: { type: integer }
                   used_today: { type: integer }
                   custom_base_url_allowed: { type: boolean }

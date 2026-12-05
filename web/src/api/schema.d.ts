@@ -830,8 +830,6 @@ export interface paths {
                         "application/json": {
                             builtin_available: boolean;
                             builtin_model: string;
-                            /** @description Google Gemini (free tier) may answer built-in calls. Google may use that content to improve its products. */
-                            builtin_gemini: boolean;
                             daily_limit: number;
                             used_today: number;
                             custom_base_url_allowed: boolean;

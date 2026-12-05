@@ -1,7 +1,6 @@
 package server
 
 import (
-	"cmp"
 	"errors"
 	"os"
 	"strconv"
@@ -35,8 +34,6 @@ func ConfigFromEnv(pool *pgxpool.Pool) (Config, error) {
 			CFAccountID:        os.Getenv("OFFERBASE_CF_ACCOUNT_ID"),
 			CFToken:            os.Getenv("OFFERBASE_CF_AI_TOKEN"),
 			BuiltinModel:       os.Getenv("OFFERBASE_AI_BUILTIN_MODEL"),
-			GeminiKey:          cmp.Or(os.Getenv("OFFERBASE_GEMINI_API_KEY"), os.Getenv("GEMINI_API_KEY")),
-			GeminiModel:        os.Getenv("OFFERBASE_GEMINI_MODEL"),
 			DailyLimit:         limit,
 			AllowCustomBaseURL: os.Getenv("OFFERBASE_AI_ALLOW_CUSTOM_BASE_URL") == "true",
 		},
