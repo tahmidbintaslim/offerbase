@@ -150,13 +150,19 @@ func (c *WorkersAI) Complete(ctx context.Context, system, user string, schema js
 	if !out.Success {
 		return "", providerErr("request was not successful")
 	}
+	// Check null before decoding into a string: json.Unmarshal(null, &s)
+	// returns nil without changing s, which would incorrectly count as success.
+	response := bytes.TrimSpace(out.Result.Response)
+	if len(response) == 0 || bytes.Equal(response, []byte("null")) {
+		return "", providerErr("empty answer")
+	}
 	// JSON mode returns response as an object; plain text generation returns a string.
 	var s string
-	if json.Unmarshal(out.Result.Response, &s) == nil {
+	if json.Unmarshal(response, &s) == nil {
+		if strings.TrimSpace(s) == "" {
+			return "", providerErr("empty answer")
+		}
 		return s, nil
-	}
-	if len(out.Result.Response) == 0 || string(out.Result.Response) == "null" {
-		return "", providerErr("empty answer")
 	}
 	return string(out.Result.Response), nil
 }

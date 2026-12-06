@@ -81,6 +81,28 @@ func TestWorkersAINotSuccess(t *testing.T) {
 	}
 }
 
+func TestWorkersAIRejectsEmptyAnswers(t *testing.T) {
+	for _, tt := range []struct {
+		name string
+		body string
+	}{
+		{"missing", `{"success":true,"result":{}}`},
+		{"null result", `{"success":true,"result":null}`},
+		{"null response", `{"success":true,"result":{"response":null}}`},
+		{"empty string", `{"success":true,"result":{"response":""}}`},
+		{"blank string", `{"success":true,"result":{"response":" \t"}}`},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			f := &fake{status: 200, body: tt.body}
+			p := &WorkersAI{BaseURL: f.server(t), Account: "acct", Token: "test", Model: DefaultBuiltinModel}
+			got, err := p.Complete(t.Context(), "system", "synthetic user", json.RawMessage(`{"type":"object"}`))
+			if got != "" || err == nil || !strings.Contains(err.Error(), "empty answer") {
+				t.Fatalf("got (%q, %v), want empty answer error", got, err)
+			}
+		})
+	}
+}
+
 func TestAnthropicRequestAndFencedAnswer(t *testing.T) {
 	f := &fake{status: 200, body: `{"content":[{"type":"text","text":"` + "```json\\n" + `{\"summary\":\"fenced\",\"requirements\":[]}` + "\\n```" + `"}]}`}
 	c := &Anthropic{BaseURL: f.server(t), Key: "sk-ant-secret", Model: "claude-haiku-4-5"}
