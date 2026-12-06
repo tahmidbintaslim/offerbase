@@ -1,0 +1,27 @@
+name: Bug report
+description: Report a reproducible Offerbase problem.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: Use synthetic examples. Do not paste credentials, private records, or unredacted logs.
+  - type: input
+    id: environment
+    attributes:
+      label: Version and environment
+      description: Include the release or commit, hosted or self-hosted, and the affected surface (web, API, or MCP).
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include a small synthetic example if it makes the problem easier to reproduce.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
