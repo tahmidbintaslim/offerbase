@@ -14,7 +14,7 @@ const job = (id: string, over: Partial<Job> = {}): Job => ({ id, url: "", compan
 const app = (id: string, job_id: string, status: Application["status"]): Application => ({ id, job_id, status, notes: "", applied_at: null, created_at: T, updated_at: T });
 
 /** In-memory API covering what the screens call. */
-function fake(state: { jobs?: Job[]; apps?: Application[]; evidence?: Evidence[]; contacts?: Contact[]; signedIn?: boolean }) {
+function fake(state: { jobs?: Job[]; apps?: Application[]; evidence?: Evidence[]; contacts?: Contact[]; signedIn?: boolean; matchFails?: boolean }) {
   const resumes: { id: string; name: string; source: string; created_at: string }[] = [];
   const jobs = state.jobs ?? [], apps = state.apps ?? [], evidence = state.evidence ?? [], contacts = state.contacts ?? [];
   let signedIn = state.signedIn ?? true;
@@ -26,12 +26,14 @@ function fake(state: { jobs?: Job[]; apps?: Application[]; evidence?: Evidence[]
     if (path === "/api/profile") return [200, { full_name: "Ada Lovelace", headline: "", location: "", summary: "", links: [], updated_at: T }];
     if (path === "/api/evidence") return [200, evidence];
     if (path === "/api/ai/status") return [200, { builtin_available: true, builtin_model: "m", daily_limit: 20, used_today: 3, custom_base_url_allowed: false }];
-    if (path.endsWith("/match") && method === "POST")
-      return [200, { score: 50, summary: "Good fit.", provider: "builtin", model: "llama", requirements: [
+    if (path.endsWith("/match") && method === "POST") {
+      if (state.matchFails) return [502, { error: "The AI couldn't finish checking this match. Please try again." }];
+      return [200, { score: 50, summary: "Evidence links checked for 1 of 2 job requirements.", provider: "builtin", model: "llama", requirements: [
         { text: "Production Go", must_have: true, evidence_ids: [evidence[0]?.id] },
         { text: "Kubernetes", must_have: false, evidence_ids: [] },
         { text: "Self-starter", must_have: true, soft: true, evidence_ids: [] },
       ] }];
+    }
     if (path === "/api/resumes" && method === "GET") return [200, resumes];
     if (path === "/api/resumes" && method === "POST") {
       const r = { id: "r" + (resumes.length + 1), name: b.name, source: "text", created_at: T };
@@ -334,11 +336,23 @@ describe("AI match", () => {
     fireEvent.click(card.getByRole("button", { name: "Check my match" }));
     expect(await screen.findByText("50%")).toBeTruthy();
     expect(screen.getByText("From: Led Go migration")).toBeTruthy();
-    expect(screen.getByText(/No verified evidence yet/)).toBeTruthy();
+    expect(screen.getByText(/No checked evidence link/)).toBeTruthy();
     expect(screen.getByText("Show these in your interviews")).toBeTruthy();
     expect(screen.getByText("Self-starter")).toBeTruthy();
     const post = calls.find((c) => c.path === "/api/jobs/1/match")!;
     expect(post.method).toBe("POST");
+  });
+
+  it("shows retry guidance and no score when evidence checks are incomplete", async () => {
+    saveAiSettings({ provider: "builtin", key: "", baseUrl: "https://api.openai.com/v1", model: "" });
+    fake({ jobs: [job("1", { description: "We need Go." })], evidence: [ev("e1", "Led Go migration", true)], matchFails: true });
+    renderApp("/jobs/1");
+    const card = within(await screen.findByRole("region", { name: "Your match" }));
+    expect(await card.findByText(/to Offerbase free AI/)).toBeTruthy();
+    fireEvent.click(card.getByRole("button", { name: "Check my match" }));
+    expect((await card.findByRole("alert")).textContent).toContain("Please try again.");
+    expect(card.queryByText("weighted evidence match")).toBeNull();
+    expect((card.getByRole("button", { name: "Check my match" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("asks for verified evidence or a key before calling the AI", async () => {
