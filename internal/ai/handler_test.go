@@ -22,10 +22,11 @@ import (
 
 // provider is a fake AI endpoint (Workers AI and Anthropic shapes) whose answer the test sets.
 type provider struct {
-	answer  string // the model JSON the fake returns
-	verdict string // answer to the verify step; empty means "no objections"
-	calls   atomic.Int32
-	lastIn  atomic.Value // user prompt of the last non-verify call
+	answer         string // the model JSON the fake returns
+	verdict        string // answer to the verify step; empty simulates omitted verdicts
+	verifierStatus int
+	calls          atomic.Int32
+	lastIn         atomic.Value // user prompt of the last non-verify call
 }
 
 func (p *provider) start(t *testing.T) string {
@@ -38,6 +39,10 @@ func (p *provider) start(t *testing.T) string {
 		json.Unmarshal(b, &body)
 		answer := p.answer
 		if n := len(body.Messages); n > 0 && (strings.HasPrefix(body.Messages[0].Content, "You check claimed") || strings.HasPrefix(body.System, "You check claimed")) {
+			if p.verifierStatus != 0 {
+				w.WriteHeader(p.verifierStatus)
+				return
+			}
 			answer = p.verdict
 			if answer == "" {
 				answer = `{"verdicts":[]}`
@@ -115,7 +120,8 @@ func TestMatchGroundsAnswer(t *testing.T) {
 	p := &provider{}
 	e := setup(t, builtin(p.start(t), 5))
 	f := seed(t, e)
-	p.answer = `{"summary":"Strong on Go","requirements":[
+	p.verdict = `{"verdicts":[{"pair":2,"supported":true},{"pair":1,"supported":true}]}`
+	p.answer = `{"summary":"Untrusted summary claiming Kubernetes","requirements":[
 		{"text":"Go","must_have":true,"evidence_ids":["` + f.goID + `","` + f.goID + `","` + f.foreign + `"]},
 		{"text":"SQL","must_have":true,"evidence_ids":["` + f.sql + `"]},
 		{"text":"Kubernetes","must_have":false,"evidence_ids":["` + f.unverified + `","not-an-id"]}]}`
@@ -123,7 +129,8 @@ func TestMatchGroundsAnswer(t *testing.T) {
 	var m ai.Match
 	json.Unmarshal(w.Body.Bytes(), &m)
 	if w.Code != 200 || m.Score != 80 || m.Provider != "builtin" || m.Model != ai.DefaultBuiltinModel || len(m.Requirements) != 3 ||
-		strings.Join(m.Requirements[0].EvidenceIDs, ",") != f.goID || len(m.Requirements[2].EvidenceIDs) != 0 {
+		strings.Join(m.Requirements[0].EvidenceIDs, ",") != f.goID || len(m.Requirements[2].EvidenceIDs) != 0 ||
+		m.Summary != "Evidence links checked for 2 of 3 job requirements." {
 		t.Fatalf("match: %d %s", w.Code, w.Body)
 	}
 	in, _ := p.lastIn.Load().(string)
@@ -136,7 +143,8 @@ func TestMatchGroundsAnswer(t *testing.T) {
 	p.verdict = `{"verdicts":[{"pair":1,"supported":false},{"pair":2,"supported":true}]}`
 	w = match(t, e, f.job, e.CookA, nil)
 	json.Unmarshal(w.Body.Bytes(), &m)
-	if w.Code != 200 || len(m.Requirements[0].EvidenceIDs) != 0 || len(m.Requirements[1].EvidenceIDs) != 1 || m.Score != 40 {
+	if w.Code != 200 || len(m.Requirements[0].EvidenceIDs) != 0 || len(m.Requirements[1].EvidenceIDs) != 1 || m.Score != 40 ||
+		m.Summary != "Evidence links checked for 1 of 3 job requirements." {
 		t.Fatalf("verify step: %d %s", w.Code, w.Body)
 	}
 	p.verdict = ""
@@ -144,6 +152,53 @@ func TestMatchGroundsAnswer(t *testing.T) {
 	p.answer = `"I think you are a great fit!"`
 	if w := match(t, e, f.job, e.CookA, nil); w.Code != 502 || !strings.Contains(w.Body.String(), "unreadable") {
 		t.Fatalf("malformed: %d %s", w.Code, w.Body)
+	}
+}
+
+func TestMatchDoesNotReturnTentativeLinks(t *testing.T) {
+	p := &provider{}
+	e := setup(t, builtin(p.start(t), 1))
+	f := seed(t, e)
+	p.answer = `{"summary":"Both requirements are backed","requirements":[
+		{"text":"Enterprise sales","must_have":true,"evidence_ids":["` + f.goID + `"]},
+		{"text":"SQL","must_have":true,"evidence_ids":["` + f.sql + `"]}]}`
+	cases := []struct {
+		name    string
+		verdict string
+		status  int
+	}{
+		{"provider failure", "", http.StatusBadGateway},
+		{"malformed JSON", "This is not JSON", 0},
+		{"missing verdict list", `{}`, 0},
+		{"empty list", `{"verdicts":[]}`, 0},
+		{"missing pair", `{"verdicts":[{"pair":1,"supported":true}]}`, 0},
+		{"missing answer", `{"verdicts":[{"pair":1},{"pair":2,"supported":true}]}`, 0},
+		{"null answer", `{"verdicts":[{"pair":1,"supported":null},{"pair":2,"supported":true}]}`, 0},
+		{"duplicate pair", `{"verdicts":[{"pair":1,"supported":true},{"pair":1,"supported":false}]}`, 0},
+		{"out of range", `{"verdicts":[{"pair":1,"supported":true},{"pair":3,"supported":true}]}`, 0},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			p.verdict, p.verifierStatus = tc.verdict, tc.status
+			w := match(t, e, f.job, e.CookA, nil)
+			if w.Code != http.StatusBadGateway || !strings.Contains(w.Body.String(), "Please try again.") ||
+				strings.Contains(w.Body.String(), `"score"`) || strings.Contains(w.Body.String(), f.goID) {
+				t.Fatalf("expected retryable failure without match data: %d %s", w.Code, w.Body)
+			}
+		})
+	}
+	// A failed verifier did not use the one daily action. A complete reply keeps only SQL.
+	p.verdict = `{"verdicts":[{"pair":1,"supported":false},{"pair":2,"supported":true}]}`
+	p.verifierStatus = 0
+	w := match(t, e, f.job, e.CookA, nil)
+	var m ai.Match
+	if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &m) != nil ||
+		m.Score != 50 || len(m.Requirements) != 2 || len(m.Requirements[0].EvidenceIDs) != 0 ||
+		strings.Join(m.Requirements[1].EvidenceIDs, ",") != f.sql {
+		t.Fatalf("retry: %d %s", w.Code, w.Body)
+	}
+	if w := match(t, e, f.job, e.CookA, nil); w.Code != http.StatusTooManyRequests {
+		t.Fatalf("a successful match must consume exactly one action: %d %s", w.Code, w.Body)
 	}
 }
 

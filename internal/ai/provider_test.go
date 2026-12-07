@@ -104,7 +104,7 @@ func TestWorkersAIRejectsEmptyAnswers(t *testing.T) {
 }
 
 func TestAnthropicRequestAndFencedAnswer(t *testing.T) {
-	f := &fake{status: 200, body: `{"content":[{"type":"text","text":"` + "```json\\n" + `{\"summary\":\"fenced\",\"requirements\":[]}` + "\\n```" + `"}]}`}
+	f := &fake{status: 200, body: `{"content":[{"type":"text","text":"` + "```json\\n" + `{\"requirements\":[{\"text\":\"Go\",\"evidence_ids\":[]}]}` + "\\n```" + `"}]}`}
 	c := &Anthropic{BaseURL: f.server(t), Key: "sk-ant-secret", Model: "claude-haiku-4-5"}
 	got, err := c.Complete(context.Background(), "sys", "usr", matchSchema)
 	if err != nil {
@@ -117,7 +117,7 @@ func TestAnthropicRequestAndFencedAnswer(t *testing.T) {
 		t.Fatalf("body: %v", f.req)
 	}
 	m, err := ground(got, nil)
-	if err != nil || m.Summary != "fenced" {
+	if err != nil || len(m.Requirements) != 1 || m.Requirements[0].Text != "Go" {
 		t.Fatalf("fenced answer: %q %v %+v", got, err, m)
 	}
 }
@@ -214,7 +214,7 @@ func TestGround(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			m, err := ground(tc.in, allowed)
-			if err != nil || m.Score != tc.score || len(m.Requirements) != tc.n || m.Summary != "s" {
+			if err != nil || m.Score != tc.score || len(m.Requirements) != tc.n || m.Summary != "" {
 				t.Fatalf("ground = %+v, %v", m, err)
 			}
 			for i, want := range tc.ids {

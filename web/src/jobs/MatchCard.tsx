@@ -29,7 +29,7 @@ export function MatchCard({ job }: { job: Job }) {
       {!m && (
         <>
           <p className="text-sm text-muted">
-            Maps this job's requirements to your verified evidence and shows the gaps. Uses only facts you've verified; nothing is invented.
+            Compares this job with your verified evidence and flags where it couldn't find a match. Review the suggested links before relying on them.
           </p>
           {!job.description ? (
             <p className="mt-3 text-sm">Add the job description first.</p>
@@ -62,7 +62,7 @@ export function MatchCard({ job }: { job: Job }) {
         <div aria-live="polite">
           <p className="mt-2 flex items-baseline gap-2">
             <span className="text-4xl font-extrabold">{m.score}%</span>
-            <span className="text-sm text-muted">of requirements backed by your evidence</span>
+            <span className="text-sm text-muted">weighted evidence match</span>
           </p>
           {m.summary && <p className="mt-2 text-sm">{m.summary}</p>}
           <ul className="mt-4 flex flex-col gap-3">
@@ -79,7 +79,7 @@ export function MatchCard({ job }: { job: Job }) {
                     {hit ? (
                       <p className="mt-0.5 break-words text-muted">From: {r.evidence_ids.map((id) => titles.get(id) ?? "evidence").join(" · ")}</p>
                     ) : (
-                      <p className="mt-0.5 text-muted">No verified evidence yet. Add it if you have it.</p>
+                      <p className="mt-0.5 text-muted">No checked evidence link. Review the requirement and add evidence if you have it.</p>
                     )}
                   </div>
                 </li>
@@ -93,7 +93,7 @@ export function MatchCard({ job }: { job: Job }) {
               <p className="mt-1 text-xs text-muted">Traits a resume can't prove, so they don't count toward the score.</p>
             </div>
           )}
-          <p className="mt-4 text-xs text-muted">Checked with {m.model}. The score is the share of requirements your verified evidence backs (must-haves count double); it isn't the AI's opinion.</p>
+          <p className="mt-4 text-xs text-muted">Checked with {m.model}. The score reflects AI-checked evidence links. Must-haves count double. This is a guide, not a hiring prediction.</p>
           <Button size="sm" className="mt-3" onClick={() => match.reset()}>
             Check again
           </Button>
