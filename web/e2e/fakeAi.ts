@@ -8,7 +8,9 @@ function answer(system: string, user: string): unknown {
   const ev = user.split("\n").filter((l) => UUID.test(l) && l.includes(" | ")).map((l) => l.split(" | "));
   const lines = user.split("\n").map((l) => l.trim()).filter((l) => l.length > 30);
   if (system.startsWith("You compare a job description"))
-    return { summary: "Strong on APIs.", requirements: [{ text: "Build APIs", must_have: true, evidence_ids: [ev[0][0]] }, { text: "Kubernetes", must_have: false, evidence_ids: ["00000000-0000-4000-8000-000000000000"] }] };
+    return { requirements: [{ text: "Build APIs", must_have: true, evidence_ids: [ev[0][0]] }, { text: "Kubernetes", must_have: false, evidence_ids: ["00000000-0000-4000-8000-000000000000"] }] };
+  if (system.startsWith("You check claimed"))
+    return { verdicts: user.includes("1. Requirement: Build APIs\n   Evidence: Cut p95 latency 40%.") ? [{ pair: 1, supported: true }] : [] };
   if (system.startsWith("You tailor"))
     return { summary: "", experience: [{ role_evidence_id: "", bullets: [{ text: ev[0][2], evidence_ids: [ev[0][0]] }, { text: "Founded Stripe in 2010", evidence_ids: [ev[0][0]] }] }], skills: [], education_evidence_ids: [] };
   if (system.startsWith("You turn a candidate's resume"))
