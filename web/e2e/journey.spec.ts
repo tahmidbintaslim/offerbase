@@ -79,13 +79,25 @@ test("core journey: landing → sign up → evidence → job → notes → move 
   await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
   await page.getByLabel("Pay from").fill("150000");
   await page.getByLabel("Currency").fill("usd");
-  await page.getByRole("button", { name: "Save details" }).click();
-  await page.getByLabel("Stage", { exact: true }).selectOption("applied");
-  await expect(page.getByRole("region", { name: "History" }).getByText("Applied")).toBeVisible();
+  const detailPath = "/api" + new URL(jobUrl).pathname;
+  const [detailsSaved] = await Promise.all([
+    page.waitForResponse((r) => r.request().method() === "PATCH" && new URL(r.url()).pathname === detailPath),
+    page.getByRole("button", { name: "Save details" }).click(),
+  ]);
+  expect(detailsSaved.ok(), "job details were saved").toBe(true);
+  const [stageSaved] = await Promise.all([
+    page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/api/applications"),
+    page.getByLabel("Stage", { exact: true }).selectOption("applied"),
+  ]);
+  expect(stageSaved.ok(), "first application was saved").toBe(true);
+  // The initial History hint also contains "Applied"; require the actual event.
+  await expect(page.getByRole("region", { name: "History" }).getByText("Applied", { exact: true })).toBeVisible();
 
   await page.goto(jobUrl); // deep-link reload is served by the SPA fallback
   await expect(page.getByText("Ask about on-call rotation")).toBeVisible();
   await expect(page.getByLabel("Stage", { exact: true })).toHaveValue("applied");
+  await expect(page.getByLabel("Pay from")).toHaveValue("150000");
+  await expect(page.getByLabel("Currency")).toHaveValue("USD");
   // AI match: the disclosure names the provider; this server has no Cloudflare token, so the API explains.
   await expect(page.getByText(/to Offerbase free AI/).first()).toBeVisible();
   await page.getByRole("button", { name: "Check my match" }).click();
