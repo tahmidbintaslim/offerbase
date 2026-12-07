@@ -106,18 +106,15 @@ const (
 	maxEvidenceItems = 80 // shortcut: newest 80 verified items fit the free model's context; rank by relevance if users have more
 	maxRequirements  = 15
 	maxReqText       = 500
-	maxSummary       = 2000
 )
 
-var matchSchema = json.RawMessage(`{"type":"object","properties":{"summary":{"type":"string"},` +
-	`"requirements":{"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},` +
+var matchSchema = json.RawMessage(`{"type":"object","properties":{"requirements":{"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},` +
 	`"must_have":{"type":"boolean"},"soft":{"type":"boolean"},"evidence_ids":{"type":"array","items":{"type":"string"}}},` +
-	`"required":["text","must_have","soft","evidence_ids"]}}},"required":["summary","requirements"]}`)
+	`"required":["text","must_have","soft","evidence_ids"]}}},"required":["requirements"]}`)
 
 var systemPrompt = `You compare a job description with a candidate's verified evidence.
 1. Extract 3 to 12 requirements from the job description. Set must_have to true for hard requirements and false for nice-to-haves. Set soft to true for personality traits, attitudes and values (e.g. "self-starter", "innovative mindset", "values alignment", "comfortable with ambiguity") that a resume cannot prove; soft requirements get an empty evidence list.
 2. For each requirement, list the IDs of evidence items that directly demonstrate it. Use only IDs from the provided evidence list. Be strict: an item counts only if its own words show the requirement (a backend project does not show sales experience; nothing shows a "mindset" or company values unless it says so). If nothing directly supports a requirement, return an empty list; gaps are useful to the candidate. Never invent facts, skills or IDs.
-3. Write a one or two sentence summary of the fit, based only on the evidence.
 Respond with JSON only, no prose and no code fences, matching this JSON schema:
 ` + string(matchSchema)
 
@@ -192,8 +189,25 @@ func (s *Service) Match(ctx context.Context, ownerID, jobID string, c Choice) (M
 	if err != nil {
 		return Match{}, err
 	}
-	// shortcut: the verify call isn't counted against the daily cap (one user action = one use); count it if free capacity gets tight.
-	verify(ctx, p, &m, allowed)
+	// The two calls are one built-in action. A verifier failure must not return tentative links or consume that action.
+	if err := verify(ctx, p, &m, allowed); err != nil {
+		if c.Provider == "builtin" {
+			s.refund(ownerID)
+		}
+		return Match{}, err
+	}
+	matched, total := 0, 0
+	for _, r := range m.Requirements {
+		if !r.Soft {
+			total++
+			if len(r.EvidenceIDs) > 0 {
+				matched++
+			}
+		}
+	}
+	if total > 0 {
+		m.Summary = fmt.Sprintf("Evidence links checked for %d of %d job requirements.", matched, total)
+	}
 	m.Provider, m.Model = c.Provider, model
 	return m, nil
 }
@@ -204,54 +218,59 @@ var verifySchema = json.RawMessage(`{"type":"object","properties":{"verdicts":{"
 var verifyPrompt = `You check claimed links between job requirements and a candidate's evidence.
 For each numbered pair, set supported=false when the evidence is about a different skill, domain or kind of work than the requirement: for example software engineering work offered for a sales, marketing, enablement, finance or people-management requirement, or a general achievement offered for a specific tool or language it never mentions.
 Otherwise set supported=true. Related work counts: production backend services count for backend experience, a Go project counts for "a modern backend language". Judge the evidence text only.
-Respond with JSON only, no prose and no code fences, matching this JSON schema:
+Return exactly one verdict per numbered pair; do not omit or repeat a pair. Respond with JSON only, no prose and no code fences, matching this JSON schema:
 ` + string(verifySchema)
 
-// verify asks the model a focused yes/no question for every requirement–evidence link and removes the ones
-// it rejects, then recomputes the score. One bulk mapping over-credits on smaller models; this second look
-// is cheap and much stricter. If the check itself fails, the first answer stands.
-func verify(ctx context.Context, p Provider, m *Match, titles map[string]string) {
-	type pair struct{ req, id int }
-	var pairs []pair
+// verify keeps only positively checked links. An incomplete verifier answer fails the
+// match rather than making tentative links look backed or a failed check look like a gap.
+func verify(ctx context.Context, p Provider, m *Match, titles map[string]string) error {
 	var b strings.Builder
-	for ri, r := range m.Requirements {
-		for ei, id := range r.EvidenceIDs {
-			pairs = append(pairs, pair{ri, ei})
-			fmt.Fprintf(&b, "%d. Requirement: %s\n   Evidence: %s\n", len(pairs), r.Text, titles[id])
+	n := 0
+	for _, r := range m.Requirements {
+		for _, id := range r.EvidenceIDs {
+			n++
+			fmt.Fprintf(&b, "%d. Requirement: %s\n   Evidence: %s\n", n, r.Text, titles[id])
 		}
 	}
-	if len(pairs) == 0 {
-		return
+	if n == 0 {
+		return nil
 	}
+	incomplete := apperr.New(apperr.KindUpstream, "The AI couldn't finish checking this match. Please try again.")
 	text, err := p.Complete(ctx, verifyPrompt, b.String(), verifySchema)
 	if err != nil {
-		return
+		return incomplete
 	}
 	var out struct {
 		Verdicts []struct {
-			Pair      int  `json:"pair"`
-			Supported bool `json:"supported"`
+			Pair      int   `json:"pair"`
+			Supported *bool `json:"supported"`
 		} `json:"verdicts"`
 	}
-	if json.Unmarshal([]byte(Unfence(text)), &out) != nil {
-		return
+	if json.Unmarshal([]byte(Unfence(text)), &out) != nil || len(out.Verdicts) != n {
+		return incomplete
 	}
-	drop := map[pair]bool{}
+	seen := make([]bool, n)
+	supported := make([]bool, n)
 	for _, v := range out.Verdicts {
-		if v.Pair >= 1 && v.Pair <= len(pairs) && !v.Supported {
-			drop[pairs[v.Pair-1]] = true
+		i := v.Pair - 1
+		if i < 0 || i >= n || seen[i] || v.Supported == nil {
+			return incomplete
 		}
+		seen[i], supported[i] = true, *v.Supported
 	}
-	for ri := range m.Requirements {
+	i := 0
+	for ri, r := range m.Requirements {
 		kept := []string{}
-		for ei, id := range m.Requirements[ri].EvidenceIDs {
-			if !drop[pair{ri, ei}] {
+		for _, id := range r.EvidenceIDs {
+			if supported[i] {
 				kept = append(kept, id)
 			}
+			i++
 		}
 		m.Requirements[ri].EvidenceIDs = kept
 	}
 	m.Score = score(m.Requirements)
+	return nil
 }
 
 // score is the weighted share of non-soft requirements with evidence; must-haves count double.
@@ -368,7 +387,6 @@ func userPrompt(j jobs.Job, ev []evidence.Item) string {
 func ground(text string, allowed map[string]string) (Match, error) {
 	text = Unfence(text)
 	var raw struct {
-		Summary      string `json:"summary"`
 		Requirements []struct {
 			Text        string   `json:"text"`
 			MustHave    bool     `json:"must_have"`
@@ -379,7 +397,7 @@ func ground(text string, allowed map[string]string) (Match, error) {
 	if err := json.Unmarshal([]byte(text), &raw); err != nil {
 		return Match{}, apperr.New(apperr.KindUpstream, "AI returned an unreadable answer")
 	}
-	m := Match{Summary: truncate(strings.TrimSpace(raw.Summary), maxSummary), Requirements: []Requirement{}}
+	m := Match{Requirements: []Requirement{}}
 	for _, r := range raw.Requirements {
 		t := strings.TrimSpace(r.Text)
 		if t == "" || len([]rune(t)) > maxReqText {
