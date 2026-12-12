@@ -6,9 +6,9 @@ require (
 	github.com/go-pdf/fpdf v0.9.0
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/ledongthuc/pdf v0.0.0-20261020125853-5e46805f718e
-	github.com/modelcontextprotocol/go-sdk v1.9.0
-	golang.org/x/crypto v0.59.0
-	golang.org/x/net v0.62.0
+	github.com/modelcontextprotocol/go-sdk v1.9.1
+	golang.org/x/crypto v0.60.0
+	golang.org/x/net v0.63.0
 )
 
 require (
