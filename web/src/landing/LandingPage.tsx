@@ -19,7 +19,7 @@ const FEATURES = [
   [BadgeCheck, "Verified evidence", "Your roles, wins and projects in one library. Mark what's confirmed; that's all AI will ever use."],
   [Target, "Nudges, not nagging", "Home shows what's gone quiet: jobs saved but not applied, applications waiting a week, offers to answer."],
   [Download, "Export any time", "One click downloads everything as JSON. Delete your account and it's gone, everywhere."],
-  [ShieldCheck, "Private by design", "No ads, no trackers, no recruiter access. Your search is nobody else's business."],
+  [ShieldCheck, "Private by design", "No ads, no tracking cookies, no recruiter access. Your search is nobody else's business."],
 ] as const;
 
 const COMPARE: [string, string, string, string][] = [

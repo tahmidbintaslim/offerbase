@@ -99,7 +99,7 @@ function Legal({ title, children }: { title: string; children: ReactNode }) {
   return (
     <SiteLayout>
       <SiteHero eyebrow="Legal" title={title}>
-        Last updated 17 November 2026. This is a plain-language draft ahead of public launch and may change; it is not legal advice.
+        Last updated 13 December 2026. This is a plain-language draft ahead of public launch and may change; it is not legal advice.
       </SiteHero>
       <article className="mx-auto max-w-3xl px-5 pb-16 [&_h2]:mb-2 [&_h2]:mt-8 [&_h2]:text-xl [&_h2]:font-extrabold [&_li]:ml-5 [&_li]:list-disc [&_p]:mb-3 [&_ul]:mb-3">
         {children}
@@ -122,7 +122,7 @@ export function PrivacyPage() {
       <ul>
         <li>Sell or rent your data, or show ads.</li>
         <li>Give employers or recruiters access to you or your search.</li>
-        <li>Use analytics or tracking scripts on the app.</li>
+        <li>Use analytics, tracking scripts or tracking cookies inside the signed-in app.</li>
         <li>Send your data to an AI provider without you turning that on. When you do, the app tells you which provider receives it.</li>
       </ul>
       <h2>Who helps us run it</h2>
@@ -132,6 +132,7 @@ export function PrivacyPage() {
         <li>Cloudflare Workers AI, only when you run an action with Offerbase free AI. It receives that job description and your verified evidence.</li>
         <li>The AI provider you choose (Anthropic, OpenAI, OpenRouter, Groq, Together or Mistral), only when you use your own key. Your key stays in your browser; we pass it on per request and never store it.</li>
         <li>Our hosting provider, which serves the app.</li>
+        <li>Cloudflare Web Analytics, on our public pages only (welcome, pricing, FAQ, privacy and terms). It counts visits and page speed without cookies and without identifying you, and it never runs inside the signed-in app.</li>
       </ul>
       <h2>Your controls</h2>
       <p>

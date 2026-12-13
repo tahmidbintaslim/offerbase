@@ -23,6 +23,18 @@ if (location.hash.startsWith("#import=")) {
   history.replaceState(null, "", location.pathname + location.search);
 }
 
+// Hosted site only (VITE_CF_BEACON_TOKEN is set in vercel.json): cookie-free Cloudflare Web Analytics
+// on the public pages. It loads only when a visit starts on one of them, and with SPA tracking off,
+// so nothing inside the signed-in app is ever counted. Self-hosted, Docker and demo builds ship none.
+const cfBeacon: string = import.meta.env.VITE_CF_BEACON_TOKEN ?? "";
+if (cfBeacon && import.meta.env.VITE_DEMO !== "1" && ["/welcome", "/pricing", "/faq", "/privacy", "/terms"].includes(location.pathname)) {
+  const s = document.createElement("script");
+  s.defer = true;
+  s.src = "https://static.cloudflareinsights.com/beacon.min.js";
+  s.dataset.cfBeacon = JSON.stringify({ token: cfBeacon, spa: false });
+  document.head.appendChild(s);
+}
+
 // Hosted servers report a Clerk key; self-hosted ones use local accounts and never load Clerk.
 // A key baked in at build time (VITE_CLERK_PUBLISHABLE_KEY) skips the /api/config round trip, which
 // otherwise blocks the first paint on a serverless cold start.
