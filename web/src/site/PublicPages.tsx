@@ -133,6 +133,10 @@ export function PrivacyPage() {
         <li>The AI provider you choose (Anthropic, OpenAI, OpenRouter, Groq, Together or Mistral), only when you use your own key. Your key stays in your browser; we pass it on per request and never store it.</li>
         <li>Our hosting provider, which serves the app.</li>
         <li>Cloudflare Web Analytics, on our public pages only (welcome, pricing, FAQ, privacy and terms). It counts visits and page speed without cookies and without identifying you, and it never runs inside the signed-in app.</li>
+        <li>Sentry, which receives a technical report when the app crashes: the error, where in the code it happened, and your browser and device type. It gets no names, emails, cookies, resumes, notes, job details or form contents.</li>
+        {import.meta.env.VITE_CLARITY_ID && (
+          <li>Microsoft Clarity, on our public pages only (welcome, pricing, FAQ, privacy and terms). It records how visitors scroll and click so we can improve those pages, and may set its own cookies. It never runs inside the signed-in app.</li>
+        )}
       </ul>
       <h2>Your controls</h2>
       <p>

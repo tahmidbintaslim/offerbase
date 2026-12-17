@@ -7,6 +7,7 @@ import { AuthProvider } from "./auth/AuthProvider";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { AppRoutes } from "./App";
 import { ThemeProvider } from "./lib/theme";
+import { PUBLIC_PAGES, startMonitoring } from "./lib/monitoring";
 import "./styles/app.css";
 
 // Static demo build only: replace the API with in-memory sample data.
@@ -27,13 +28,15 @@ if (location.hash.startsWith("#import=")) {
 // on the public pages. It loads only when a visit starts on one of them, and with SPA tracking off,
 // so nothing inside the signed-in app is ever counted. Self-hosted, Docker and demo builds ship none.
 const cfBeacon: string = import.meta.env.VITE_CF_BEACON_TOKEN ?? "";
-if (cfBeacon && import.meta.env.VITE_DEMO !== "1" && ["/welcome", "/pricing", "/faq", "/privacy", "/terms"].includes(location.pathname)) {
+if (cfBeacon && import.meta.env.VITE_DEMO !== "1" && PUBLIC_PAGES.includes(location.pathname)) {
   const s = document.createElement("script");
   s.defer = true;
   s.src = "https://static.cloudflareinsights.com/beacon.min.js";
   s.dataset.cfBeacon = JSON.stringify({ token: cfBeacon, spa: false });
   document.head.appendChild(s);
 }
+
+startMonitoring();
 
 // Hosted servers report a Clerk key; self-hosted ones use local accounts and never load Clerk.
 // A key baked in at build time (VITE_CLERK_PUBLISHABLE_KEY) skips the /api/config round trip, which
