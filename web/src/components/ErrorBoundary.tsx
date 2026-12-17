@@ -1,5 +1,6 @@
 // Last-resort screen: a render crash shows this instead of a blank page.
 import { Component, type ReactNode } from "react";
+import { reportError } from "../lib/monitoring";
 
 export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -7,7 +8,8 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
     return { failed: true };
   }
   componentDidCatch(error: unknown) {
-    console.error("Offerbase crashed", error); // stays in the browser; nothing is sent anywhere
+    console.error("Offerbase crashed", error);
+    reportError(error); // hosted site only: the stack trace, without page data (see lib/monitoring.ts)
   }
   render() {
     if (!this.state.failed) return this.props.children;
