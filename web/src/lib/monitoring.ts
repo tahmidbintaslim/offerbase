@@ -7,7 +7,13 @@ const clarityId: string = import.meta.env.VITE_CLARITY_ID ?? "";
 const hosted = import.meta.env.PROD && import.meta.env.VITE_DEMO !== "1";
 
 // Public marketing pages; nothing inside the signed-in app (resumes, notes, evidence) is recorded.
-export const PUBLIC_PAGES = ["/welcome", "/pricing", "/faq", "/privacy", "/terms"];
+export const PUBLIC_PAGES = [
+  "/welcome",
+  "/pricing",
+  "/faq",
+  "/privacy",
+  "/terms",
+];
 
 type Sentry = typeof import("@sentry/react");
 let sentry: Promise<Sentry | null> = Promise.resolve(null);
@@ -36,12 +42,18 @@ export function startMonitoring() {
           stackFrameVariables: false,
         },
         // Console lines can echo resume or job text.
-        beforeBreadcrumb: (crumb) => (crumb.category === "console" ? null : crumb),
+        beforeBreadcrumb: (crumb) =>
+          crumb.category === "console" ? null : crumb,
       });
       return S;
     });
   }
-  if (clarityId && PUBLIC_PAGES.includes(location.pathname)) {
+  // A restored /welcome entry with the router's guess flag redirects a signed-in user into the app.
+  if (
+    clarityId &&
+    PUBLIC_PAGES.includes(location.pathname) &&
+    !history.state?.usr?.guess
+  ) {
     const s = document.createElement("script");
     s.async = true;
     s.src = `https://www.clarity.ms/tag/${encodeURIComponent(clarityId)}`;
