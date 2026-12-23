@@ -1,7 +1,7 @@
 # Progress
 
 **Current milestone:** Live on offerbase.tahmid.space with Clerk production. MVP plan / PRD v1 (`docs/strategy/03-MVP-PLAN.md`) proposed, awaiting owner approval.
-**Last updated:** 2026-11-21
+**Last updated:** 2026-12-23 (handover: see `docs/HANDOVER.md`)
 
 ## Done
 - Claude Code setup package: CLAUDE.md, scoped rules, 10 skills, 10 subagents, hooks, permissions, `.mcp.json`, prompts.
@@ -71,6 +71,8 @@
 - Sprint A (part): AI eval harness `internal/aieval` (live or record/replay); "x of y free AI actions left today" on every AI action.
 
 - PR #5 (pending): keep built-in AI on Workers AI, preserve its out-of-capacity response, and retry provider 503 once. Automatic unpaid Gemini fallback is not included (ADR-0009).
+
+- Handover (2026-12-23): `docs/HANDOVER.md`; Figma synced with the current app (24 screens recaptured, components and text/shadow styles added, radius variables, CSS code syntax on all variables).
 
 ## In progress
 - Sprint A: evaluate lower-cost Workers AI models with the existing replay harness while preserving the free tier.

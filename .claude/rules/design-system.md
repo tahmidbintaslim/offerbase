@@ -3,7 +3,7 @@ paths:
   - "web/src/**"
 ---
 # Design system rules (Figma ↔ code)
-Figma file: https://www.figma.com/design/SKTdwWId5N00gScBv8lrXy (pages: Screens, Tokens).
+Figma file: https://www.figma.com/design/SKTdwWId5N00gScBv8lrXy (pages: Screens, Components, Tokens, Screens · Nov 2026 archive). Radius: collection "Offerbase shape" (`radius/card` = `--radius-card`). Text styles and shadow styles mirror the code; see docs/HANDOVER.md.
 - Figma variable `group/name` (collection "Offerbase colors", modes Light/Dark) = CSS `--color-name` in `web/src/styles/app.css` = Tailwind utility `bg-name` / `text-name` / `border-name`. Change a colour in both places in the same PR.
 - Never hard-code hex values or use Tailwind's default palette (`bg-red-500`); only token utilities.
 - Stage colour: `STAGE[status]` from `lib/stages.ts`, always beside the stage label.
