@@ -187,6 +187,7 @@ func (s *Service) Match(ctx context.Context, ownerID, jobID string, c Choice) (M
 	}
 	m, err := ground(text, allowed)
 	if err != nil {
+		Refund(metered)
 		return Match{}, err
 	}
 	// The two calls are one built-in action. A verifier failure must not return tentative links or consume that action.
@@ -323,6 +324,14 @@ func (r refunding) Complete(ctx context.Context, system, user string, schema jso
 		r.s.refund(r.owner)
 	}
 	return out, err
+}
+
+// Refund gives back the use Metered counted for p, for a caller that could not read the answer.
+// It does nothing for a provider that was not counted.
+func Refund(p Provider) {
+	if r, ok := p.(refunding); ok {
+		r.s.refund(r.owner)
+	}
 }
 
 // refund gives back one counted use; it runs even if the request was cancelled.

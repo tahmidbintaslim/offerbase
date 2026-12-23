@@ -322,3 +322,16 @@ func TestTailorExport(t *testing.T) {
 	}
 	t.Fatal("no word/document.xml")
 }
+
+func TestUnreadableTailorIsNotCounted(t *testing.T) {
+	p := &provider{answer: `"nope"`}
+	e := setup(t, p, 1)
+	f := seed(t, e)
+	if w := tailorReq(t, e, f.job, e.CookA); w.Code != 502 {
+		t.Fatalf("unreadable answer: %d %s", w.Code, w.Body)
+	}
+	p.answer = f.answer()
+	if w := tailorReq(t, e, f.job, e.CookA); w.Code == 429 {
+		t.Fatalf("an unreadable answer must not use the daily allowance: %d %s", w.Code, w.Body)
+	}
+}

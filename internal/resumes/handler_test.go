@@ -362,3 +362,16 @@ func TestGroundCapsItems(t *testing.T) {
 		t.Fatalf("keep %d skipped %d", len(keep), skipped)
 	}
 }
+
+func TestUnreadableExtractIsNotCounted(t *testing.T) {
+	p := &fakeAI{answer: `"nope"`}
+	e := setup(t, ai.Config{CFAccountID: "a", CFToken: "t", DailyLimit: 1, CFBaseURL: p.start(t)})
+	id := paste(t, e, e.CookA)
+	if w := extract(t, e, id, e.CookA, nil); w.Code != 502 {
+		t.Fatalf("unreadable answer: %d %s", w.Code, w.Body)
+	}
+	p.answer = `{"items":[]}`
+	if w := extract(t, e, id, e.CookA, nil); w.Code != 200 {
+		t.Fatalf("an unreadable answer must not use the daily allowance: %d %s", w.Code, w.Body)
+	}
+}
