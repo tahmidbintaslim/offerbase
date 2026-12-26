@@ -75,6 +75,7 @@
 - Handover (2026-12-23): `docs/HANDOVER.md`; Figma synced with the current app (24 screens recaptured, components and text/shadow styles added, radius variables, CSS code syntax on all variables).
 - HTTP server timeouts: read, write and idle limits added beside the header limit (self-hosted binary; Vercel sets its own).
 - AI: an answer the server cannot read gives the daily call back (`ai.Refund`).
+- Analytics: a signed-out visit that starts at the bare address now counts as a public-page visit (Clarity, Cloudflare); a signed-in one still loads neither.
 
 ## In progress
 - Sprint A: evaluate lower-cost Workers AI models with the existing replay harness while preserving the free tier.

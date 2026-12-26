@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router";
+import { startPublicAnalytics } from "../lib/monitoring";
 import { api, unwrap, UNAUTHORIZED_EVENT, type User } from "../api/client";
 
 export type Auth = {
@@ -115,7 +116,9 @@ export function GuessedSignedOut({ children }: { children: ReactNode }) {
   const guess = (useLocation().state as { guess?: boolean } | null)?.guess;
   useEffect(() => {
     if (user !== undefined) guessing = false;
-  }, [user]);
+    // A visit that began at the bare address and turned out signed out is a public-page visit.
+    if (user === null && guess) startPublicAnalytics();
+  }, [user, guess]);
   if (user && guess) return <Navigate to="/" replace />;
   return children;
 }

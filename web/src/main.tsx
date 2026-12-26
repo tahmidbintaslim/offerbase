@@ -7,7 +7,7 @@ import { AuthProvider } from "./auth/AuthProvider";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { AppRoutes } from "./App";
 import { ThemeProvider } from "./lib/theme";
-import { PUBLIC_PAGES, startMonitoring } from "./lib/monitoring";
+import { startMonitoring } from "./lib/monitoring";
 import "./styles/app.css";
 
 // Static demo build only: replace the API with in-memory sample data.
@@ -22,18 +22,6 @@ if (location.hash.startsWith("#import=")) {
     // storage blocked: the form simply won't be pre-filled
   }
   history.replaceState(null, "", location.pathname + location.search);
-}
-
-// Hosted site only (VITE_CF_BEACON_TOKEN is set in vercel.json): cookie-free Cloudflare Web Analytics
-// on the public pages. It loads only when a visit starts on one of them, and with SPA tracking off,
-// so nothing inside the signed-in app is ever counted. Self-hosted, Docker and demo builds ship none.
-const cfBeacon: string = import.meta.env.VITE_CF_BEACON_TOKEN ?? "";
-if (cfBeacon && import.meta.env.VITE_DEMO !== "1" && PUBLIC_PAGES.includes(location.pathname)) {
-  const s = document.createElement("script");
-  s.defer = true;
-  s.src = "https://static.cloudflareinsights.com/beacon.min.js";
-  s.dataset.cfBeacon = JSON.stringify({ token: cfBeacon, spa: false });
-  document.head.appendChild(s);
 }
 
 startMonitoring();

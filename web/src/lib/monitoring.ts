@@ -1,9 +1,10 @@
-// Hosted site only: error reports to Sentry and, on the public pages, Microsoft Clarity.
-// Both read build-time env vars that only the hosted build sets (vercel.json), so self-hosted,
+// Hosted site only: error reports to Sentry and, on the public pages, Microsoft Clarity and
+// cookie-free Cloudflare Web Analytics. All read build-time env vars that only the hosted build sets (vercel.json), so self-hosted,
 // Docker and demo builds ship neither and send nothing anywhere.
 
 const dsn: string = import.meta.env.VITE_SENTRY_DSN ?? "";
 const clarityId: string = import.meta.env.VITE_CLARITY_ID ?? "";
+const cfBeacon: string = import.meta.env.VITE_CF_BEACON_TOKEN ?? "";
 const hosted = import.meta.env.PROD && import.meta.env.VITE_DEMO !== "1";
 
 // Public marketing pages; nothing inside the signed-in app (resumes, notes, evidence) is recorded.
@@ -48,15 +49,28 @@ export function startMonitoring() {
       return S;
     });
   }
-  // A restored /welcome entry with the router's guess flag redirects a signed-in user into the app.
-  if (
-    clarityId &&
-    PUBLIC_PAGES.includes(location.pathname) &&
-    !history.state?.usr?.guess
-  ) {
+  // A restored /welcome entry with the router's guess flag redirects a signed-in user into the app;
+  // GuessedSignedOut starts analytics there once the visitor is known to be signed out.
+  if (PUBLIC_PAGES.includes(location.pathname) && !history.state?.usr?.guess) startPublicAnalytics();
+}
+
+let analyticsStarted = false;
+/** Clarity and cookie-free Cloudflare Web Analytics, for a visit known to be on a public page. Runs once. */
+export function startPublicAnalytics() {
+  if (analyticsStarted) return;
+  analyticsStarted = true;
+  if (hosted && clarityId) {
     const s = document.createElement("script");
     s.async = true;
     s.src = `https://www.clarity.ms/tag/${encodeURIComponent(clarityId)}`;
+    document.head.appendChild(s);
+  }
+  // SPA tracking off: only the public page the visit starts on is counted.
+  if (cfBeacon && import.meta.env.VITE_DEMO !== "1") {
+    const s = document.createElement("script");
+    s.defer = true;
+    s.src = "https://static.cloudflareinsights.com/beacon.min.js";
+    s.dataset.cfBeacon = JSON.stringify({ token: cfBeacon, spa: false });
     document.head.appendChild(s);
   }
 }
