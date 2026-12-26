@@ -5,6 +5,7 @@ import { computeInsights } from "../insights/InsightsPage";
 import { lastTalked } from "../contacts/ContactsPage";
 import { saveAiSettings } from "../lib/ai";
 import { resetFirstLoadGuess } from "../auth/AuthProvider";
+import * as monitoring from "../lib/monitoring";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { render } from "@testing-library/react";
 import { ME, mockApi, renderApp, type Call } from "./render";
@@ -489,5 +490,24 @@ describe("first paint", () => {
     const landing = screen.getByRole("heading", { level: 1 }).textContent;
     release();
     await waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).not.toBe(landing));
+  });
+
+  it("starts public analytics for a signed-out visit to /, never for a signed-in one", async () => {
+    const start = vi.spyOn(monitoring, "startPublicAnalytics").mockImplementation(() => {});
+    localStorage.clear();
+    resetFirstLoadGuess();
+    mockApi(({ path }) => (path === "/api/me" ? [200, ME] : path === "/api/jobs" || path === "/api/applications" ? [200, []] : undefined));
+    const first = renderApp("/");
+    const landing = (await screen.findByRole("heading", { level: 1 })).textContent;
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).not.toBe(landing));
+    expect(start).not.toHaveBeenCalled();
+    first.unmount();
+
+    localStorage.clear();
+    resetFirstLoadGuess();
+    mockApi(({ path }) => (path === "/api/me" ? [401, { error: "authentication required" }] : undefined));
+    renderApp("/");
+    await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
+    start.mockRestore();
   });
 });
