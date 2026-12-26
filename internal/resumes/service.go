@@ -180,6 +180,7 @@ func (s *Service) Extract(ctx context.Context, ownerID, id string, c ai.Choice) 
 		} `json:"items"`
 	}
 	if err := json.Unmarshal([]byte(ai.Unfence(answer)), &raw); err != nil {
+		ai.Refund(p)
 		return ExtractResult{}, apperr.New(apperr.KindUpstream, "AI returned an unreadable answer")
 	}
 	items := make([]evidence.Item, len(raw.Items))

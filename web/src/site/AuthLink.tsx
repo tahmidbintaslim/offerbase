@@ -10,7 +10,8 @@ export function AuthLink({ to, className, children }: { to: "/sign-in" | "/sign-
       {children}
     </a>
   ) : (
-    <Link to={to} className={className}>
+    // Full page load: Clarity, loaded on the public page, must not carry over into the signed-in app.
+    <Link to={to} reloadDocument className={className}>
       {children}
     </Link>
   );

@@ -215,3 +215,16 @@ func TestCheckText(t *testing.T) {
 		t.Fatalf("signed out: %d", w.Code)
 	}
 }
+
+func TestUnreadableCheckIsNotCounted(t *testing.T) {
+	p := &fakeAI{answer: `"nope"`}
+	e := setup(t, ai.Config{CFAccountID: "a", CFToken: "t", DailyLimit: 1, CFBaseURL: p.start(t)})
+	id := create(t, e, "/api/resumes", map[string]string{"name": "Main", "text": "Ada Example\nOwned the payments API."}, e.CookA)
+	if w := check(t, e, id, e.CookA); w.Code != 502 {
+		t.Fatalf("unreadable answer: %d %s", w.Code, w.Body)
+	}
+	p.answer = `"{\"suggestions\":[]}"`
+	if w := check(t, e, id, e.CookA); w.Code != 200 {
+		t.Fatalf("an unreadable answer must not use the daily allowance: %d %s", w.Code, w.Body)
+	}
+}

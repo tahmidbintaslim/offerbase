@@ -85,6 +85,7 @@ func (s *Service) CoverLetter(ctx context.Context, ownerID, jobID string, c ai.C
 		Paragraphs []Paragraph `json:"paragraphs"`
 	}
 	if err := json.Unmarshal([]byte(ai.Unfence(answer)), &raw); err != nil {
+		ai.Refund(in.p)
 		return Letter{}, apperr.New(apperr.KindUpstream, "AI returned an unreadable answer")
 	}
 	l := groundLetter(raw.Paragraphs, in.ev, in.job.Title+" "+in.job.Company+" "+in.prof.FullName+" "+in.prof.Headline)
@@ -124,6 +125,7 @@ func (s *Service) InterviewPrep(ctx context.Context, ownerID, jobID string, c ai
 		Questions []Question `json:"questions"`
 	}
 	if err := json.Unmarshal([]byte(ai.Unfence(answer)), &raw); err != nil {
+		ai.Refund(in.p)
 		return Prep{}, apperr.New(apperr.KindUpstream, "AI returned an unreadable answer")
 	}
 	items := byID(in.ev)

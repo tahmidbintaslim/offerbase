@@ -334,3 +334,18 @@ func TestFailedCallIsNotCounted(t *testing.T) {
 		t.Fatalf("failed calls must not use the daily allowance: used %d", st.UsedToday)
 	}
 }
+
+// An answer the server cannot read gives the user's daily use back, like a provider failure does.
+func TestUnreadableAnswerIsNotCounted(t *testing.T) {
+	p := &provider{answer: `"not the JSON we asked for"`}
+	e := setup(t, builtin(p.start(t), 2))
+	f := seed(t, e)
+	if w := match(t, e, f.job, e.CookA, nil); w.Code != 502 {
+		t.Fatalf("unreadable answer: %d %s", w.Code, w.Body)
+	}
+	var st ai.Status
+	json.Unmarshal(apitest.Do(t, e.H, "GET", "/api/ai/status", nil, e.CookA).Body.Bytes(), &st)
+	if st.UsedToday != 0 {
+		t.Fatalf("an unreadable answer must not use the daily allowance: used %d", st.UsedToday)
+	}
+}

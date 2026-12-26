@@ -67,3 +67,24 @@ func TestInterviewPrep(t *testing.T) {
 		t.Fatalf("cap: %d %s", w.Code, w.Body)
 	}
 }
+
+func TestUnreadableCoverLetterIsNotCounted(t *testing.T) {
+	unreadableIsNotCounted(t, "cover-letter")
+}
+
+func TestUnreadableInterviewPrepIsNotCounted(t *testing.T) {
+	unreadableIsNotCounted(t, "interview-prep")
+}
+
+func unreadableIsNotCounted(t *testing.T, route string) {
+	t.Helper()
+	e := setup(t, &provider{answer: `"nope"`}, 1)
+	f := seed(t, e)
+	path := "/api/jobs/" + f.job + "/" + route
+	if w := apitest.Do(t, e.H, "POST", path, nil, e.CookA); w.Code != 502 {
+		t.Fatalf("unreadable answer: %d %s", w.Code, w.Body)
+	}
+	if w := apitest.Do(t, e.H, "POST", path, nil, e.CookA); w.Code == 429 {
+		t.Fatalf("an unreadable answer must not use the daily allowance: %d %s", w.Code, w.Body)
+	}
+}

@@ -119,6 +119,7 @@ func (s *Service) Generate(ctx context.Context, ownerID, jobID string, c ai.Choi
 	}
 	var raw Raw
 	if err := json.Unmarshal([]byte(ai.Unfence(answer)), &raw); err != nil {
+		ai.Refund(p)
 		return Tailored{}, apperr.New(apperr.KindUpstream, "AI returned an unreadable answer")
 	}
 	content, dropped := Ground(raw, ev, j.Title+" "+j.Company+" "+prof.FullName+" "+prof.Headline)

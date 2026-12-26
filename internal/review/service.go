@@ -107,6 +107,7 @@ func (s *Service) checkText(ctx context.Context, ownerID, text string, p ai.Prov
 		Suggestions []Suggestion `json:"suggestions"`
 	}
 	if err := json.Unmarshal([]byte(ai.Unfence(answer)), &raw); err != nil {
+		ai.Refund(p)
 		return CheckResult{}, apperr.New(apperr.KindUpstream, "AI returned an unreadable answer")
 	}
 	lines := 0
