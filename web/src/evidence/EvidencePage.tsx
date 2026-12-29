@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BadgeCheck, CircleDashed, Pencil, Trash2 } from "lucide-react";
+import { BadgeCheck, CircleDashed, Pencil, Plus, Trash2 } from "lucide-react";
 import { api, KINDS, unwrap, type Evidence, type EvidenceKind } from "../api/client";
 import { Field, Select } from "../components/Field";
 import { PageHead } from "../components/Layout";
@@ -31,16 +31,35 @@ export function EvidencePage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["evidence"] }),
   });
   const filtered = kind !== "" || q !== "";
+  const unverified = (list.data ?? []).filter((e) => !e.verified);
+  const verifyAll = useMutation({
+    mutationFn: async () => {
+      for (const { id } of unverified) await unwrap(api.PATCH("/api/evidence/{id}", { params: { path: { id } }, body: { verified: true } }));
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ["evidence"] }),
+  });
+  const [adding, setAdding] = useState(false);
+  const formOpen = adding || (!filtered && list.data?.length === 0);
 
   return (
     <>
-      <PageHead title="Evidence" sub="The facts of your career: roles, results, projects and skills. Only facts you verify are ever used in your applications." />
-      <section aria-labelledby="add-evidence" className="card mb-8 p-5">
+      <PageHead title="Evidence" sub="The facts of your career: roles, results, projects and skills. Only facts you verify are ever used in your applications.">
+        {!formOpen && <Button variant="primary" onClick={() => setAdding(true)}><Plus size={18} aria-hidden="true" /> Add evidence</Button>}
+      </PageHead>
+      {formOpen && <section aria-labelledby="add-evidence" className="card mb-8 p-5">
         <h2 id="add-evidence" className="mb-4 text-lg font-extrabold">Add evidence</h2>
         {/* key resets the form after each successful add */}
-        <EvidenceForm key={create.data?.id ?? "new"} submitLabel="Add evidence" busy={create.isPending} error={create.error?.message} onSubmit={(v) => create.mutate(v)} />
-      </section>
-      <h2 className="mb-3 text-lg font-extrabold">Your evidence</h2>
+        <EvidenceForm key={create.data?.id ?? "new"} submitLabel="Add evidence" busy={create.isPending} error={create.error?.message} onSubmit={(v) => create.mutate(v)} onCancel={adding ? () => setAdding(false) : undefined} />
+      </section>}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-extrabold">Your evidence</h2>
+        {unverified.length > 1 && (
+          <Button size="sm" disabled={verifyAll.isPending} onClick={() => confirm(`Have you read these ${unverified.length} facts, and is each one accurate? Verified facts can be used in your applications.`) && verifyAll.mutate()}>
+            <BadgeCheck size={15} aria-hidden="true" /> {verifyAll.isPending ? "Verifying…" : `Verify all ${unverified.length}`}
+          </Button>
+        )}
+      </div>
+      {verifyAll.isError && <p role="alert" className="mb-3 text-danger">{verifyAll.error.message}</p>}
       <div className="mb-4 grid gap-3 sm:grid-cols-[12rem_1fr]">
         <Select label="Filter by kind" value={kind} onChange={(e) => setKind(e.target.value as EvidenceKind | "")}>
           <option value="">All kinds</option>

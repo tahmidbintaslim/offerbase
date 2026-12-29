@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
-import { CalendarClock, GripVertical, KanbanSquare, Table2 } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarClock, ChevronsUpDown, GripVertical, KanbanSquare, Table2 } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 import { STATUSES, type Status } from "../api/client";
+import { Field, Select } from "../components/Field";
 import { PageHead } from "../components/Layout";
 import { cn } from "../lib/cn";
 import { useMove, useRows, type Row } from "../lib/data";
@@ -14,7 +15,14 @@ import { AddJob } from "./AddJob";
 export function TrackerPage() {
   const [params, setParams] = useSearchParams();
   const view = params.get("view") === "table" ? "table" : "board";
-  const { rows, isPending, error, refetch } = useRows();
+  const { rows: all, isPending, error, refetch } = useRows();
+  const stage = STATUSES.find((s) => s === params.get("stage"));
+  const [search, setSearch] = useState("");
+  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+  const rows = all.filter(({ job, status }) => {
+    const text = `${job.title} ${job.company} ${job.location}`.toLowerCase();
+    return words.every((w) => text.includes(w)) && (view === "board" || !stage || status === stage);
+  });
   const move = useMove();
   const [announce, setAnnounce] = useState("");
   const onMove = (row: Row, status: Status) => {
@@ -59,15 +67,37 @@ export function TrackerPage() {
           <p>{error.message}</p>
           <Button onClick={refetch}>Try again</Button>
         </div>
-      ) : rows.length === 0 ? (
+      ) : all.length === 0 ? (
         <div className="rounded-(--radius-card) border border-dashed border-line-strong bg-sunk p-10 text-center">
           <p className="text-lg font-bold">Your tracker is empty</p>
           <p className="mt-1 text-muted">Add the first job you're interested in. It takes ten seconds.</p>
+          <div className="mt-4"><AddJob label="Add your first job" /></div>
         </div>
-      ) : view === "board" ? (
-        <Board rows={rows} onMove={onMove} />
       ) : (
-        <JobTable rows={rows} onMove={onMove} />
+        <>
+          <div className="mb-4 flex flex-wrap gap-3">
+            <div className="min-w-0 flex-1 sm:max-w-xs">
+              <Field hideLabel label="Search jobs" type="search" placeholder="Search title, company or place" value={search} onChange={(e) => setSearch(e.target.value)} />
+            </div>
+            {view === "table" && (
+              <Select hideLabel label="Show stage" className="w-auto" value={stage ?? ""} onChange={(e) => setParams(e.target.value ? { view, stage: e.target.value } : { view }, { replace: true })}>
+                <option value="">All stages</option>
+                {STATUSES.map((s) => (
+                  <option key={s} value={s}>{statusLabel(s)}</option>
+                ))}
+              </Select>
+            )}
+          </div>
+          {rows.length === 0 ? (
+            <p className="rounded-(--radius-card) border border-dashed border-line-strong bg-sunk p-8 text-center text-muted" role="status">
+              No jobs match{search.trim() && ` "${search.trim()}"`}{view === "table" && stage && ` in ${statusLabel(stage)}`}.
+            </p>
+          ) : view === "board" ? (
+            <Board rows={rows} onMove={onMove} />
+          ) : (
+            <JobTable rows={rows} onMove={onMove} />
+          )}
+        </>
       )}
     </>
   );
@@ -113,7 +143,7 @@ function Board({ rows, onMove }: { rows: Row[]; onMove(row: Row, s: Status): voi
 function Column({ status, rows, onMove }: { status: Status; rows: Row[]; onMove(row: Row, s: Status): void }) {
   const { setNodeRef, isOver } = useDroppable({ id: status });
   return (
-    <section aria-labelledby={`col-${status}`} className="w-[82vw] max-w-xs shrink-0 snap-center md:w-64 md:max-w-none md:flex-1 md:basis-56">
+    <section aria-labelledby={`col-${status}`} className="w-[82vw] max-w-xs shrink-0 snap-center md:w-64 md:max-w-none md:grow">
       <h2 id={`col-${status}`} className={cn("mb-2 flex items-center justify-between rounded-xl px-3 py-2 text-sm font-extrabold", STAGE[status].chip)}>
         <span>{statusLabel(status)}</span>
         <span aria-label={`${rows.length} jobs`}>{rows.length}</span>
@@ -162,26 +192,50 @@ function JobCard({ row, onMove, overlay }: { row: Row; onMove(row: Row, s: Statu
   );
 }
 
-function JobTable({ rows, onMove }: { rows: Row[]; onMove(row: Row, s: Status): void }) {
+/** What each column sorts by; `down` columns start with the biggest or newest first. Empty values always go last. */
+const COLUMNS: { label: string; className?: string; down?: boolean; by(r: Row): string | number | null | undefined }[] = [
+  { label: "Job", by: (r) => r.job.title.toLowerCase() },
+  { label: "Stage", by: (r) => STATUSES.indexOf(r.status) },
+  { label: "Pay", className: "hidden sm:table-cell", down: true, by: (r) => r.job.salary_max ?? r.job.salary_min },
+  { label: "Location", className: "hidden md:table-cell", by: (r) => r.job.location.toLowerCase() || null },
+  { label: "Deadline", className: "hidden lg:table-cell", by: (r) => r.job.deadline },
+  { label: "Saved", className: "hidden sm:table-cell", down: true, by: (r) => r.job.created_at },
+];
+
+function JobTable({ rows: unsorted, onMove }: { rows: Row[]; onMove(row: Row, s: Status): void }) {
+  // shortcut: pay sorts by number and ignores currency, convert when people track several currencies
+  const [sort, setSort] = useState<{ label: string; down: boolean }>();
+  const by = COLUMNS.find((c) => c.label === sort?.label)?.by;
+  const rows = !by ? unsorted : [...unsorted].sort((x, y) => {
+    const a = by(x), b = by(y);
+    if (a == null || b == null) return Number(a == null) - Number(b == null);
+    return (a < b ? -1 : a > b ? 1 : 0) * (sort!.down ? -1 : 1);
+  });
   return (
     <div className="card overflow-x-auto">
       <table className="w-full text-left text-sm">
         <thead className="border-b border-line text-xs uppercase tracking-wide text-muted">
           <tr>
-            <th scope="col" className="px-4 py-3 font-bold">Job</th>
-            <th scope="col" className="px-4 py-3 font-bold">Stage</th>
-            <th scope="col" className="hidden px-4 py-3 font-bold sm:table-cell">Pay</th>
-            <th scope="col" className="hidden px-4 py-3 font-bold md:table-cell">Location</th>
-            <th scope="col" className="hidden px-4 py-3 font-bold lg:table-cell">Deadline</th>
-            <th scope="col" className="hidden px-4 py-3 font-bold sm:table-cell">Saved</th>
+            {COLUMNS.map(({ label, className, down = false }) => {
+              const on = sort?.label === label;
+              const Arrow = !on ? ChevronsUpDown : sort.down ? ArrowDown : ArrowUp;
+              return (
+                <th key={label} scope="col" aria-sort={on ? (sort.down ? "descending" : "ascending") : undefined} className={cn("px-2 py-1 font-bold", className)}>
+                  <button type="button" onClick={() => setSort({ label, down: on ? !sort.down : down })} className="group inline-flex min-h-9 items-center gap-1 rounded-lg px-2 uppercase tracking-wide hover:text-ink">
+                    {label}
+                    <Arrow size={13} aria-hidden="true" className={cn(!on && "opacity-50 group-hover:opacity-100")} />
+                  </button>
+                </th>
+              );
+            })}
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.job.id} className="border-b border-line last:border-0 hover:bg-sunk">
-              <th scope="row" className="max-w-[16rem] px-4 py-3 font-normal">
+              <th scope="row" className="max-w-[48vw] px-4 py-3 font-normal sm:max-w-[16rem]">
                 <span className="flex items-center gap-3">
-                  <CompanyAvatar name={r.job.company} />
+                  <span className="hidden sm:block"><CompanyAvatar name={r.job.company} /></span>
                   <span className="min-w-0">
                     <Link to={`/jobs/${r.job.id}`} className="block truncate font-bold text-ink no-underline hover:underline">
                       {r.job.title}

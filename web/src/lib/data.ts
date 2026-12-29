@@ -18,19 +18,31 @@ export function useRows() {
 /** Moves a job to a stage, creating its application record on first move. */
 export function useMove() {
   const qc = useQueryClient();
+  const KEY = ["applications"];
+  const cached = (jobId: string) => qc.getQueryData<Application[]>(KEY)?.find((a) => a.job_id === jobId);
   return useMutation({
-    mutationFn: ({ row, status }: { row: Row; status: Status }) =>
-      row.app
-        ? unwrap(api.PATCH("/api/applications/{id}", { params: { path: { id: row.app.id } }, body: { status } }))
-        : unwrap(api.POST("/api/applications", { body: { job_id: row.job.id, status } })),
+    mutationKey: ["move"],
+    // One at a time, so a second quick move sees the application the first one created.
+    scope: { id: "move" },
+    mutationFn: ({ row, status }: { row: Row; status: Status }) => {
+      const id = cached(row.job.id)?.id || row.app?.id;
+      return id
+        ? unwrap(api.PATCH("/api/applications/{id}", { params: { path: { id } }, body: { status } }))
+        : unwrap(api.POST("/api/applications", { body: { job_id: row.job.id, status } }));
+    },
     // Optimistic: the card lands in its new column immediately.
     onMutate: async ({ row, status }) => {
-      await qc.cancelQueries({ queryKey: ["applications"] });
-      const prev = qc.getQueryData<Application[]>(["applications"]);
-      if (prev && row.app) qc.setQueryData(["applications"], prev.map((a) => (a.id === row.app!.id ? { ...a, status } : a)));
+      await qc.cancelQueries({ queryKey: KEY });
+      const prev = qc.getQueryData<Application[]>(KEY);
+      const now = new Date().toISOString();
+      // An empty id marks an application the server hasn't created yet.
+      const next = { ...(cached(row.job.id) ?? { id: "", job_id: row.job.id, notes: "", applied_at: null, created_at: now }), status, updated_at: now } as Application;
+      if (prev) qc.setQueryData(KEY, [...prev.filter((a) => a.job_id !== row.job.id), next]);
       return { prev };
     },
-    onError: (_e, _v, ctx) => ctx?.prev && qc.setQueryData(["applications"], ctx.prev),
-    onSettled: () => qc.invalidateQueries({ queryKey: ["applications"] }),
+    onSuccess: ({ id }, { row }) => qc.setQueryData<Application[]>(KEY, (all) => all?.map((a) => (a.job_id === row.job.id ? { ...a, id } : a))),
+    onError: (_e, _v, ctx) => ctx?.prev && qc.setQueryData(KEY, ctx.prev),
+    // Refetch only after the last queued move, or the older answer would snap the card back.
+    onSettled: () => (qc.isMutating({ mutationKey: ["move"] }) === 1 ? qc.invalidateQueries({ queryKey: KEY }) : undefined),
   });
 }

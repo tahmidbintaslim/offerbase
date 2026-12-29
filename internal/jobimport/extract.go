@@ -6,6 +6,7 @@ import (
 	"html"
 	"math"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -140,10 +141,46 @@ func fromAshby(body []byte, company, id string) (jobs.Job, bool) {
 
 // ---- HTML pages: schema.org JobPosting JSON-LD, then readable-text fallback ----
 
-func fromHTML(body []byte, u *url.URL) jobs.Job {
+// postingSigns are phrases a single job ad uses. A page needs two of them, so a home page, a list of jobs or an
+// unrelated page isn't saved as a job.
+var postingSigns = []string{"responsibilities", "qualifications", "requirements", "about the role", "about the job",
+	"job description", "the role", "you will", "you'll", "you’ll", "who you are", "what you bring", "years of experience",
+	"we are looking for", "we're looking for", "we’re looking for", "equal opportunity", "full-time", "apply now", "apply for this job"}
+
+// resultList matches the heading of a job search page, whose snippets otherwise read like one ad.
+var resultList = regexp.MustCompile(`jobs? search results|\d (jobs|roles|positions|openings) (matched|found)`)
+
+func readsLikePosting(text string, u *url.URL) bool {
+	if strings.Trim(u.Path, "/") == "" && u.RawQuery == "" {
+		return false
+	}
+	text = strings.ToLower(text)
+	if resultList.MatchString(text) {
+		return false
+	}
+	n := 0
+	for _, s := range postingSigns {
+		if strings.Contains(text, s) {
+			n++
+		}
+	}
+	return n >= 2
+}
+
+// slugName turns an ATS board slug into a company name: "acme-labs" is "Acme Labs".
+func slugName(slug string) string {
+	words := strings.FieldsFunc(slug, func(r rune) bool { return r == '-' || r == '_' })
+	for i, w := range words {
+		words[i] = strings.ToUpper(w[:1]) + w[1:]
+	}
+	return strings.Join(words, " ")
+}
+
+// fromHTML reports false when the page is not one job posting.
+func fromHTML(body []byte, u *url.URL) (jobs.Job, bool) {
 	doc, err := nethtml.Parse(bytes.NewReader(body))
 	if err != nil {
-		return jobs.Job{}
+		return jobs.Job{}, false
 	}
 	var j jobs.Job
 	var title, main, article, bodyEl *nethtml.Node
@@ -203,7 +240,7 @@ func fromHTML(body []byte, u *url.URL) jobs.Job {
 	if ld != nil {
 		fromJSONLD(ld, &j)
 	}
-	return j
+	return j, ld != nil || readsLikePosting(j.Description, u)
 }
 
 // findPosting returns the first JobPosting object in a JSON-LD value (plain, array or @graph).

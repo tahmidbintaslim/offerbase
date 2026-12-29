@@ -1,9 +1,14 @@
 # Progress
 
 **Current milestone:** Live on offerbase.tahmid.space with Clerk production. MVP plan / PRD v1 (`docs/strategy/03-MVP-PLAN.md`) proposed, awaiting owner approval.
-**Last updated:** 2026-12-23 (handover: see `docs/HANDOVER.md`)
+**Last updated:** 2026-12-29 (handover: see `docs/HANDOVER.md`)
 
 ## Done
+- Usability pass (2026-12-29), from using the app end to end as a new user:
+  - Job import refuses pages that aren't one posting (home pages, job lists) and reads Greenhouse jobs embedded in company sites.
+  - Home shows four first steps until they are done; tracker has search, a stage filter and sortable columns, and the board no longer squashes.
+  - Quick stage moves are queued, so a fast second move can't create a duplicate application or snap back.
+  - Job title, company and description can be edited; evidence can be verified in one go; page titles, a page-not-found screen, robots.txt and a sitemap.
 - Claude Code setup package: CLAUDE.md, scoped rules, 10 skills, 10 subagents, hooks, permissions, `.mcp.json`, prompts.
 - Pre-launch plan (`docs/strategy/00-MASTER-PLAN.md`) and ADR-0001–0005 accepted (Apache-2.0, assisted apply, self-host + MCP first).
 - Name decided: **Offerbase**; interim URL offerbase.tahmid.space. `LICENSE`, `NOTICE`, `TRADEMARK.md`.

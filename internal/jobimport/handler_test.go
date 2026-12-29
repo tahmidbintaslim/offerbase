@@ -98,12 +98,23 @@ func TestImportGreenhouse(t *testing.T) {
 	}
 }
 
+// Companies embed Greenhouse on their own site as ?gh_jid=<id>; the page itself is only a shell.
+func TestImportGreenhouseEmbed(t *testing.T) {
+	e, _ := setup(t)
+	w := apitest.Do(t, e.H, "POST", "/api/jobs/import", map[string]any{"url": "https://www.acme.com/jobs/search?gh_jid=123"}, e.CookA)
+	var j jobs.Job
+	json.Unmarshal(w.Body.Bytes(), &j)
+	if w.Code != 201 || j.Title != "Backend Engineer" || j.Source != "ats" {
+		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+}
+
 func TestImportLever(t *testing.T) {
 	e, _ := setup(t)
 	w := apitest.Do(t, e.H, "POST", "/api/jobs/import", map[string]any{"url": "https://jobs.lever.co/leverco/abc-123"}, e.CookA)
 	var j jobs.Job
 	json.Unmarshal(w.Body.Bytes(), &j)
-	if w.Code != 201 || j.Title != "Platform Engineer" || j.Company != "leverco" || j.Location != "London" ||
+	if w.Code != 201 || j.Title != "Platform Engineer" || j.Company != "Leverco" || j.Location != "London" ||
 		j.SalaryCurrency != "GBP" || *j.SalaryMin != 90000 || *j.SalaryMax != 120000 || j.Deadline != nil ||
 		!strings.Contains(j.Description, "Requirements\n\n• 5 years of Go\n• Kubernetes") {
 		t.Fatalf("%d %s", w.Code, w.Body)
@@ -131,7 +142,7 @@ func TestImportErrors(t *testing.T) {
 		{"https://uk.indeed.com/viewjob?jk=1", 422, "This site doesn't allow automated reading"},
 		{"https://www.glassdoor.com/job-listing/x", 422, "This site doesn't allow automated reading"},
 		{"https://boards.greenhouse.io/acme/jobs/999", 422, lang.Message},
-		{"https://boards.greenhouse.io/acme/jobs/404", 502, "Couldn't fetch that page (HTTP 404)"},
+		{"https://boards.greenhouse.io/acme/jobs/404", 502, "That posting isn't there any more (HTTP 404)"},
 	} {
 		before := hits.Load()
 		w := apitest.Do(t, e.H, "POST", "/api/jobs/import", map[string]any{"url": c.url}, e.CookA)

@@ -14,7 +14,7 @@ const PLANS = [
     price: "$0",
     note: "forever",
     blurb: "Everything you need to run your search, hosted by us.",
-    items: ["Unlimited jobs and applications", "Board, table and stage history", "Notes on every job", "Evidence library", "Free AI match checks (daily limit)", "Or bring your own AI key, no paywall", "Export and delete any time"],
+    items: ["Unlimited jobs and applications", "Board, table and stage history", "Notes on every job", "Evidence library", "Resume score against each posting", "Free AI (daily limit): match checks, tailored resumes, cover letters and interview prep", "Or bring your own AI key, no paywall", "Export and delete any time"],
     cta: ["/sign-up", "Start free"],
     featured: true,
   },
