@@ -56,7 +56,7 @@ func seed(t *testing.T, e env, c *http.Cookie) {
 	json.Unmarshal(do("POST", "/api/jobs", map[string]any{"company": "Acme", "title": "Eng"}), &j)
 	var a struct{ ID string }
 	json.Unmarshal(do("POST", "/api/applications", map[string]any{"job_id": j.ID}), &a)
-	do("PATCH", "/api/applications/"+a.ID, map[string]any{"status": "applied"})
+	do("PATCH", "/api/applications/"+a.ID, map[string]any{"status": "applied", "next_step": "Email Grace", "next_step_due": "2027-01-05"})
 	do("POST", "/api/contacts", map[string]any{"name": "Grace", "job_id": j.ID})
 	// Tailored resumes come from the AI, which these tests don't configure; insert one directly.
 	if _, err := e.pool.Exec(context.Background(), `insert into tailored_resumes(owner_id, job_id, content)
@@ -81,6 +81,7 @@ func TestExportContainsEverything(t *testing.T) {
 	json.Unmarshal(w.Body.Bytes(), &ex)
 	if ex.Profile.FullName != "Ada" || len(ex.Evidence) != 2 || len(ex.Jobs) != 1 ||
 		len(ex.Applications) != 1 || len(ex.Contacts) != 1 || ex.Contacts[0].Name != "Grace" || len(ex.Applications[0].Events) != 2 || ex.User.ID == "" ||
+		ex.Applications[0].NextStep != "Email Grace" || ex.Applications[0].NextStepDue == nil || *ex.Applications[0].NextStepDue != "2027-01-05" ||
 		len(ex.Resumes) != 1 || !strings.Contains(ex.Resumes[0].Text, "five years") ||
 		len(ex.Tailored) != 1 || ex.Tailored[0].Content.Summary != "Tailored for Acme" || ex.Tailored[0].Dropped != 2 {
 		t.Fatalf("export contents: %+v", ex)

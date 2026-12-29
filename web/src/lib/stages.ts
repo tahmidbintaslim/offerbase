@@ -25,6 +25,19 @@ export function money(min?: number | null, max?: number | null, currency?: strin
   return "";
 }
 
+/** A date without a time ("2027-01-05") is that day wherever the reader is, not midnight UTC. */
+const localDay = (date: string) => new Date(`${date}T00:00:00`);
+export const shortDate = (date: string) => localDay(date).toLocaleDateString("en", { day: "numeric", month: "short" });
+/** Whole days from today to a date: 0 is today, negative is past. */
+export const daysUntil = (date: string) => Math.round((localDay(date).getTime() - new Date().setHours(0, 0, 0, 0)) / 86_400_000);
+export function dueLabel(date: string): string {
+  const d = daysUntil(date);
+  if (d < 0) return d === -1 ? "1 day overdue" : `${-d} days overdue`;
+  if (d < 2) return d === 0 ? "Due today" : "Due tomorrow";
+  const thisYear = localDay(date).getFullYear() === new Date().getFullYear();
+  return `Due ${localDay(date).toLocaleDateString("en", { day: "numeric", month: "short", year: thisYear ? undefined : "numeric" })}`;
+}
+
 export const daysSince = (iso: string) => Math.floor((Date.now() - Date.parse(iso)) / 86_400_000);
 export function ago(iso: string): string {
   const d = daysSince(iso);

@@ -4,13 +4,14 @@ import { Link } from "react-router";
 import { api, STATUSES, unwrap, type Status } from "../api/client";
 import { PageHead } from "../components/Layout";
 import { cn } from "../lib/cn";
-import { useRows, type Row } from "../lib/data";
+import { openStep, useRows, type Row } from "../lib/data";
 import { daysSince, STAGE, statusLabel } from "../lib/stages";
 import { Button } from "../ui/Button";
 import { CompanyAvatar } from "../ui/CompanyAvatar";
 import { StageChip } from "../ui/StageChip";
 import { AddJob } from "../tracker/AddJob";
 import { FirstSteps } from "./FirstSteps";
+import { dueNow, Today } from "./Today";
 
 /** How long each stage may sit untouched before Home asks about it, and what to suggest. */
 const NUDGE: Partial<Record<Status, { after: number; say: (d: number) => string }>> = {
@@ -22,6 +23,7 @@ const NUDGE: Partial<Record<Status, { after: number; say: (d: number) => string 
 
 function needsYou(rows: Row[]) {
   return rows
+    .filter((r) => !openStep(r)?.due) // a dated step is already a plan
     .map((r) => ({ r, days: daysSince(r.app?.updated_at ?? r.job.created_at) }))
     .filter(({ r, days }) => NUDGE[r.status] && days >= NUDGE[r.status]!.after)
     .sort((a, b) => b.days - a.days)
@@ -95,32 +97,35 @@ export function HomePage() {
         </Link>
       </section>
 
-      <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <section aria-labelledby="needs-h" className="card p-5">
-          <h2 id="needs-h" className="mb-2 text-lg font-extrabold">Needs you</h2>
-          {needs.length === 0 ? (
-            <p className="text-muted">Nothing is waiting on you.</p>
-          ) : (
-            <ul className="divide-y divide-line">
-              {needs.map(({ r, say }) => (
-                <li key={r.job.id} className="flex items-start gap-3 py-3">
-                  <CompanyAvatar name={r.job.company} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <Link to={`/jobs/${r.job.id}`} className="truncate font-bold text-ink no-underline hover:underline">
-                        {r.job.title}
-                      </Link>
-                      <StageChip status={r.status} />
+      <div className="mt-6 grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="flex min-w-0 flex-col gap-5">
+          <Today rows={rows} />
+          <section aria-labelledby="needs-h" className="card p-5">
+            <h2 id="needs-h" className="mb-2 text-lg font-extrabold">Needs you</h2>
+            {needs.length === 0 ? (
+              <p className="text-muted">Nothing {dueNow(rows).length > 0 && "else "}is waiting on you.</p>
+            ) : (
+              <ul className="divide-y divide-line">
+                {needs.map(({ r, say }) => (
+                  <li key={r.job.id} className="flex items-start gap-3 py-3">
+                    <CompanyAvatar name={r.job.company} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <Link to={`/jobs/${r.job.id}`} className="truncate font-bold text-ink no-underline hover:underline">
+                          {r.job.title}
+                        </Link>
+                        <StageChip status={r.status} />
+                      </div>
+                      <p className="text-sm text-muted">
+                        {r.job.company} · {say}
+                      </p>
                     </div>
-                    <p className="text-sm text-muted">
-                      {r.job.company} · {say}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
 
         <div className="flex flex-col gap-5">
           <section aria-labelledby="recent-h" className="card p-5">

@@ -16,6 +16,7 @@ import { AtsCard } from "./AtsCard";
 import { MatchCard } from "./MatchCard";
 import { PrepCard } from "./PrepCard";
 import { TailorCard } from "./TailorCard";
+import { NextStep } from "./NextStep";
 import { Notes } from "./Notes";
 
 const PREVIEW = 600;
@@ -103,6 +104,8 @@ function JobView({ job }: { job: Job }) {
           </Select>
         </div>
       </header>
+
+      {status !== "rejected" && status !== "withdrawn" && <NextStep row={{ job, app, status }} />}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">

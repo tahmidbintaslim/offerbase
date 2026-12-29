@@ -6,10 +6,11 @@ import { STATUSES, type Status } from "../api/client";
 import { Field, Select } from "../components/Field";
 import { PageHead } from "../components/Layout";
 import { cn } from "../lib/cn";
-import { useMove, useRows, type Row } from "../lib/data";
-import { ago, money, STAGE, statusLabel } from "../lib/stages";
+import { openStep, useMove, useRows, type Row } from "../lib/data";
+import { ago, money, shortDate, STAGE, statusLabel } from "../lib/stages";
 import { Button } from "../ui/Button";
 import { CompanyAvatar } from "../ui/CompanyAvatar";
+import { DueBadge } from "../ui/DueBadge";
 import { AddJob } from "./AddJob";
 
 export function TrackerPage() {
@@ -130,7 +131,7 @@ function Board({ rows, onMove }: { rows: Row[]; onMove(row: Row, s: Status): voi
   };
   return (
     <DndContext sensors={sensors} onDragStart={(e) => setDragging(rows.find((r) => r.job.id === e.active.id) ?? null)} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
-      <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-4 md:mx-0 md:snap-none md:px-0">
+      <div className="relative -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-4 md:mx-0 md:snap-none md:px-0">
         {STATUSES.map((s) => (
           <Column key={s} status={s} rows={rows.filter((r) => r.status === s)} onMove={onMove} />
         ))}
@@ -161,6 +162,7 @@ function JobCard({ row, onMove, overlay }: { row: Row; onMove(row: Row, s: Statu
   const { job } = row;
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: job.id });
   const pay = money(job.salary_min, job.salary_max, job.salary_currency);
+  const step = openStep(row);
   return (
     <li ref={overlay ? undefined : setNodeRef} className={cn("card list-none p-3", isDragging && !overlay && "opacity-40", overlay && "rotate-2 shadow-(--shadow-pop)")}>
       <div className="flex items-start gap-2.5">
@@ -177,12 +179,19 @@ function JobCard({ row, onMove, overlay }: { row: Row; onMove(row: Row, s: Statu
           </button>
         )}
       </div>
+      {step && (
+        <p className="mt-2.5 text-sm">
+          <span className="sr-only">Next step: </span>
+          <span className="line-clamp-2 break-words">{step.text}</span>
+          {step.due && <DueBadge date={step.due} className="text-xs" />}
+        </p>
+      )}
       <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
         {pay && <span className="font-semibold text-ink">{pay}</span>}
         {job.deadline && (
           <span className="inline-flex items-center gap-1">
             <CalendarClock size={13} aria-hidden="true" />
-            Due {new Date(job.deadline).toLocaleDateString("en", { day: "numeric", month: "short" })}
+            Apply by {shortDate(job.deadline)}
           </span>
         )}
         <span>Saved {ago(job.created_at)}</span>
@@ -192,13 +201,25 @@ function JobCard({ row, onMove, overlay }: { row: Row; onMove(row: Row, s: Statu
   );
 }
 
+function StepCell({ row }: { row: Row }) {
+  const step = openStep(row);
+  if (!step) return <span className="text-muted">—</span>;
+  return (
+    <>
+      <span className="block truncate" title={step.text}>{step.text}</span>
+      {step.due && <DueBadge date={step.due} className="text-xs" />}
+    </>
+  );
+}
+
 /** What each column sorts by; `down` columns start with the biggest or newest first. Empty values always go last. */
 const COLUMNS: { label: string; className?: string; down?: boolean; by(r: Row): string | number | null | undefined }[] = [
   { label: "Job", by: (r) => r.job.title.toLowerCase() },
   { label: "Stage", by: (r) => STATUSES.indexOf(r.status) },
+  { label: "Next step", className: "hidden lg:table-cell", by: (r) => openStep(r)?.due },
   { label: "Pay", className: "hidden sm:table-cell", down: true, by: (r) => r.job.salary_max ?? r.job.salary_min },
-  { label: "Location", className: "hidden md:table-cell", by: (r) => r.job.location.toLowerCase() || null },
-  { label: "Deadline", className: "hidden lg:table-cell", by: (r) => r.job.deadline },
+  { label: "Location", className: "hidden xl:table-cell", by: (r) => r.job.location.toLowerCase() || null },
+  { label: "Deadline", className: "hidden xl:table-cell", by: (r) => r.job.deadline },
   { label: "Saved", className: "hidden sm:table-cell", down: true, by: (r) => r.job.created_at },
 ];
 
@@ -212,7 +233,7 @@ function JobTable({ rows: unsorted, onMove }: { rows: Row[]; onMove(row: Row, s:
     return (a < b ? -1 : a > b ? 1 : 0) * (sort!.down ? -1 : 1);
   });
   return (
-    <div className="card overflow-x-auto">
+    <div className="card relative overflow-x-auto">
       <table className="w-full text-left text-sm">
         <thead className="border-b border-line text-xs uppercase tracking-wide text-muted">
           <tr>
@@ -247,9 +268,10 @@ function JobTable({ rows: unsorted, onMove }: { rows: Row[]; onMove(row: Row, s:
               <td className="px-4 py-3">
                 <StageSelect row={r} onMove={onMove} />
               </td>
+              <td className="hidden max-w-56 px-4 py-3 lg:table-cell"><StepCell row={r} /></td>
               <td className="hidden px-4 py-3 sm:table-cell">{money(r.job.salary_min, r.job.salary_max, r.job.salary_currency) || <span className="text-muted">—</span>}</td>
-              <td className="hidden px-4 py-3 md:table-cell">{r.job.location || <span className="text-muted">—</span>}</td>
-              <td className="hidden px-4 py-3 lg:table-cell">{r.job.deadline ? new Date(r.job.deadline).toLocaleDateString("en", { day: "numeric", month: "short" }) : <span className="text-muted">—</span>}</td>
+              <td className="hidden px-4 py-3 xl:table-cell">{r.job.location || <span className="text-muted">—</span>}</td>
+              <td className="hidden px-4 py-3 xl:table-cell">{r.job.deadline ? shortDate(r.job.deadline) : <span className="text-muted">—</span>}</td>
               <td className="hidden px-4 py-3 text-muted sm:table-cell">{ago(r.job.created_at)}</td>
             </tr>
           ))}

@@ -15,7 +15,13 @@ export function useRows() {
   return { rows, isPending: jobs.isPending || apps.isPending, error: jobs.error ?? apps.error, refetch: () => (jobs.refetch(), apps.refetch()) };
 }
 
-/** Moves a job to a stage, creating its application record on first move. */
+/** What to do next for a job. Closed jobs keep theirs, but nothing asks about it. */
+export const openStep = ({ app, status }: Row) =>
+  app?.next_step && status !== "rejected" && status !== "withdrawn" ? { text: app.next_step, due: app.next_step_due } : null;
+
+type Change = { row: Row; status?: Status; next_step?: string; next_step_due?: string | null };
+
+/** Changes a job's stage or next step, creating its application record the first time. */
 export function useMove() {
   const qc = useQueryClient();
   const KEY = ["applications"];
@@ -24,19 +30,23 @@ export function useMove() {
     mutationKey: ["move"],
     // One at a time, so a second quick move sees the application the first one created.
     scope: { id: "move" },
-    mutationFn: ({ row, status }: { row: Row; status: Status }) => {
-      const id = cached(row.job.id)?.id || row.app?.id;
-      return id
-        ? unwrap(api.PATCH("/api/applications/{id}", { params: { path: { id } }, body: { status } }))
-        : unwrap(api.POST("/api/applications", { body: { job_id: row.job.id, status } }));
+    mutationFn: async ({ row, ...body }: Change) => {
+      let id = cached(row.job.id)?.id || row.app?.id;
+      if (!id) {
+        const created = await unwrap(api.POST("/api/applications", { body: { job_id: row.job.id, status: body.status ?? "saved" } }));
+        if (body.next_step === undefined) return created;
+        id = created.id;
+      }
+      return unwrap(api.PATCH("/api/applications/{id}", { params: { path: { id } }, body }));
     },
     // Optimistic: the card lands in its new column immediately.
-    onMutate: async ({ row, status }) => {
+    onMutate: async ({ row, ...change }) => {
       await qc.cancelQueries({ queryKey: KEY });
       const prev = qc.getQueryData<Application[]>(KEY);
       const now = new Date().toISOString();
       // An empty id marks an application the server hasn't created yet.
-      const next = { ...(cached(row.job.id) ?? { id: "", job_id: row.job.id, notes: "", applied_at: null, created_at: now }), status, updated_at: now } as Application;
+      const next = { ...(cached(row.job.id) ?? { id: "", job_id: row.job.id, status: "saved", notes: "", applied_at: null, next_step: "", next_step_due: null, created_at: now }), ...change, updated_at: now } as Application;
+      if (!next.next_step) next.next_step_due = null;
       if (prev) qc.setQueryData(KEY, [...prev.filter((a) => a.job_id !== row.job.id), next]);
       return { prev };
     },

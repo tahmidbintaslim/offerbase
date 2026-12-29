@@ -93,6 +93,15 @@ test("core journey: landing → sign up → evidence → job → notes → move 
   // The initial History hint also contains "Applied"; require the actual event.
   await expect(page.getByRole("region", { name: "History" }).getByText("Applied", { exact: true })).toBeVisible();
 
+  const next = page.getByRole("region", { name: "Next step" });
+  await next.getByLabel("What will you do next?").fill("Email the recruiter");
+  await next.getByLabel("By when").fill("2020-01-02");
+  await next.getByRole("button", { name: "Save next step" }).click();
+  await expect(next.getByText(/days overdue/)).toBeVisible();
+  await nav(page, "Home");
+  await expect(page.getByRole("region", { name: "Today" }).getByText("Email the recruiter")).toBeVisible();
+  await noOverflow(page, "home with a due step");
+
   await page.goto(jobUrl); // deep-link reload is served by the SPA fallback
   await expect(page.getByText("Ask about on-call rotation")).toBeVisible();
   await expect(page.getByLabel("Stage", { exact: true })).toHaveValue("applied");
@@ -104,6 +113,7 @@ test("core journey: landing → sign up → evidence → job → notes → move 
   await expect(page.getByRole("alert").filter({ hasText: /isn't set up on this server/ })).toBeVisible();
 
   await nav(page, "Tracker");
+  await noOverflow(page, "tracker board with a due step");
   await page.getByRole("tab", { name: "Table" }).click();
   await expect(page.getByRole("cell", { name: "USD 150k+" })).toBeVisible();
   await noOverflow(page, "tracker table");
@@ -189,6 +199,7 @@ test("core journey: landing → sign up → evidence → job → notes → move 
   expect(exported.jobs[0].salary_min).toBe(150000);
   expect(JSON.stringify(exported.jobs[0].notes)).toContain("on-call rotation");
   expect(exported.applications[0].status).toBe("applied");
+  expect(exported.applications[0]).toMatchObject({ next_step: "Email the recruiter", next_step_due: "2020-01-02" });
 
   await nav(page, "Settings");
   await page.getByLabel(`Type ${email} to confirm`).fill(email);

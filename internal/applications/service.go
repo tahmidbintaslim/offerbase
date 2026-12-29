@@ -6,7 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -29,16 +31,22 @@ type Application struct {
 	Status    string     `json:"status"`
 	Notes     string     `json:"notes"`
 	AppliedAt *time.Time `json:"applied_at"`
-	Events    []Event    `json:"events,omitempty"`
-	CreatedAt time.Time  `json:"created_at"`
-	UpdatedAt time.Time  `json:"updated_at"`
+	// NextStepDue is a YYYY-MM-DD date.
+	NextStep    string    `json:"next_step"`
+	NextStepDue *string   `json:"next_step_due"`
+	Events      []Event   `json:"events,omitempty"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
 }
 
-// Patch fields left nil are unchanged.
+// Patch fields left nil (or not sent) are unchanged. A null next_step_due clears the date;
+// an empty next_step clears the step and its date.
 type Patch struct {
-	Status    *string    `json:"status"`
-	Notes     *string    `json:"notes"`
-	AppliedAt *time.Time `json:"applied_at"`
+	Status      *string               `json:"status"`
+	Notes       *string               `json:"notes"`
+	AppliedAt   *time.Time            `json:"applied_at"`
+	NextStep    jobs.Optional[string] `json:"next_step"`
+	NextStepDue jobs.Optional[string] `json:"next_step_due"`
 }
 
 type Service struct {
@@ -46,11 +54,11 @@ type Service struct {
 	Jobs *jobs.Service
 }
 
-const cols = "id, job_id, status, notes, applied_at, created_at, updated_at"
+const cols = "id, job_id, status, notes, applied_at, next_step, to_char(next_step_due, 'YYYY-MM-DD'), created_at, updated_at"
 
 func scan(row pgx.Row) (Application, error) {
 	var a Application
-	err := row.Scan(&a.ID, &a.JobID, &a.Status, &a.Notes, &a.AppliedAt, &a.CreatedAt, &a.UpdatedAt)
+	err := row.Scan(&a.ID, &a.JobID, &a.Status, &a.Notes, &a.AppliedAt, &a.NextStep, &a.NextStepDue, &a.CreatedAt, &a.UpdatedAt)
 	return a, err
 }
 
@@ -154,6 +162,20 @@ func (s *Service) Update(ctx context.Context, ownerID, id string, p Patch) (Appl
 	if p.Notes != nil && len(*p.Notes) > 20000 {
 		return Application{}, apperr.Invalid("notes must be at most 20000 characters")
 	}
+	if p.NextStep.Set {
+		if p.NextStep.Val == nil {
+			return Application{}, apperr.Invalid("next_step must be text")
+		}
+		*p.NextStep.Val = strings.TrimSpace(*p.NextStep.Val)
+		if utf8.RuneCountInString(*p.NextStep.Val) > 200 {
+			return Application{}, apperr.Invalid("next_step must be at most 200 characters")
+		}
+	}
+	if v := p.NextStepDue.Val; v != nil {
+		if d, err := time.Parse(time.DateOnly, *v); err != nil || d.Year() < 1 {
+			return Application{}, apperr.Invalid("next_step_due must be a date formatted YYYY-MM-DD")
+		}
+	}
 	tx, err := s.Pool.Begin(ctx)
 	if err != nil {
 		return Application{}, err
@@ -173,6 +195,18 @@ func (s *Service) Update(ctx context.Context, ownerID, id string, p Patch) (Appl
 	if p.AppliedAt != nil {
 		a.AppliedAt = p.AppliedAt
 	}
+	if p.NextStep.Set {
+		a.NextStep = *p.NextStep.Val
+	}
+	if p.NextStepDue.Set {
+		a.NextStepDue = p.NextStepDue.Val
+	}
+	if a.NextStep == "" {
+		if p.NextStepDue.Val != nil {
+			return Application{}, apperr.Invalid("next_step_due needs a next_step")
+		}
+		a.NextStepDue = nil
+	}
 	if p.Status != nil {
 		a.Status = *p.Status
 		if a.Status == "applied" && a.AppliedAt == nil {
@@ -180,8 +214,8 @@ func (s *Service) Update(ctx context.Context, ownerID, id string, p Patch) (Appl
 			a.AppliedAt = &now
 		}
 	}
-	a, err = scan(tx.QueryRow(ctx, `update applications set status=$3, notes=$4, applied_at=$5, updated_at=now()
-		where owner_id=$1 and id=$2 returning `+cols, ownerID, id, a.Status, a.Notes, a.AppliedAt))
+	a, err = scan(tx.QueryRow(ctx, `update applications set status=$3, notes=$4, applied_at=$5, next_step=$6, next_step_due=$7, updated_at=now()
+		where owner_id=$1 and id=$2 returning `+cols, ownerID, id, a.Status, a.Notes, a.AppliedAt, a.NextStep, a.NextStepDue))
 	if err != nil {
 		return Application{}, fmt.Errorf("update application: %w", err)
 	}

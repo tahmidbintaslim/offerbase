@@ -3,6 +3,7 @@ package applications_test
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -122,5 +123,53 @@ func TestTrackerIsolation(t *testing.T) {
 	}
 	if got := get(t, e, a.ID); got.Status != "saved" {
 		t.Fatalf("A's application changed: %+v", got)
+	}
+}
+
+func TestNextStep(t *testing.T) {
+	e := setup(t)
+	w := apitest.Do(t, e.H, "POST", "/api/applications", map[string]any{"job_id": newJob(t, e, e.CookA)}, e.CookA)
+	var a applications.Application
+	json.Unmarshal(w.Body.Bytes(), &a)
+	if a.NextStep != "" || a.NextStepDue != nil {
+		t.Fatalf("a new application should have no next step: %+v", a)
+	}
+
+	code, got := patch(t, e, a.ID, map[string]any{"next_step": "  Email Sam  ", "next_step_due": "2027-01-05"})
+	if code != 200 || got.NextStep != "Email Sam" || got.NextStepDue == nil || *got.NextStepDue != "2027-01-05" {
+		t.Fatalf("set: %d %+v", code, got)
+	}
+
+	// Other patches leave it alone, and setting it is not a status change.
+	patch(t, e, a.ID, map[string]any{"notes": "x"})
+	if got := get(t, e, a.ID); got.NextStep != "Email Sam" || got.NextStepDue == nil || len(got.Events) != 1 {
+		t.Fatalf("after a notes patch: %+v", got)
+	}
+
+	for name, body := range map[string]map[string]any{
+		"not a date":          {"next_step_due": "tomorrow"},
+		"impossible date":     {"next_step_due": "2027-02-30"},
+		"over 200 characters": {"next_step": strings.Repeat("é", 201)},
+		"a date with no step": {"next_step": " ", "next_step_due": "2027-01-05"},
+	} {
+		if code, _ := patch(t, e, a.ID, body); code != 400 {
+			t.Errorf("%s: got %d, want 400", name, code)
+		}
+	}
+	if code, _ := patch(t, e, a.ID, map[string]any{"next_step": strings.Repeat("é", 200)}); code != 200 {
+		t.Errorf("200 characters: got %d, want 200", code)
+	}
+
+	if _, got := patch(t, e, a.ID, map[string]any{"next_step_due": nil}); got.NextStepDue != nil || got.NextStep == "" {
+		t.Fatalf("null should clear only the date: %+v", got)
+	}
+	if code, _ := patch(t, e, a.ID, map[string]any{"next_step": nil}); code != 400 {
+		t.Errorf("null step: got %d, want 400", code)
+	}
+
+	// Clearing the step clears its date too: a date with nothing to do would be overdue forever.
+	patch(t, e, a.ID, map[string]any{"next_step_due": "2027-01-05"})
+	if code, got := patch(t, e, a.ID, map[string]any{"next_step": ""}); code != 200 || got.NextStep != "" || got.NextStepDue != nil {
+		t.Fatalf("clear: %d %+v", code, got)
 	}
 }

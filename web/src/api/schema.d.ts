@@ -1177,7 +1177,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Update status/notes; a status change is recorded as an event */
+        /** Update status, notes or the next step; a status change is recorded as an event */
         patch: {
             parameters: {
                 query?: never;
@@ -1194,6 +1194,13 @@ export interface paths {
                         notes?: string;
                         /** Format: date-time */
                         applied_at?: string;
+                        /** @description An empty string clears the step and its date */
+                        next_step?: string;
+                        /**
+                         * Format: date
+                         * @description Needs a next step; null clears the date
+                         */
+                        next_step_due?: string | null;
                     };
                 };
             };
@@ -2042,6 +2049,10 @@ export interface components {
             notes: string;
             /** Format: date-time */
             applied_at: string | null;
+            /** @description What the candidate does next */
+            next_step: string;
+            /** Format: date */
+            next_step_due: string | null;
             /** @description Only on single-application responses */
             events?: components["schemas"]["Event"][];
             /** Format: date-time */

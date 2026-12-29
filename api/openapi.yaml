@@ -392,7 +392,7 @@ paths:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Application" } } } }
         "404": { $ref: "#/components/responses/Error" }
     patch:
-      summary: Update status/notes; a status change is recorded as an event
+      summary: Update status, notes or the next step; a status change is recorded as an event
       security: [{ session: [], csrf: [] }]
       requestBody:
         required: true
@@ -405,6 +405,8 @@ paths:
                 status: { $ref: "#/components/schemas/Status" }
                 notes: { type: string, maxLength: 20000 }
                 applied_at: { type: string, format: date-time }
+                next_step: { type: string, maxLength: 200, description: An empty string clears the step and its date }
+                next_step_due: { type: [string, "null"], format: date, description: Needs a next step; null clears the date }
       responses:
         "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/Application" } } } }
         "400": { $ref: "#/components/responses/Error" }
@@ -764,13 +766,15 @@ components:
         at: { type: string, format: date-time }
     Application:
       type: object
-      required: [id, job_id, status, notes, applied_at, created_at, updated_at]
+      required: [id, job_id, status, notes, applied_at, next_step, next_step_due, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         job_id: { type: string, format: uuid }
         status: { $ref: "#/components/schemas/Status" }
         notes: { type: string }
         applied_at: { type: [string, "null"], format: date-time }
+        next_step: { type: string, description: What the candidate does next, or an empty string }
+        next_step_due: { type: [string, "null"], format: date }
         events: { type: array, items: { $ref: "#/components/schemas/Event" }, description: Only on single-application responses }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }

@@ -5,6 +5,7 @@ import { computeInsights } from "../insights/InsightsPage";
 import { lastTalked } from "../contacts/ContactsPage";
 import { saveAiSettings } from "../lib/ai";
 import { resetFirstLoadGuess } from "../auth/AuthProvider";
+import { dueLabel } from "../lib/stages";
 import * as monitoring from "../lib/monitoring";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { render } from "@testing-library/react";
@@ -12,7 +13,9 @@ import { ME, mockApi, renderApp, type Call } from "./render";
 
 const T = new Date(Date.now() - 10 * 86_400_000).toISOString();
 const job = (id: string, over: Partial<Job> = {}): Job => ({ id, url: "", company: "Acme", title: `Engineer ${id}`, location: "", description: "", source: "manual", salary_min: null, salary_max: null, salary_currency: "", deadline: null, excitement: null, notes: {}, created_at: T, updated_at: T, ...over });
-const app = (id: string, job_id: string, status: Application["status"]): Application => ({ id, job_id, status, notes: "", applied_at: null, created_at: T, updated_at: T });
+const app = (id: string, job_id: string, status: Application["status"], over: Partial<Application> = {}): Application => ({ id, job_id, status, notes: "", applied_at: null, next_step: "", next_step_due: null, created_at: T, updated_at: T, ...over });
+/** The date n days from today as the reader's calendar writes it. */
+const inDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((x) => String(x).padStart(2, "0")).join("-"); };
 
 /** In-memory API covering what the screens call. */
 function fake(state: { jobs?: Job[]; apps?: Application[]; evidence?: Evidence[]; contacts?: Contact[]; signedIn?: boolean; matchFails?: boolean }) {
@@ -87,9 +90,22 @@ function fake(state: { jobs?: Job[]; apps?: Application[]; evidence?: Evidence[]
     if (path.startsWith("/api/applications/")) {
       const a = apps.find((x) => x.id === path.split("/").pop());
       if (!a) return [404, { error: "not found" }];
-      if (method === "PATCH") a.status = b.status;
+      if (method === "PATCH") Object.assign(a, b);
       return [200, { ...a, events: [{ from_status: null, to_status: "saved", at: T }, { from_status: "saved", to_status: a.status, at: T }] }];
     }
+  });
+}
+
+/** One saved job; every write to an application fails. */
+function mockFailingSave() {
+  return mockApi(({ method, path }: Call) => {
+    if (path === "/api/me") return [200, ME];
+    if (path === "/api/jobs/1") return [200, job("1")];
+    if (path === "/api/jobs") return [200, [job("1")]];
+    if (path === "/api/applications" && method === "GET") return [200, [app("a1", "1", "saved")]];
+    if (path === "/api/applications/a1" && method === "GET") return [200, { ...app("a1", "1", "saved"), events: [] }];
+    if (path.startsWith("/api/applications")) return [500, { error: "The database is resting." }];
+    return [200, []];
   });
 }
 
@@ -163,6 +179,92 @@ describe("home", () => {
     await screen.findByRole("link", { name: "Saved: 1" });
     expect(screen.queryByRole("list", { name: "First steps" })).toBeNull();
     localStorage.removeItem("offerbase-steps-hidden");
+  });
+});
+
+describe("follow-ups", () => {
+  it("says when a step is due in the reader's own calendar", () => {
+    expect(dueLabel(inDays(-3))).toBe("3 days overdue");
+    expect(dueLabel(inDays(-1))).toBe("1 day overdue");
+    expect(dueLabel(inDays(0))).toBe("Due today");
+    expect(dueLabel(inDays(1))).toBe("Due tomorrow");
+    expect(dueLabel("2099-03-05")).toBe("Due Mar 5, 2099");
+  });
+
+  it("lists today's and overdue steps on Home, most overdue first, and ticks them off with an undo", async () => {
+    const calls = fake({
+      jobs: ["1", "2", "3", "4"].map((i) => job(i)),
+      apps: [
+        app("a1", "1", "applied", { next_step: "Email Sam", next_step_due: inDays(0) }),
+        app("a2", "2", "interviewing", { next_step: "Send the take-home", next_step_due: inDays(-2) }),
+        app("a3", "3", "applied", { next_step: "Call Lena", next_step_due: inDays(5) }),
+        app("a4", "4", "rejected", { next_step: "Ask for feedback", next_step_due: inDays(-9) }),
+      ],
+    });
+    renderApp("/");
+    const today = await screen.findByRole("region", { name: "Today" });
+    expect(within(today).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      expect.stringMatching(/Send the take-home.*2 days overdue/),
+      expect.stringMatching(/Email Sam.*Due today/),
+    ]);
+    // Everything here has a plan or is closed, so Home doesn't also nag about silence.
+    expect(screen.getByText("Nothing else is waiting on you.")).toBeTruthy();
+
+    fireEvent.click(within(today).getByRole("button", { name: "Done: Email Sam" }));
+    await waitFor(() => expect(within(today).getAllByRole("listitem")).toHaveLength(1));
+    expect(calls.find((c) => c.method === "PATCH")).toMatchObject({ path: "/api/applications/a1", body: { next_step: "" } });
+    const undo = within(today).getByRole("button", { name: "Undo" });
+    expect(document.activeElement).toBe(undo);
+    fireEvent.click(undo);
+    await waitFor(() => expect(within(today).getAllByRole("listitem")).toHaveLength(2));
+  });
+
+  it("sets, edits and finishes a next step on the job page, creating the application when there is none", async () => {
+    const calls = fake({ jobs: [job("1")] });
+    renderApp("/jobs/1");
+    const card = await screen.findByRole("region", { name: "Next step" });
+    fireEvent.change(within(card).getByLabelText("What will you do next?"), { target: { value: "Email Sam" } });
+    fireEvent.change(within(card).getByLabelText("By when"), { target: { value: inDays(1) } });
+    fireEvent.click(within(card).getByRole("button", { name: "Save next step" }));
+    expect(await within(card).findByText("Email Sam")).toBeTruthy();
+    expect(within(card).getByText("Due tomorrow")).toBeTruthy();
+    expect(calls.filter((c) => c.method !== "GET").map((c) => [c.method, c.path])).toEqual([
+      ["POST", "/api/applications"],
+      ["PATCH", "/api/applications/a1"],
+    ]);
+
+    fireEvent.click(within(card).getByRole("button", { name: "Edit next step" }));
+    fireEvent.change(within(card).getByLabelText("By when"), { target: { value: "" } });
+    fireEvent.click(within(card).getByRole("button", { name: "Save next step" }));
+    await waitFor(() => expect(within(card).queryByText("Due tomorrow")).toBeNull());
+    expect(calls.filter((c) => c.method === "PATCH").at(-1)).toMatchObject({ body: { next_step: "Email Sam", next_step_due: null } });
+
+    fireEvent.click(within(card).getByRole("button", { name: "Done: Email Sam" }));
+    expect((await within(card).findByLabelText("What will you do next?") as HTMLInputElement).value).toBe("");
+  });
+
+  it("keeps what you typed when saving fails", async () => {
+    mockFailingSave();
+    renderApp("/jobs/1");
+    const card = await screen.findByRole("region", { name: "Next step" });
+    fireEvent.change(within(card).getByLabelText("What will you do next?"), { target: { value: "Email Sam" } });
+    fireEvent.click(within(card).getByRole("button", { name: "Save next step" }));
+    expect((await within(card).findByRole("alert")).textContent).toContain("The database is resting.");
+    expect((within(card).getByLabelText("What will you do next?") as HTMLInputElement).value).toBe("Email Sam");
+  });
+
+  it("shows the next step on tracker cards and in the table, but not on closed jobs", async () => {
+    fake({
+      jobs: [job("1"), job("2")],
+      apps: [app("a1", "1", "applied", { next_step: "Email Sam", next_step_due: inDays(-1) }), app("a2", "2", "withdrawn", { next_step: "Call Lena", next_step_due: inDays(-1) })],
+    });
+    renderApp("/tracker");
+    expect(await screen.findByText("Email Sam")).toBeTruthy();
+    expect(screen.getAllByText("1 day overdue")).toHaveLength(1);
+    expect(screen.queryByText("Call Lena")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Table" }));
+    expect(await screen.findByRole("columnheader", { name: "Next step" })).toBeTruthy();
+    expect(screen.getByText("Email Sam")).toBeTruthy();
   });
 });
 
