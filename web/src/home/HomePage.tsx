@@ -11,7 +11,7 @@ import { CompanyAvatar } from "../ui/CompanyAvatar";
 import { StageChip } from "../ui/StageChip";
 import { AddJob } from "../tracker/AddJob";
 import { FirstSteps } from "./FirstSteps";
-import { dueNow, Today } from "./Today";
+import { dueNow, ComingUp, Today } from "./Today";
 
 /** How long each stage may sit untouched before Home asks about it, and what to suggest. */
 const NUDGE: Partial<Record<Status, { after: number; say: (d: number) => string }>> = {
@@ -69,7 +69,6 @@ export function HomePage() {
   return (
     <>
       {head}
-      <FirstSteps rows={rows} evidence={evidence.data} />
       {offers > 0 && (
         <p className="mb-6 flex items-center gap-2 rounded-(--radius-card) bg-offer-soft px-4 py-3 font-bold text-offer">
           <PartyPopper size={20} aria-hidden="true" />
@@ -100,6 +99,7 @@ export function HomePage() {
       <div className="mt-6 grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex min-w-0 flex-col gap-5">
           <Today rows={rows} />
+          <ComingUp rows={rows} />
           <section aria-labelledby="needs-h" className="card p-5">
             <h2 id="needs-h" className="mb-2 text-lg font-extrabold">Needs you</h2>
             {needs.length === 0 ? (
@@ -160,6 +160,7 @@ export function HomePage() {
           )}
         </div>
       </div>
+      <div className="mt-6"><FirstSteps rows={rows} evidence={evidence.data} /></div>
     </>
   );
 }

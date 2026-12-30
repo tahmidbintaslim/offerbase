@@ -114,6 +114,16 @@ test("core journey: landing → sign up → evidence → job → notes → move 
 
   await nav(page, "Tracker");
   await noOverflow(page, "tracker board with a due step");
+  // A card can be dropped anywhere in an empty column, not only near its heading.
+  for (const [from, to] of [["Applied", "Interviewing"], ["Interviewing", "Applied"]]) {
+    const grip = await page.getByRole("button", { name: /^Drag Backend Engineer/ }).boundingBox();
+    const column = await page.getByRole("region", { name: new RegExp(`^${to}`) }).boundingBox();
+    await page.mouse.move(grip!.x + 8, grip!.y + 8);
+    await page.mouse.down();
+    await page.mouse.move(column!.x + column!.width - 30, grip!.y + 260, { steps: 12 });
+    await page.mouse.up();
+    await expect(page.getByRole("region", { name: new RegExp(`^${to}`) }).getByRole("link", { name: /^Backend Engineer/ }), `dragged from ${from}`).toBeVisible();
+  }
   await page.getByRole("tab", { name: "Table" }).click();
   await expect(page.getByRole("cell", { name: "USD 150k+" })).toBeVisible();
   await noOverflow(page, "tracker table");

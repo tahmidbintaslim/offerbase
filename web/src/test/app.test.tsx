@@ -64,7 +64,7 @@ function fake(state: { jobs?: Job[]; apps?: Application[]; evidence?: Evidence[]
     }
     if (path === "/api/account" && method === "DELETE") return (signedIn = false), [204];
     if (path === "/api/jobs/import") {
-      if (/linkedin/.test(b.url)) return [422, { error: "This site doesn't allow automated reading. Save it with the Save to Offerbase browser extension, or copy the description and paste it instead." }];
+      if (/linkedin/.test(b.url)) return [422, { error: "This site doesn't allow automated reading. We kept the link: add the title and company, and paste the description if you can." }];
       const j = job(String(jobs.length + 1), { title: "Imported Engineer", company: "Globex", url: b.url, description: "From the posting." });
       return jobs.unshift(j), [201, j];
     }
@@ -207,6 +207,9 @@ describe("follow-ups", () => {
       expect.stringMatching(/Send the take-home.*2 days overdue/),
       expect.stringMatching(/Email Sam.*Due today/),
     ]);
+    // A later step is listed apart, so "nothing is waiting" never hides a plan.
+    const soon = screen.getByRole("region", { name: "Coming up" });
+    expect(within(soon).getAllByRole("listitem").map((li) => li.textContent)).toEqual([expect.stringMatching(/Call Lena/)]);
     // Everything here has a plan or is closed, so Home doesn't also nag about silence.
     expect(screen.getByText("Nothing else is waiting on you.")).toBeTruthy();
 
@@ -618,10 +621,25 @@ describe("job link import", () => {
     fireEvent.change(screen.getByLabelText("Paste a job link"), { target: { value: "https://www.linkedin.com/jobs/view/1" } });
     fireEvent.click(screen.getByRole("button", { name: "Get job details" }));
     expect(await screen.findByText(/doesn't allow automated reading/)).toBeTruthy();
+    // The link isn't lost: it moves to the form, ready to be typed in by hand.
+    expect((screen.getByLabelText("Posting link") as HTMLInputElement).value).toBe("https://www.linkedin.com/jobs/view/1");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Job title")));
     fireEvent.change(screen.getByLabelText("Paste a job link"), { target: { value: "https://boards.greenhouse.io/globex/jobs/1" } });
     fireEvent.click(screen.getByRole("button", { name: "Get job details" }));
     expect(await screen.findByRole("heading", { name: "Imported Engineer" })).toBeTruthy();
     expect(calls.filter((c) => c.path === "/api/jobs/import").map((c) => (c.body as { url: string }).url)).toEqual(["https://www.linkedin.com/jobs/view/1", "https://boards.greenhouse.io/globex/jobs/1"]);
+  });
+});
+
+describe("a job saved by hand", () => {
+  it("asks for the description once instead of showing four locked cards", async () => {
+    fake({ jobs: [job("1")] });
+    renderApp("/jobs/1");
+    expect(await screen.findByRole("heading", { name: "Engineer 1" })).toBeTruthy();
+    for (const name of ["Your match", "Tailored resume"]) expect(screen.queryByRole("heading", { name })).toBeNull();
+    expect(screen.queryByText("Add the job description first.")).toBeNull();
+    fireEvent.click(within(screen.getByRole("region", { name: "Match, resume and interview help" })).getByRole("button", { name: "Add description" }));
+    expect(document.activeElement).toBe(screen.getByLabelText("Job description"));
   });
 });
 

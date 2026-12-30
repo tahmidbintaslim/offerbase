@@ -138,7 +138,7 @@ func TestImportErrors(t *testing.T) {
 		{"https://example.com:8080/job", 400, ""},
 		{"https://user:pw@example.com/job", 400, ""},
 		{"", 400, ""},
-		{"https://www.linkedin.com/jobs/view/123", 422, "This site doesn't allow automated reading. Save it with the Save to Offerbase browser extension, or copy the description and paste it instead."},
+		{"https://www.linkedin.com/jobs/view/123", 422, "This site doesn't allow automated reading. We kept the link: add the title and company, and paste the description if you can."},
 		{"https://uk.indeed.com/viewjob?jk=1", 422, "This site doesn't allow automated reading"},
 		{"https://www.glassdoor.com/job-listing/x", 422, "This site doesn't allow automated reading"},
 		{"https://boards.greenhouse.io/acme/jobs/999", 422, lang.Message},

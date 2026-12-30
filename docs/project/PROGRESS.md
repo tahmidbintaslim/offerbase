@@ -10,6 +10,7 @@
   - Quick stage moves are queued, so a fast second move can't create a duplicate application or snap back.
   - Job title, company and description can be edited; evidence can be verified in one go; page titles, a page-not-found screen, robots.txt and a sitemap.
 - Follow-ups (2026-12-29): each job can carry one next step with an optional due date (`0008_next_step.sql`, additive). Home lists what is due under Today, with Done and Undo; tracker cards and the table show the step and flag overdue ones. Long unbroken titles no longer widen Home, and the phone tracker no longer pans sideways.
+- Customer walk-through fixes (2026-12-30): a link we can't read is kept and moves to the form; a card can be dropped anywhere in a tracker column; Home lists the next steps coming up; on phones the board follows a moved job; a job without a description shows one card instead of four locked ones.
 - Claude Code setup package: CLAUDE.md, scoped rules, 10 skills, 10 subagents, hooks, permissions, `.mcp.json`, prompts.
 - Pre-launch plan (`docs/strategy/00-MASTER-PLAN.md`) and ADR-0001–0005 accepted (Apache-2.0, assisted apply, self-host + MCP first).
 - Name decided: **Offerbase**; interim URL offerbase.tahmid.space. `LICENSE`, `NOTICE`, `TRADEMARK.md`.
