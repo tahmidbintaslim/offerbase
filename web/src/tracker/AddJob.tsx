@@ -62,6 +62,7 @@ export function AddJob({ defaultOpen = false, label = "Add job" }: { defaultOpen
   });
   // Paste a link → the server fetches the posting and saves the job, then we open it.
   const [link, setLink] = useState("");
+  const titleRef = useRef<HTMLDivElement>(null);
   const importJob = useMutation({
     mutationFn: async (url: string) => {
       const { data, error, response } = await api.POST("/api/jobs/import", { body: { url } });
@@ -73,6 +74,11 @@ export function AddJob({ defaultOpen = false, label = "Add job" }: { defaultOpen
       setOpen(false);
       setLink("");
       navigate(`/jobs/${job.id}`);
+    },
+    // We couldn't read it, but the link is still worth keeping: carry on by hand from there.
+    onError: (_err, url) => {
+      setV((cur) => ({ ...cur, url }));
+      titleRef.current?.querySelector("input")?.focus();
     },
   });
   const set = (k: keyof typeof BLANK) => (e: { target: { value: string } }) => setV({ ...v, [k]: e.target.value });
@@ -123,7 +129,7 @@ export function AddJob({ defaultOpen = false, label = "Add job" }: { defaultOpen
           </form>
           <p className="mb-3 text-sm font-semibold text-muted">Or type it in</p>
           <form onSubmit={submit} className="flex flex-col gap-4">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div ref={titleRef} className="grid gap-4 sm:grid-cols-2">
               <Field label="Job title" required maxLength={200} value={v.title} onChange={set("title")} />
               <Field label="Company" required maxLength={200} value={v.company} onChange={set("company")} />
             </div>
@@ -137,7 +143,7 @@ export function AddJob({ defaultOpen = false, label = "Add job" }: { defaultOpen
                 {save.error.message}
               </p>
             )}
-            <div className="flex justify-end gap-2">
+            <div className="sticky bottom-0 -mx-5 -mb-5 flex justify-end gap-2 border-t border-line bg-surface px-5 py-3 md:-mx-6 md:-mb-6 md:px-6">
               <Button onClick={() => setOpen(false)}>Cancel</Button>
               <Button type="submit" variant="primary" disabled={save.isPending}>
                 Save job

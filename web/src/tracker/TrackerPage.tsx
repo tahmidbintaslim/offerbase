@@ -28,6 +28,8 @@ export function TrackerPage() {
   const [announce, setAnnounce] = useState("");
   const onMove = (row: Row, status: Status) => {
     if (status === row.status) return;
+    // On a phone the other columns are off-screen, so follow the job to where it went.
+    if (view === "board" && matchMedia("(max-width: 767px)").matches) document.getElementById(`col-${status}`)?.scrollIntoView({ inline: "center", block: "nearest" });
     move.mutate({ row, status }, { onSuccess: () => setAnnounce(`Moved ${row.job.title} to ${statusLabel(status)}`) });
   };
 
@@ -144,12 +146,12 @@ function Board({ rows, onMove }: { rows: Row[]; onMove(row: Row, s: Status): voi
 function Column({ status, rows, onMove }: { status: Status; rows: Row[]; onMove(row: Row, s: Status): void }) {
   const { setNodeRef, isOver } = useDroppable({ id: status });
   return (
-    <section aria-labelledby={`col-${status}`} className="w-[82vw] max-w-xs shrink-0 snap-center md:w-64 md:max-w-none md:grow">
+    <section ref={setNodeRef} aria-labelledby={`col-${status}`} className="flex w-[82vw] max-w-xs shrink-0 snap-center flex-col md:min-h-[60vh] md:w-64 md:max-w-none md:grow">
       <h2 id={`col-${status}`} className={cn("mb-2 flex items-center justify-between rounded-xl px-3 py-2 text-sm font-extrabold", STAGE[status].chip)}>
         <span>{statusLabel(status)}</span>
         <span aria-label={`${rows.length} jobs`}>{rows.length}</span>
       </h2>
-      <ul ref={setNodeRef} className={cn("flex min-h-28 flex-col gap-2 rounded-xl p-1 transition-colors", isOver && "bg-brand-soft")}>
+      <ul className={cn("flex min-h-28 grow flex-col gap-2 rounded-xl p-1 transition-colors", isOver && "bg-brand-soft")}>
         {rows.map((r) => (
           <JobCard key={r.job.id} row={r} onMove={onMove} />
         ))}

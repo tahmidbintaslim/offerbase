@@ -38,6 +38,7 @@ export function JobDetail() {
 type JobPatch = Partial<Pick<Job, "title" | "company" | "description" | "location" | "url" | "salary_min" | "salary_max" | "salary_currency" | "deadline" | "excitement" | "notes">>;
 
 function JobView({ job }: { job: Job }) {
+  const [writing, setWriting] = useState(0); // each press of "Add description" opens the editor again
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -114,14 +115,23 @@ function JobView({ job }: { job: Job }) {
             <Notes initial={job.notes as never} onSave={(doc) => patch.mutateAsync({ notes: doc as never })} />
           </section>
 
-          <Description text={job.description} saving={patch.isPending} onSave={(description) => patch.mutateAsync({ description })} />
+          <Description key={writing} start={writing > 0} text={job.description} saving={patch.isPending} onSave={(description) => patch.mutateAsync({ description })} />
         </div>
 
         <div className="flex min-w-0 flex-col gap-5">
-          <MatchCard job={job} />
-          <AtsCard job={job} />
-          <TailorCard job={job} />
-          <PrepCard job={job} />
+          {job.description ? (
+            <>
+              <MatchCard job={job} />
+              <AtsCard job={job} />
+              <TailorCard job={job} />
+              <PrepCard job={job} />
+            </>
+          ) : (
+            <section aria-labelledby="help-h" className="card p-5">
+              <h2 id="help-h" className="mb-3 text-lg font-extrabold">Match, resume and interview help</h2>
+              <Button onClick={() => setWriting((n) => n + 1)}>Add description</Button>
+            </section>
+          )}
           <Details job={job} saving={patch.isPending} error={patch.error?.message} onSave={(b) => patch.mutate(b)} />
           <section aria-labelledby="hist-h" className="card p-5">
             <h2 id="hist-h" className="mb-3 text-lg font-extrabold">History</h2>
@@ -151,9 +161,9 @@ function JobView({ job }: { job: Job }) {
   );
 }
 
-function Description({ text, saving, onSave }: { text: string; saving: boolean; onSave(text: string): Promise<unknown> }) {
+function Description({ start, text, saving, onSave }: { start: boolean; text: string; saving: boolean; onSave(text: string): Promise<unknown> }) {
   const [expanded, setExpanded] = useState(false);
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, setDraft] = useState<string | null>(start && !text ? "" : null);
   const [error, setError] = useState("");
   const long = text.length > PREVIEW;
   const submit = (e: FormEvent) => {
@@ -193,8 +203,7 @@ function Description({ text, saving, onSave }: { text: string; saving: boolean; 
         </>
       ) : (
         <>
-          <p className="mb-3 text-muted">Paste the posting here. The match check, resume tailoring and cover letter all work from it.</p>
-          <Button onClick={() => setDraft("")}>Add description</Button>
+          <Button onClick={() => setDraft("")}>Paste the posting</Button>
         </>
       )}
     </section>

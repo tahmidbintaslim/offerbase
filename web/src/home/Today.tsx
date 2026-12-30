@@ -16,6 +16,40 @@ export const dueNow = (rows: Row[]) =>
     })
     .sort((a, b) => a.due.localeCompare(b.due));
 
+/** The next few steps that aren't due yet, soonest first. */
+const comingUp = (rows: Row[]) =>
+  rows
+    .flatMap((row) => {
+      const s = openStep(row);
+      return s?.due && daysUntil(s.due) > 0 ? [{ row, text: s.text, due: s.due }] : [];
+    })
+    .sort((a, b) => a.due.localeCompare(b.due))
+    .slice(0, 3);
+
+export function ComingUp({ rows }: { rows: Row[] }) {
+  const soon = comingUp(rows);
+  if (soon.length === 0) return null;
+  return (
+    <section aria-labelledby="soon-h" className="card p-5">
+      <h2 id="soon-h" className="mb-2 text-lg font-extrabold">Coming up</h2>
+      <ul className="divide-y divide-line">
+        {soon.map((d) => (
+          <li key={d.row.job.id} className="flex items-start gap-3 py-3">
+            <CompanyAvatar name={d.row.job.company} />
+            <div className="min-w-0 flex-1">
+              <p className="break-words font-bold">{d.text}</p>
+              <p className="break-words text-sm text-muted">
+                <Link to={`/jobs/${d.row.job.id}`} className="link">{d.row.job.title}</Link> · {d.row.job.company}
+              </p>
+            </div>
+            <DueBadge date={d.due} className="text-sm" />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function Today({ rows }: { rows: Row[] }) {
   const move = useMove();
   const [last, setLast] = useState<ReturnType<typeof dueNow>[number] | null>(null);
