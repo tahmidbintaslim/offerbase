@@ -46,3 +46,16 @@ Public sources only (clean-room). Prices come from third-party reviews and confl
 
 ## Sources
 Teal: weekday.works/post/teal-hq-review, wobo.ai/blog/teal-review, tealhq.com/tools/job-tracker · Huntr: huntr.co/product/job-tracker, loopcv.pro/directory/huntr, resumly.ai/alternatives/huntr-alternatives · Simplify: simplify.jobs/copilot, weekday.works/post/simplify-jobs-review, finalroundai.com community thread on Simplify+ pricing · Careerflow: careerflow.ai/job-tracker, jobshinobi.com comparison · career-ops: github.com/santifer/career-ops, Vercel community post.
+
+## Vendor-page check (2026-12-29)
+Read on the vendors' own pages. Re-check before publishing; these replace the third-party prices above.
+
+| Product | Free tracking | Paid plan | Source |
+|---|---|---|---|
+| Teal | Unlimited jobs and resumes; AI: 5 bullets, 2 summaries, 2 cover letters; top 5 keywords | $13/week, $29/30 days, $79/90 days | tealhq.com/pricing |
+| Huntr | Up to 100 jobs; 2 tailored resumes; unlimited autofill | $40/month, $90/3 months, $160/6 months | huntr.co/pricing |
+| Simplify | Tracker, matches and autofill free; MCP server for assistants | Simplify+ $39.99/month | help.simplify.jobs "What's included in Simplify+", simplify.jobs/llms.txt |
+| Careerflow | FAQ says no limit on tracked jobs, premium page says "limited" | From $8.99/week, $23.99/month | careerflow.ai/faq, careerflow.ai/premium (search excerpts only) |
+
+What this changes: unlimited free tracking is **not** unique to us (Teal and Simplify have it), and neither is an MCP server (Simplify has one that also writes).
+What we did not find on their pages: open source or self-hosting, bring-your-own AI key, and AI text traced to facts the person verified.

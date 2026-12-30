@@ -5,6 +5,8 @@ import { SignIn } from "./auth/SignIn";
 import { Layout } from "./components/Layout";
 import { HomePage } from "./home/HomePage";
 import { LandingPage } from "./landing/LandingPage";
+import { RouteTitle } from "./lib/title";
+import { NotFound } from "./site/NotFound";
 
 // Each page loads when first opened, so the landing page and home stay light.
 const page = <K extends string>(load: () => Promise<Record<K, React.ComponentType>>, name: K) => lazy(() => load().then((m) => ({ default: m[name] })));
@@ -24,6 +26,7 @@ const TermsPage = page(() => import("./site/PublicPages"), "TermsPage");
 export function AppRoutes() {
   return (
     <Suspense fallback={<p className="p-6 text-muted">Loading…</p>}>
+    <RouteTitle />
     <Routes>
       <Route path="/welcome" element={<GuessedSignedOut><LandingPage /></GuessedSignedOut>} />
       <Route path="/pricing" element={<PricingPage />} />
@@ -32,6 +35,7 @@ export function AppRoutes() {
       <Route path="/terms" element={<TermsPage />} />
       <Route path="/sign-in" element={<SignIn />} />
       <Route path="/sign-up" element={<SignIn initialMode="signup" />} />
+      <Route path="*" element={<NotFound />} />
       <Route element={<RequireAuth />}>
         <Route element={<Layout />}>
           <Route index element={<HomePage />} />
@@ -44,7 +48,6 @@ export function AppRoutes() {
           <Route path="insights" element={<InsightsPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="settings" element={<SettingsPage />} />
-          <Route path="*" element={<h1 className="text-2xl font-extrabold">Page not found</h1>} />
         </Route>
       </Route>
     </Routes>

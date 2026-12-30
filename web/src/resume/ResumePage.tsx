@@ -51,6 +51,7 @@ function AddResume({ onDone, onCancel }: { onDone(): void; onCancel?(): void }) 
   const [name, setName] = useState("");
   const [text, setText] = useState("");
   const [over, setOver] = useState(false);
+  const [tooBig, setTooBig] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const upload = useMutation({
     mutationFn: (body: FormData | { name: string; text: string }) =>
@@ -61,7 +62,8 @@ function AddResume({ onDone, onCancel }: { onDone(): void; onCancel?(): void }) 
   });
   const send = (file?: File) => {
     if (!file) return;
-    if (file.size > MAX) return upload.reset(), alert("That file is over 5 MB.");
+    setTooBig(file.size > MAX);
+    if (file.size > MAX) return upload.reset();
     const fd = new FormData();
     fd.append("file", file);
     upload.mutate(fd);
@@ -76,7 +78,7 @@ function AddResume({ onDone, onCancel }: { onDone(): void; onCancel?(): void }) 
       </h2>
       <div role="tablist" aria-label="How to add" className="mb-4 inline-flex rounded-xl border border-line bg-sunk p-0.5">
         {(["file", "text"] as const).map((t) => (
-          <button key={t} role="tab" type="button" aria-selected={tab === t} onClick={() => (setTab(t), upload.reset())}
+          <button key={t} role="tab" type="button" aria-selected={tab === t} onClick={() => (setTab(t), setTooBig(false), upload.reset())}
             className={cn("min-h-9 rounded-[10px] px-4 text-sm font-semibold text-muted", tab === t && "bg-surface text-ink shadow-sm")}>
             {t === "file" ? "Upload a file" : "Paste text"}
           </button>
@@ -106,9 +108,9 @@ function AddResume({ onDone, onCancel }: { onDone(): void; onCancel?(): void }) 
           </Button>
         </form>
       )}
-      {upload.error && (
+      {(tooBig || upload.error) && (
         <p role="alert" className="mt-3 text-danger">
-          {upload.error.message}
+          {tooBig ? "That file is over 5 MB. Save a smaller copy, or paste the text." : upload.error?.message}
         </p>
       )}
       {onCancel && (

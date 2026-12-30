@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ExternalLink, Star, Trash2 } from "lucide-react";
+import { ArrowLeft, ExternalLink, Pencil, Star, Trash2 } from "lucide-react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { api, STATUSES, unwrap, type Job, type Status } from "../api/client";
-import { Field, Select } from "../components/Field";
+import { Field, Select, TextArea } from "../components/Field";
 import { StateView } from "../components/StateView";
 import { cn } from "../lib/cn";
 import { useApps, useMove } from "../lib/data";
 import { statusLabel } from "../lib/stages";
+import { useTitle } from "../lib/title";
 import { Button } from "../ui/Button";
 import { CompanyAvatar } from "../ui/CompanyAvatar";
 import { StageChip } from "../ui/StageChip";
@@ -15,6 +16,7 @@ import { AtsCard } from "./AtsCard";
 import { MatchCard } from "./MatchCard";
 import { PrepCard } from "./PrepCard";
 import { TailorCard } from "./TailorCard";
+import { NextStep } from "./NextStep";
 import { Notes } from "./Notes";
 
 const PREVIEW = 600;
@@ -33,7 +35,7 @@ export function JobDetail() {
   );
 }
 
-type JobPatch = Partial<Pick<Job, "location" | "url" | "salary_min" | "salary_max" | "salary_currency" | "deadline" | "excitement" | "notes">>;
+type JobPatch = Partial<Pick<Job, "title" | "company" | "description" | "location" | "url" | "salary_min" | "salary_max" | "salary_currency" | "deadline" | "excitement" | "notes">>;
 
 function JobView({ job }: { job: Job }) {
   const qc = useQueryClient();
@@ -43,7 +45,7 @@ function JobView({ job }: { job: Job }) {
   const app = apps.data?.find((a) => a.job_id === job.id);
   const status: Status = app?.status ?? "saved";
   const move = useMove();
-  const [expanded, setExpanded] = useState(false);
+  useTitle(`${job.title} at ${job.company}`);
   const patch = useMutation({
     mutationFn: (body: JobPatch) => unwrap(api.PATCH("/api/jobs/{id}", { params: { path: { id: job.id } }, body })),
     onSuccess: (j) => {
@@ -53,7 +55,7 @@ function JobView({ job }: { job: Job }) {
   });
   const history = useQuery({
     queryKey: ["applications", app?.id],
-    enabled: !!app,
+    enabled: !!app?.id,
     queryFn: () => unwrap(api.GET("/api/applications/{id}", { params: { path: { id: app!.id } } })),
   });
   const remove = useMutation({
@@ -64,8 +66,6 @@ function JobView({ job }: { job: Job }) {
       navigate("/tracker");
     },
   });
-  const long = job.description.length > PREVIEW;
-
   return (
     <article className="flex flex-col gap-5">
       {params.has("already") && <p className="rounded-xl border border-line bg-sunk px-4 py-2 text-sm">You already saved this job. Here it is.</p>}
@@ -105,6 +105,8 @@ function JobView({ job }: { job: Job }) {
         </div>
       </header>
 
+      {status !== "rejected" && status !== "withdrawn" && <NextStep row={{ job, app, status }} />}
+
       <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
           <section aria-labelledby="notes-h" className="card p-5">
@@ -112,23 +114,7 @@ function JobView({ job }: { job: Job }) {
             <Notes initial={job.notes as never} onSave={(doc) => patch.mutateAsync({ notes: doc as never })} />
           </section>
 
-          <section aria-labelledby="desc-h" className="card p-5">
-            <h2 id="desc-h" className="mb-3 text-lg font-extrabold">Description</h2>
-            {job.description ? (
-              <>
-                <p className="whitespace-pre-wrap break-words" data-testid="description">
-                  {long && !expanded ? job.description.slice(0, PREVIEW) + "…" : job.description}
-                </p>
-                {long && (
-                  <Button size="sm" className="mt-3" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-                    {expanded ? "Show less" : "Show more"}
-                  </Button>
-                )}
-              </>
-            ) : (
-              <p className="text-muted">No description saved.</p>
-            )}
-          </section>
+          <Description text={job.description} saving={patch.isPending} onSave={(description) => patch.mutateAsync({ description })} />
         </div>
 
         <div className="flex min-w-0 flex-col gap-5">
@@ -165,12 +151,64 @@ function JobView({ job }: { job: Job }) {
   );
 }
 
+function Description({ text, saving, onSave }: { text: string; saving: boolean; onSave(text: string): Promise<unknown> }) {
+  const [expanded, setExpanded] = useState(false);
+  const [draft, setDraft] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const long = text.length > PREVIEW;
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    setError("");
+    onSave(draft ?? "").then(() => setDraft(null), (err: Error) => setError(err.message));
+  };
+  return (
+    <section aria-labelledby="desc-h" className="card p-5">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 id="desc-h" className="text-lg font-extrabold">Description</h2>
+        {text && draft === null && (
+          <Button size="sm" variant="ghost" onClick={() => setDraft(text)}>
+            <Pencil size={15} aria-hidden="true" /> Edit<span className="sr-only"> description</span>
+          </Button>
+        )}
+      </div>
+      {draft !== null ? (
+        <form onSubmit={submit} className="flex flex-col gap-3">
+          <TextArea label="Job description" rows={14} maxLength={100000} autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} />
+          {error && <p role="alert" className="text-danger">{error}</p>}
+          <div className="flex gap-2">
+            <Button type="submit" variant="primary" disabled={saving}>Save description</Button>
+            <Button onClick={() => setDraft(null)}>Cancel</Button>
+          </div>
+        </form>
+      ) : text ? (
+        <>
+          <p className="whitespace-pre-wrap break-words" data-testid="description">
+            {long && !expanded ? text.slice(0, PREVIEW) + "…" : text}
+          </p>
+          {long && (
+            <Button size="sm" className="mt-3" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+              {expanded ? "Show less" : "Show more"}
+            </Button>
+          )}
+        </>
+      ) : (
+        <>
+          <p className="mb-3 text-muted">Paste the posting here. The match check, resume tailoring and cover letter all work from it.</p>
+          <Button onClick={() => setDraft("")}>Add description</Button>
+        </>
+      )}
+    </section>
+  );
+}
+
 function Details({ job, saving, error, onSave }: { job: Job; saving: boolean; error?: string; onSave(b: JobPatch): void }) {
   const [v, setV] = useState({
     salary_min: job.salary_min?.toString() ?? "",
     salary_max: job.salary_max?.toString() ?? "",
     salary_currency: job.salary_currency ?? "",
     deadline: job.deadline ?? "",
+    title: job.title,
+    company: job.company,
     location: job.location,
     url: job.url,
   });
@@ -201,6 +239,8 @@ function Details({ job, saving, error, onSave }: { job: Job; saving: boolean; er
         </div>
       </fieldset>
       <form onSubmit={submit} className="flex flex-col gap-3">
+        <Field label="Job title" required maxLength={200} value={v.title} onChange={set("title")} />
+        <Field label="Company" required maxLength={200} value={v.company} onChange={set("company")} />
         <div className="grid grid-cols-[1fr_1fr_5rem] gap-2">
           <Field label="Pay from" type="number" min={0} inputMode="numeric" value={v.salary_min} onChange={set("salary_min")} />
           <Field label="Pay to" type="number" min={0} inputMode="numeric" value={v.salary_max} onChange={set("salary_max")} />

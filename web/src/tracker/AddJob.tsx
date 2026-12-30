@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link2, Plus, X } from "lucide-react";
 import { useNavigate } from "react-router";
@@ -8,7 +8,6 @@ import { Button } from "../ui/Button";
 
 const BLANK = { title: "", company: "", url: "", location: "", description: "" };
 
-/** "Add job" button + dialog. A URL that is already saved opens the existing job instead of duplicating it. */
 // The page can render more than one "Add job" button; only the first one to mount takes the import.
 let importClaimed = false;
 
@@ -26,7 +25,9 @@ function takeImport(): typeof BLANK | null {
   }
 }
 
-export function AddJob({ defaultOpen = false }: { defaultOpen?: boolean }) {
+/** "Add job" button + dialog. A URL that is already saved opens the existing job instead of duplicating it. */
+export function AddJob({ defaultOpen = false, label = "Add job" }: { defaultOpen?: boolean; label?: string }) {
+  const titleId = useId();
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [open, setOpen] = useState(defaultOpen);
@@ -81,19 +82,19 @@ export function AddJob({ defaultOpen = false }: { defaultOpen?: boolean }) {
     <>
       <Button variant="primary" onClick={() => setOpen(true)}>
         <Plus size={18} aria-hidden="true" />
-        Add job
+        {label}
       </Button>
       {/* Native <dialog>: focus trap, Esc and backdrop come from the browser, with no injected styles (CSP). */}
       <dialog
         ref={ref}
-        aria-labelledby="add-job-title"
+        aria-labelledby={titleId}
         onClose={() => setOpen(false)}
         onClick={(e) => e.target === ref.current && setOpen(false)}
         className="card m-auto w-[calc(100vw-1.5rem)] max-w-xl p-0 text-ink shadow-(--shadow-pop) backdrop:bg-ink/40"
       >
-        <div className="p-5 md:p-6">
+        {open && <div className="p-5 md:p-6">
           <div className="mb-4 flex items-center justify-between">
-            <h2 id="add-job-title" className="text-xl font-extrabold">
+            <h2 id={titleId} className="text-xl font-extrabold">
               Add a job
             </h2>
             <Button variant="ghost" size="icon" aria-label="Close" onClick={() => setOpen(false)}>
@@ -143,7 +144,7 @@ export function AddJob({ defaultOpen = false }: { defaultOpen?: boolean }) {
               </Button>
             </div>
           </form>
-        </div>
+        </div>}
       </dialog>
     </>
   );

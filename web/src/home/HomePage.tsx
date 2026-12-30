@@ -4,12 +4,14 @@ import { Link } from "react-router";
 import { api, STATUSES, unwrap, type Status } from "../api/client";
 import { PageHead } from "../components/Layout";
 import { cn } from "../lib/cn";
-import { useRows, type Row } from "../lib/data";
+import { openStep, useRows, type Row } from "../lib/data";
 import { daysSince, STAGE, statusLabel } from "../lib/stages";
 import { Button } from "../ui/Button";
 import { CompanyAvatar } from "../ui/CompanyAvatar";
 import { StageChip } from "../ui/StageChip";
 import { AddJob } from "../tracker/AddJob";
+import { FirstSteps } from "./FirstSteps";
+import { dueNow, Today } from "./Today";
 
 /** How long each stage may sit untouched before Home asks about it, and what to suggest. */
 const NUDGE: Partial<Record<Status, { after: number; say: (d: number) => string }>> = {
@@ -21,6 +23,7 @@ const NUDGE: Partial<Record<Status, { after: number; say: (d: number) => string 
 
 function needsYou(rows: Row[]) {
   return rows
+    .filter((r) => !openStep(r)?.due) // a dated step is already a plan
     .map((r) => ({ r, days: daysSince(r.app?.updated_at ?? r.job.created_at) }))
     .filter(({ r, days }) => NUDGE[r.status] && days >= NUDGE[r.status]!.after)
     .sort((a, b) => b.days - a.days)
@@ -53,16 +56,20 @@ export function HomePage() {
   const needs = needsYou(rows);
   const unverified = (evidence.data ?? []).filter((e) => !e.verified).length;
   const offers = rows.filter((r) => r.status === "offer").length;
+  // A row of zeros and two empty cards tell a new person nothing.
+  if (rows.length === 0)
+    return (
+      <>
+        {head}
+        <FirstSteps rows={rows} evidence={evidence.data} />
+        <p className="text-muted">Your stages, follow-ups and recent jobs show up here once you save one.</p>
+      </>
+    );
 
   return (
     <>
       {head}
-      {rows.length === 0 && (
-        <div className="card mb-6 p-6">
-          <p className="text-lg font-extrabold">Welcome to Offerbase</p>
-          <p className="mt-1 max-w-prose text-muted">Start by saving a job you're interested in. Everything else builds from there.</p>
-        </div>
-      )}
+      <FirstSteps rows={rows} evidence={evidence.data} />
       {offers > 0 && (
         <p className="mb-6 flex items-center gap-2 rounded-(--radius-card) bg-offer-soft px-4 py-3 font-bold text-offer">
           <PartyPopper size={20} aria-hidden="true" />
@@ -77,7 +84,7 @@ export function HomePage() {
             const n = rows.filter((r) => r.status === s).length;
             return (
               <li key={s}>
-                <Link to="/tracker" aria-label={`${statusLabel(s)}: ${n}`} className={cn("flex flex-col rounded-(--radius-card) p-3 no-underline transition-transform hover:-translate-y-0.5 md:p-4", STAGE[s].chip)}>
+                <Link to={`/tracker?view=table&stage=${s}`} aria-label={`${statusLabel(s)}: ${n}`} className={cn("flex flex-col rounded-(--radius-card) p-3 no-underline transition-transform hover:-translate-y-0.5 md:p-4", STAGE[s].chip)}>
                   <span className="text-2xl font-extrabold md:text-3xl">{n}</span>
                   <span className="truncate text-xs font-bold md:text-sm">{statusLabel(s)}</span>
                 </Link>
@@ -90,53 +97,52 @@ export function HomePage() {
         </Link>
       </section>
 
-      <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <section aria-labelledby="needs-h" className="card p-5">
-          <h2 id="needs-h" className="mb-2 text-lg font-extrabold">Needs you</h2>
-          {needs.length === 0 ? (
-            <p className="text-muted">Nothing is waiting on you.</p>
-          ) : (
-            <ul className="divide-y divide-line">
-              {needs.map(({ r, say }) => (
-                <li key={r.job.id} className="flex items-start gap-3 py-3">
-                  <CompanyAvatar name={r.job.company} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <Link to={`/jobs/${r.job.id}`} className="truncate font-bold text-ink no-underline hover:underline">
-                        {r.job.title}
-                      </Link>
-                      <StageChip status={r.status} />
-                    </div>
-                    <p className="text-sm text-muted">
-                      {r.job.company} · {say}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <div className="flex flex-col gap-5">
-          <section aria-labelledby="recent-h" className="card p-5">
-            <h2 id="recent-h" className="mb-2 text-lg font-extrabold">Recently saved</h2>
-            {rows.length === 0 ? (
-              <p className="text-muted">No jobs yet.</p>
+      <div className="mt-6 grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="flex min-w-0 flex-col gap-5">
+          <Today rows={rows} />
+          <section aria-labelledby="needs-h" className="card p-5">
+            <h2 id="needs-h" className="mb-2 text-lg font-extrabold">Needs you</h2>
+            {needs.length === 0 ? (
+              <p className="text-muted">Nothing {dueNow(rows).length > 0 && "else "}is waiting on you.</p>
             ) : (
               <ul className="divide-y divide-line">
-                {rows.slice(0, 4).map((r) => (
-                  <li key={r.job.id} className="flex items-center gap-3 py-2.5">
+                {needs.map(({ r, say }) => (
+                  <li key={r.job.id} className="flex items-start gap-3 py-3">
                     <CompanyAvatar name={r.job.company} />
-                    <div className="min-w-0">
-                      <Link to={`/jobs/${r.job.id}`} className="block truncate font-bold text-ink no-underline hover:underline">
-                        {r.job.title}
-                      </Link>
-                      <p className="truncate text-sm text-muted">{r.job.company}</p>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <Link to={`/jobs/${r.job.id}`} className="truncate font-bold text-ink no-underline hover:underline">
+                          {r.job.title}
+                        </Link>
+                        <StageChip status={r.status} />
+                      </div>
+                      <p className="text-sm text-muted">
+                        {r.job.company} · {say}
+                      </p>
                     </div>
                   </li>
                 ))}
               </ul>
             )}
+          </section>
+        </div>
+
+        <div className="flex flex-col gap-5">
+          <section aria-labelledby="recent-h" className="card p-5">
+            <h2 id="recent-h" className="mb-2 text-lg font-extrabold">Recently saved</h2>
+            <ul className="divide-y divide-line">
+              {rows.slice(0, 4).map((r) => (
+                <li key={r.job.id} className="flex items-center gap-3 py-2.5">
+                  <CompanyAvatar name={r.job.company} />
+                  <div className="min-w-0">
+                    <Link to={`/jobs/${r.job.id}`} className="block truncate font-bold text-ink no-underline hover:underline">
+                      {r.job.title}
+                    </Link>
+                    <p className="truncate text-sm text-muted">{r.job.company}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
             <Link to="/tracker" className="link mt-3 inline-flex items-center gap-1 text-sm font-semibold">
               Open tracker <ArrowRight size={14} aria-hidden="true" />
             </Link>

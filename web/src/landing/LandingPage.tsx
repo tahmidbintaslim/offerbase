@@ -109,7 +109,7 @@ export function LandingPage() {
             <ul className="mt-5 flex flex-col gap-2 font-semibold">
               <li>• Works today: match check on every job, with a score you can explain</li>
               <li>• Works today: ask Claude about your pipeline through the Offerbase MCP server</li>
-              <li>• Coming next: tailored resumes and cover letters from your evidence</li>
+              <li>• Works today: tailored resumes and cover letters, built only from your evidence</li>
             </ul>
           </div>
           <figure className="card p-5 text-sm">

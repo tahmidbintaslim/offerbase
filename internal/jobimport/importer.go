@@ -14,6 +14,7 @@ import (
 	"github.com/offerbase/offerbase/internal/httpx"
 	"github.com/offerbase/offerbase/internal/jobs"
 	"github.com/offerbase/offerbase/internal/lang"
+	"golang.org/x/net/publicsuffix"
 )
 
 // Importer fetches a posting and saves it through jobs.Service. Zero values use the public defaults.
@@ -107,14 +108,24 @@ func (im *Importer) extract(ctx context.Context, u *url.URL) (jobs.Job, error) {
 	case host == "jobs.lever.co":
 		if len(seg) >= 2 && slug.MatchString(seg[0]) && slug.MatchString(seg[1]) {
 			return api(or(im.LeverAPI, "https://api.lever.co")+"/v0/postings/"+seg[0]+"/"+seg[1],
-				func(b []byte) (jobs.Job, bool) { return fromLever(b, seg[0]) })
+				func(b []byte) (jobs.Job, bool) { return fromLever(b, slugName(seg[0])) })
 		}
 	case host == "jobs.ashbyhq.com":
 		if len(seg) >= 2 && slug.MatchString(seg[0]) && slug.MatchString(seg[1]) {
 			// Ashby's public API lists the whole board (no single-posting endpoint), which can exceed the size
 			// limit on big boards; the posting page carries JSON-LD, so fall back to it.
 			if j, err := api(or(im.AshbyAPI, "https://api.ashbyhq.com")+"/posting-api/job-board/"+seg[0]+"?includeCompensation=true",
-				func(b []byte) (jobs.Job, bool) { return fromAshby(b, seg[0], seg[1]) }); err == nil {
+				func(b []byte) (jobs.Job, bool) { return fromAshby(b, slugName(seg[0]), seg[1]) }); err == nil {
+				return j, nil
+			}
+		}
+	case digits.MatchString(u.Query().Get("gh_jid")):
+		// Greenhouse embedded in the company's own site. The board is nearly always named after the domain; job ids
+		// belong to one board, so a wrong guess is a 404 and the page itself is read instead.
+		if d, err := publicsuffix.EffectiveTLDPlusOne(host); err == nil {
+			board, _, _ := strings.Cut(d, ".")
+			if j, err := api(or(im.GreenhouseAPI, "https://boards-api.greenhouse.io")+"/v1/boards/"+board+"/jobs/"+u.Query().Get("gh_jid")+"?pay_transparency=true",
+				fromGreenhouse); err == nil {
 				return j, nil
 			}
 		}
@@ -126,7 +137,10 @@ func (im *Importer) extract(ctx context.Context, u *url.URL) (jobs.Job, error) {
 	if ctype != "" && !strings.Contains(ctype, "html") {
 		return jobs.Job{}, errNoPosting
 	}
-	j := fromHTML(body, u)
+	j, ok := fromHTML(body, u)
+	if !ok {
+		return jobs.Job{}, errNoPosting
+	}
 	j.Source = "manual"
 	return j, nil
 }

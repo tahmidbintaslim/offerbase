@@ -32,8 +32,8 @@ func TestJSONLD(t *testing.T) {
   "baseSalary":{"@type":"MonetaryAmount","currency":"EUR","value":{"@type":"QuantitativeValue","minValue":"70000","maxValue":90000,"unitText":"YEAR"}},
   "validThrough":"2027-01-31T23:59:00+01:00","employmentType":"FULL_TIME"}]}</script></head><body><p>body</p></body></html>`
 	u, _ := url.Parse("https://careers.example.com/x")
-	j := fromHTML([]byte(page), u)
-	if j.Title != "Data Engineer" || j.Company != "Acme" || j.Location != "Berlin, DE; Remote" ||
+	j, ok := fromHTML([]byte(page), u)
+	if !ok || j.Title != "Data Engineer" || j.Company != "Acme" || j.Location != "Berlin, DE; Remote" ||
 		j.Description != "Build pipelines\n\n• SQL" || j.SalaryCurrency != "EUR" || *j.SalaryMin != 70000 ||
 		*j.SalaryMax != 90000 || *j.Deadline != "2027-01-31" {
 		t.Fatalf("%+v", j)
@@ -41,7 +41,7 @@ func TestJSONLD(t *testing.T) {
 
 	hourly := `<script type="application/ld+json">[{"@type":"JobPosting","title":"Barista","description":"Coffee",
 	  "baseSalary":{"currency":"USD","value":{"value":18,"unitText":"HOUR"}}}]</script>`
-	if j := fromHTML([]byte(hourly), u); j.Title != "Barista" || j.SalaryMin != nil || j.SalaryCurrency != "" {
+	if j, ok := fromHTML([]byte(hourly), u); !ok || j.Title != "Barista" || j.SalaryMin != nil || j.SalaryCurrency != "" {
 		t.Fatalf("hourly: %+v", j)
 	}
 }
@@ -52,13 +52,41 @@ func TestFallbackText(t *testing.T) {
 <main><h1>Senior Go Engineer</h1><p>Join   our team.</p><script>track()</script><ul><li>Go</li><li>Postgres</li></ul></main>
 <footer>© Acme</footer></body></html>`
 	u, _ := url.Parse("https://www.acme.example/jobs/1")
-	j := fromHTML([]byte(page), u)
+	j, _ := fromHTML([]byte(page), u)
 	if j.Title != "Senior Go Engineer - Acme Careers" || j.Company != "Acme" ||
 		j.Description != "Senior Go Engineer\n\nJoin our team.\n\n• Go\n• Postgres" {
 		t.Fatalf("%+v", j)
 	}
-	if j := fromHTML([]byte(`<title>X</title><body>hi</body>`), u); j.Company != "acme.example" {
+	if j, _ := fromHTML([]byte(`<title>X</title><body>hi</body>`), u); j.Company != "acme.example" {
 		t.Fatalf("host as company: %+v", j)
+	}
+}
+
+// A page without JobPosting data only counts when it reads like one posting: anything else would be saved as a junk job.
+func TestHTMLPosting(t *testing.T) {
+	const prose = `<p>We are looking for an engineer. About the role: you will build our services. Requirements: Go and Postgres.</p>`
+	for _, c := range []struct {
+		name, url, body string
+		want            bool
+	}{
+		{"career page without JSON-LD", "https://acme.example/careers/go-engineer", prose, true},
+		{"home page", "https://acme.example/", prose, false},
+		{"example.com", "https://example.com/x", `<p>This domain is for use in illustrative examples in documents. You may use this domain without permission.</p>`, false},
+		{"job list", "https://acme.example/careers", `<p>2,338 jobs matched</p><ul><li>Go Engineer</li><li>Designer</li></ul><p>Qualifications and responsibilities.</p>`, false},
+		{"repo page", "https://github.com/a/b", `<p>Open-source job search workspace: tracker, career evidence and resumes. Requirements: Docker.</p>`, false},
+	} {
+		u, _ := url.Parse(c.url)
+		if _, ok := fromHTML([]byte("<title>T</title><body>"+c.body+"</body>"), u); ok != c.want {
+			t.Errorf("%s: posting=%v, want %v", c.name, ok, c.want)
+		}
+	}
+}
+
+func TestSlugName(t *testing.T) {
+	for in, want := range map[string]string{"linear": "Linear", "acme-labs": "Acme Labs", "OpenAI": "OpenAI"} {
+		if got := slugName(in); got != want {
+			t.Errorf("%s: %q", in, got)
+		}
 	}
 }
 

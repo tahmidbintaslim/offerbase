@@ -107,7 +107,7 @@ var (
 	errNotAllowed = apperr.Invalid("That address can't be fetched. Paste a link to a public job posting.")
 	errDeniedSite = apperr.New(apperr.KindUnprocessable,
 		"This site doesn't allow automated reading. Save it with the Save to Offerbase browser extension, or copy the description and paste it instead.")
-	errNoPosting = apperr.New(apperr.KindUnprocessable, "Couldn't find a job posting on that page")
+	errNoPosting = apperr.New(apperr.KindUnprocessable, "Couldn't find a single job posting on that page. Open the job itself and paste that link, or type the details in.")
 )
 
 // get fetches u and returns the body plus its Content-Type. Errors are client-facing and never contain page content.
@@ -132,6 +132,9 @@ func get(ctx context.Context, c *http.Client, u string) ([]byte, string, error) 
 		return nil, "", apperr.New(apperr.KindUpstream, "Couldn't fetch that page")
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusGone {
+		return nil, "", apperr.New(apperr.KindUpstream, fmt.Sprintf("That posting isn't there any more (HTTP %d). Check the link, or type the details in.", resp.StatusCode))
+	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, "", apperr.New(apperr.KindUpstream, fmt.Sprintf("Couldn't fetch that page (HTTP %d)", resp.StatusCode))
 	}

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://offerbase.tahmid.space/sitemap.xml

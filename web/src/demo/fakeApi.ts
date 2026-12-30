@@ -4,6 +4,11 @@ import type { Application, Contact, Evidence, Job, Profile, Status, User } from 
 
 const day = 86_400_000;
 const ago = (d: number) => new Date(Date.now() - d * day).toISOString();
+const inDays = (n: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
 let seq = 100;
 const id = () => `00000000-0000-4000-8000-${String(++seq).padStart(12, "0")}`;
 
@@ -38,16 +43,16 @@ function seed() {
     job("Platform Engineer", "Globex", 16),
     job("Staff Engineer, Infrastructure", "Initech", 6),
   ];
-  const track = (j: Job, path: [Status, number][]): App => {
+  const track = (j: Job, path: [Status, number][], next_step = "", next_step_due: string | null = null): App => {
     const events = path.map(([s, d], i) => ({ from_status: i ? path[i - 1][0] : null, to_status: s, at: ago(d) }));
     const [last, lastD] = path[path.length - 1];
-    return { id: id(), job_id: j.id, status: last, notes: "", applied_at: path.find(([s]) => s === "applied") ? ago(path.find(([s]) => s === "applied")![1]) : null, created_at: ago(path[0][1]), updated_at: ago(lastD), events };
+    return { id: id(), job_id: j.id, status: last, notes: "", applied_at: path.find(([s]) => s === "applied") ? ago(path.find(([s]) => s === "applied")![1]) : null, next_step, next_step_due, created_at: ago(path[0][1]), updated_at: ago(lastD), events };
   };
   apps = [
-    track(jobs[2], [["saved", 20], ["applied", 19], ["interviewing", 12], ["offer", 4]]),
+    track(jobs[2], [["saved", 20], ["applied", 19], ["interviewing", 12], ["offer", 4]], "Answer Priya about the offer", inDays(0)),
     track(jobs[3], [["saved", 25], ["applied", 24], ["rejected", 14]]),
-    track(jobs[4], [["saved", 18], ["applied", 17], ["interviewing", 9]]),
-    track(jobs[5], [["saved", 16], ["applied", 11]]),
+    track(jobs[4], [["saved", 18], ["applied", 17], ["interviewing", 9]], "Send Marcus the system design notes", inDays(-2)),
+    track(jobs[5], [["saved", 16], ["applied", 11]], "Ask Lena who is hiring for the team", inDays(3)),
     track(jobs[6], [["saved", 6]]),
   ];
   const person = (name: string, company: string, role: string, job: Job | null, d: number | null, notes = ""): Contact => ({ id: id(), job_id: job?.id ?? null, name, company, role, email: "", link: "", notes, last_contacted: d === null ? null : ago(d).slice(0, 10), created_at: ago(20), updated_at: ago(2) });
@@ -225,7 +230,7 @@ async function handle(method: string, url: URL, body: any): Promise<Response> {
       if (!jobs.some((j) => j.id === body.job_id)) return notFound();
       if (apps.some((a) => a.job_id === body.job_id)) return json(409, { error: "an application for this job already exists" });
       const st: Status = body.status ?? "saved";
-      const a: App = { id: id(), job_id: body.job_id, status: st, notes: "", applied_at: null, created_at: now(), updated_at: now(), events: [{ from_status: null, to_status: st, at: now() }] };
+      const a: App = { id: id(), job_id: body.job_id, status: st, notes: "", applied_at: null, next_step: "", next_step_due: null, created_at: now(), updated_at: now(), events: [{ from_status: null, to_status: st, at: now() }] };
       return apps.push(a), json(201, a);
     }
     const s = url.searchParams.get("status");
@@ -241,6 +246,9 @@ async function handle(method: string, url: URL, body: any): Promise<Response> {
         a.status = body.status;
       }
       if (body.notes !== undefined) a.notes = body.notes;
+      if (body.next_step !== undefined) a.next_step = body.next_step;
+      if (body.next_step_due !== undefined) a.next_step_due = body.next_step_due;
+      if (!a.next_step) a.next_step_due = null;
       a.updated_at = now();
     }
     return json(200, a);
